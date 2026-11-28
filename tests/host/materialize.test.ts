@@ -98,6 +98,21 @@ function agentAt(cwd: string, prompt: FakeSystemPrompt): AgentLike {
   return { id: 'a1', session: { cwd }, ctx: { systemPrompt: prompt } }
 }
 
+function withSkills(agent: AgentLike, skills: SkillsLike): AgentLike {
+  return {
+    ...agent,
+    ctx: {
+      ...agent.ctx,
+      inject: (_deps, callback) => {
+        callback({ skills })
+        const fiber = Promise.resolve() as Promise<void> & { dispose?: () => void }
+        fiber.dispose = () => undefined
+        return fiber
+      },
+    },
+  }
+}
+
 test('global customs are materialized for an agent without a workspace', async () => {
   const home = tempDir('dsh-csmm-mat-')
   saveStore(globalPaths(home), globalStore([custom('c1', 'MARKER-ALPHA', { kind: 'global' })]))
@@ -184,8 +199,7 @@ test('effective skills are registered with their content and invocation flags', 
   saveStore(globalPaths(home), doc)
 
   const skills = new FakeSkills()
-  const agent = agentAt(tempDir('dsh-csmm-cwd-'), new FakeSystemPrompt())
-  agent.ctx = { ...agent.ctx, skills }
+  const agent = withSkills(agentAt(tempDir('dsh-csmm-cwd-'), new FakeSystemPrompt()), skills)
   const dispose = await registerAgentSkills(agent, { home })
 
   assert.equal(skills.registered.length, 1)
@@ -211,8 +225,7 @@ test('workspace skill definition shadows the global one for that agent', async (
   saveStore(workspacePaths(root, 'w1'), workspaceDoc)
 
   const skills = new FakeSkills()
-  const agent = agentAt(root, new FakeSystemPrompt())
-  agent.ctx = { ...agent.ctx, skills }
+  const agent = withSkills(agentAt(root, new FakeSystemPrompt()), skills)
   await registerAgentSkills(agent, {
     home,
     workspaceRegistry: { resolveByPath: async () => ({ id: 'w1' }) },
@@ -531,15 +544,14 @@ test('prompt, skill and tool materializers work from the same group', async () =
   const prompt = new FakeSystemPrompt()
   const skills = new FakeSkills()
   const calls: Array<{ allow?: string[] }> = []
-  const agent: AgentLike = {
+  const agent = withSkills({
     id: 'a-combined',
     session: { cwd: tempDir('csmm-cwd-') },
     ctx: {
       systemPrompt: prompt,
-      skills,
       tools: { restrict: (filter) => { calls.push(filter); return () => undefined } },
     },
-  }
+  }, skills)
 
   await registerAgentPrompts(agent, { home })
   const text = textOf(prompt)

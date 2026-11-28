@@ -32,10 +32,13 @@ export interface AgentLike {
   session?: { cwd?: string }
   ctx?: {
     systemPrompt?: SystemPromptLike
-    skills?: SkillsLike
     tools?: ToolsLike
     on?: (event: string, listener: (...args: any[]) => unknown) => (() => void) | void
     get?: (name: string) => unknown
+    inject?: (
+      deps: string[],
+      callback: (ctx: { skills?: SkillsLike }) => void,
+    ) => PromiseLike<unknown> & { dispose?: () => unknown }
   }
 }
 
@@ -58,7 +61,7 @@ export interface SkillCatalogLike {
 
 export interface SkillsLike {
   register(skill: SkillRegistrationLike): () => void
-  list?(options: { cwd?: string }): Promise<SkillCatalogLike[]> | SkillCatalogLike[]
+  list?(options: { cwd?: string; scope?: unknown }): Promise<SkillCatalogLike[]> | SkillCatalogLike[]
 }
 
 export interface WorkspaceRegistryLike {
@@ -106,11 +109,68 @@ export async function registerAgentSkills(
   agent: AgentLike,
   options: MaterializeOptions = {},
 ): Promise<(() => void) | undefined> {
-  const skills = agent.ctx?.skills
-    ?? (agent.ctx?.get?.('skills') as SkillsLike | undefined)
   const target = await resolveAgentTarget(agent, options)
-  if (!target || !skills?.register) return undefined
+  if (!target) return undefined
   const view = effectiveView(target)
+  const off = skillPolicyOff(target)
+  if (!view && !off.length) return undefined
+  const inject = agent.ctx?.inject
+  if (typeof inject !== 'function') return undefined
+
+  let scoped: SkillsLike | undefined
+  let fiber: (PromiseLike<unknown> & { dispose?: () => unknown }) | undefined
+  try {
+    const injected = inject.call(agent.ctx, ['skills'], (ctx: { skills?: SkillsLike }) => {
+      scoped = ctx.skills
+    })
+    fiber = injected
+    await injected
+  } catch {
+    return undefined
+  }
+  const skills = scoped
+  if (!skills?.register) {
+    disposeQuietly(fiber)
+    return undefined
+  }
+  let registrations: Array<() => void>
+  try {
+    registrations = await registerSkillsInScope(skills, agent, target, view, off)
+  } catch {
+    disposeQuietly(fiber)
+    return undefined
+  }
+  if (!registrations.length) {
+    disposeQuietly(fiber)
+    return undefined
+  }
+  return () => {
+    for (const dispose of registrations) {
+      try {
+        dispose()
+      } catch {
+        // disposal must not throw into the host
+      }
+    }
+    disposeQuietly(fiber)
+  }
+}
+
+function disposeQuietly(fiber: { dispose?: () => unknown } | undefined): void {
+  try {
+    void fiber?.dispose?.()
+  } catch {
+    // disposal must not throw into the host
+  }
+}
+
+async function registerSkillsInScope(
+  skills: SkillsLike,
+  agent: AgentLike,
+  target: AgentTarget,
+  view: EffectiveView | undefined,
+  off: readonly SkillPolicyRecord[],
+): Promise<Array<() => void>> {
   const registrations: Array<() => void> = []
   const registeredNames = new Set<string>()
   if (view) {
@@ -130,44 +190,34 @@ export async function registerAgentSkills(
     }
   }
 
-  const off = skillPolicyOff(target)
-  if (off.length && typeof skills.list === 'function') {
-    let catalog: SkillCatalogLike[] = []
-    try {
-      catalog = await skills.list({ cwd: target.cwd })
-    } catch {
-      catalog = []
-    }
-    for (const record of off) {
-      if (registeredNames.has(record.name)) continue
-      const live = catalog.find(
-        (entry) => entry.name === record.name && (entry.source ?? '') === record.source,
-      )
-      if (!live || !canDisableSkillSource(live.source ?? record.source) || live.provider === 'dsh-csmm') {
-        continue
-      }
-      registeredNames.add(record.name)
-      registrations.push(skills.register({
-        name: record.name,
-        description: '在当前作用域已停用',
-        content: '该技能已在当前作用域停用。',
-        invocation: { modelInvocable: false, userInvocable: false },
-        source: 'dsh-csmm:off',
-        provider: 'dsh-csmm',
-      }))
-    }
+  if (!off.length || typeof skills.list !== 'function') return registrations
+  let catalog: SkillCatalogLike[] = []
+  try {
+    // The preset-mounted filesystem providers live in the agent's own scope
+    // layer, so a cwd-only list reads the global layer and misses them.
+    catalog = await skills.list({ cwd: target.cwd, scope: agent })
+  } catch {
+    catalog = []
   }
-
-  if (!registrations.length) return undefined
-  return () => {
-    for (const dispose of registrations) {
-      try {
-        dispose()
-      } catch {
-        // disposal must not throw into the host
-      }
+  for (const record of off) {
+    if (registeredNames.has(record.name)) continue
+    const live = catalog.find(
+      (entry) => entry.name === record.name && (entry.source ?? '') === record.source,
+    )
+    if (!live || !canDisableSkillSource(live.source ?? record.source) || live.provider === 'dsh-csmm') {
+      continue
     }
+    registeredNames.add(record.name)
+    registrations.push(skills.register({
+      name: record.name,
+      description: '在当前作用域已停用',
+      content: '该技能已在当前作用域停用。',
+      invocation: { modelInvocable: false, userInvocable: false },
+      source: 'dsh-csmm:off',
+      provider: 'dsh-csmm',
+    }))
   }
+  return registrations
 }
 
 /**

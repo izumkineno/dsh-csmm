@@ -20,13 +20,15 @@ class FakeSkills implements SkillsLike {
   readonly registered: SkillRegistrationLike[] = []
   catalog: SkillCatalogLike[] = []
   failList = false
+  listOptions?: { cwd?: string; scope?: unknown }
 
   register(skill: SkillRegistrationLike): () => void {
     this.registered.push(skill)
     return () => undefined
   }
 
-  async list(): Promise<SkillCatalogLike[]> {
+  async list(options?: { cwd?: string; scope?: unknown }): Promise<SkillCatalogLike[]> {
+    this.listOptions = options
     if (this.failList) throw new Error('catalog unavailable')
     return this.catalog
   }
@@ -43,7 +45,22 @@ function fixture(policy: SkillPolicyRecord[], source: string): { agent: AgentLik
   saveStore(workspacePaths(cwd, workspace.id), workspaceDoc)
   const skills = new FakeSkills()
   skills.catalog = [{ name: 'alpha', source, provider: 'test' }]
-  return { agent: { id: 'a1', session: { cwd }, ctx: { skills } }, skills, home, cwd }
+  return { agent: withSkills({ id: 'a1', session: { cwd } }, skills), skills, home, cwd }
+}
+
+function withSkills(agent: AgentLike, skills: SkillsLike): AgentLike {
+  return {
+    ...agent,
+    ctx: {
+      ...agent.ctx,
+      inject: (_deps, callback) => {
+        callback({ skills })
+        const fiber = Promise.resolve() as Promise<void> & { dispose?: () => void }
+        fiber.dispose = () => undefined
+        return fiber
+      },
+    },
+  }
 }
 
 const options = (fixture: { home: string; cwd: string }) => ({
@@ -62,6 +79,7 @@ test('an off policy registers a non-invocable shadow for the same skill', async 
   saveStore(workspacePaths(fixtureData.cwd, workspace.id), workspaceDoc)
   await registerAgentSkills(fixtureData.agent, options(fixtureData))
   assert.equal(fixtureData.skills.registered.length, 1)
+  assert.deepEqual(fixtureData.skills.listOptions, { cwd: fixtureData.cwd, scope: fixtureData.agent })
   const shadow = fixtureData.skills.registered[0]!
   assert.equal(shadow.name, 'alpha')
   assert.equal(shadow.source, 'dsh-csmm:off')
@@ -91,5 +109,5 @@ test('without a catalog or when listing fails, no shadow is registered', async (
   assert.equal(fixtureData.skills.registered.length, 0)
 
   const noList: SkillsLike = { register: () => () => undefined }
-  await registerAgentSkills({ session: { cwd: fixtureData.cwd }, ctx: { skills: noList } }, options(fixtureData))
+  await registerAgentSkills(withSkills({ session: { cwd: fixtureData.cwd } }, noList), options(fixtureData))
 })
