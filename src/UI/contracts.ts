@@ -580,6 +580,8 @@ export interface Actions {
   loadDshSkills(): void
   /** 写入一个 DSH 技能的当前作用域策略；inherit 表示删除本层覆盖。 */
   setDshSkillPolicy(name: string, source: string, state: 'on' | 'off' | 'inherit'): Promise<void>
+  /** 批量写入 DSH 技能的当前作用域策略；inherit 表示删除本层覆盖。 */
+  setDshSkillPolicies(entries: Array<{ name: string; source: string }>, state: 'on' | 'off' | 'inherit'): Promise<void>
   /** 按需读取一个 DSH 技能的正文。 */
   loadDshSkill(name: string, force?: boolean): void
   refreshServers(): void

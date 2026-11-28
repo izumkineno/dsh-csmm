@@ -59,6 +59,51 @@ export function AppViewModelProvider({ host, children }: { host: HostPort; child
 
     const sync = (command: Record<string, unknown>) => { void commit([command]) }
 
+    const writeDshSkillPolicies = async (
+      entries: Array<{ name: string; source: string }>,
+      policy: 'on' | 'off' | 'inherit',
+    ): Promise<void> => {
+      if (!entries.length) return
+      const current = stateRef.current
+      const scope = { ...current.scope }
+      const key = scopeKey(scope)
+      const cwd = scope.kind === 'workspace'
+        ? current.meta.workspaces.find((workspace) => workspace.id === scope.id)?.path
+        : undefined
+      if (scope.kind === 'workspace' && !cwd) {
+        toast('工作区路径不可用，无法保存技能策略')
+        return
+      }
+      const result = await commit(entries.map((entry) => ({
+        type: 'skill.policy',
+        scope,
+        name: entry.name,
+        source: entry.source,
+        state: policy,
+        ...(cwd ? { cwd } : {}),
+      })), { continueOnError: false })
+      if (result.failed.length) {
+        toast('保存技能策略失败：' + (result.failed[0]?.error ?? '未知错误'))
+        return
+      }
+      if (scopeKey(stateRef.current.scope) !== key || !host.listDshSkills) return
+      try {
+        const catalog = await host.listDshSkills(scope)
+        setState((prev) => (
+          scopeKey(prev.scope) === key
+            ? {
+                ...prev,
+                catalog: { status: 'ready', result: catalog, error: null },
+                dshDoc: { status: 'idle' },
+                sourceState: { status: 'idle' },
+              }
+            : prev
+        ))
+      } catch (err: unknown) {
+        toast('刷新技能目录失败：' + (err instanceof Error ? err.message : String(err)))
+      }
+    }
+
     const ctx: ActionContext = {
       getState: () => stateRef.current,
       mutate,
@@ -166,45 +211,11 @@ export function AppViewModelProvider({ host, children }: { host: HostPort; child
             ))
           })
       },
-      async setDshSkillPolicy(name, source, state) {
-        const current = stateRef.current
-        const scope = { ...current.scope }
-        const key = scopeKey(scope)
-        const cwd = scope.kind === 'workspace'
-          ? current.meta.workspaces.find((workspace) => workspace.id === scope.id)?.path
-          : undefined
-        if (scope.kind === 'workspace' && !cwd) {
-          toast('工作区路径不可用，无法保存技能策略')
-          return
-        }
-        const result = await commit([{
-          type: 'skill.policy',
-          scope,
-          name,
-          source,
-          state,
-          ...(cwd ? { cwd } : {}),
-        }], { continueOnError: false })
-        if (result.failed.length) {
-          toast('保存技能策略失败：' + (result.failed[0]?.error ?? '未知错误'))
-          return
-        }
-        if (scopeKey(stateRef.current.scope) !== key || !host.listDshSkills) return
-        try {
-          const catalog = await host.listDshSkills(scope)
-          setState((prev) => (
-            scopeKey(prev.scope) === key
-              ? {
-                  ...prev,
-                  catalog: { status: 'ready', result: catalog, error: null },
-                  dshDoc: { status: 'idle' },
-                  sourceState: { status: 'idle' },
-                }
-              : prev
-          ))
-        } catch (err: unknown) {
-          toast('刷新技能目录失败：' + (err instanceof Error ? err.message : String(err)))
-        }
+      async setDshSkillPolicies(entries, policy) {
+        await writeDshSkillPolicies(entries, policy)
+      },
+      async setDshSkillPolicy(name, source, policy) {
+        await writeDshSkillPolicies([{ name, source }], policy)
       },
       loadDshSkill(name, force = false) {
         const current = stateRef.current.dshDoc

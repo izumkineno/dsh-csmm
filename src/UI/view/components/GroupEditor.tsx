@@ -1,6 +1,5 @@
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import {
-  DSH_SOURCE_LABEL,
   SCOPE_LABEL,
   type DshSkill,
   type Group,
@@ -56,12 +55,16 @@ function SectionSwitch(props: {
   )
 }
 
-function SectionGroup(props: {
+export function SectionGroup(props: {
   title: string
   selected: number
   total: number
   tokens?: number
   readonly?: boolean
+  countText?: string
+  showActions?: boolean
+  actionsDisabled?: boolean
+  actionsTitle?: string
   onAll?: () => void
   onClear?: () => void
   nested?: boolean
@@ -69,17 +72,18 @@ function SectionGroup(props: {
 }) {
   const [open, setOpen] = useState(true)
   const nested = props.nested !== false
+  const showActions = props.showActions ?? !props.readonly
   return (
     <details className={nested ? 'subres' : 'res'} open={open} data-readonly={props.readonly ? '1' : undefined}
       onToggle={(e) => { const next = e.currentTarget.open; if (next !== open) setOpen(next) }}>
       <summary className={nested ? 'source-head sub-head' : 'res-head'}>
         <span className="twist" aria-hidden="true">▸</span>
         <span>{props.title}</span>
-        <span className="count">{props.readonly ? fmt(props.total) : fmt(props.selected) + '/' + fmt(props.total)}</span>
+        <span className="count">{props.countText ?? (props.readonly ? fmt(props.total) : fmt(props.selected) + '/' + fmt(props.total))}</span>
         {props.tokens !== undefined && <span className="muted">{fmt(props.tokens)} t</span>}
         <span className="spacer"></span>
-        {!props.readonly && props.onAll && <button className="btn tiny" onClick={(e) => { e.preventDefault(); props.onAll?.() }}>全选</button>}
-        {!props.readonly && props.onClear && <button className="btn tiny" onClick={(e) => { e.preventDefault(); props.onClear?.() }}>清空</button>}
+        {showActions && props.onAll && <button className="btn tiny" disabled={props.actionsDisabled} title={props.actionsTitle} onClick={(e) => { e.preventDefault(); props.onAll?.() }}>全选</button>}
+        {showActions && props.onClear && <button className="btn tiny" disabled={props.actionsDisabled} title={props.actionsTitle} onClick={(e) => { e.preventDefault(); props.onClear?.() }}>清空</button>}
       </summary>
       {props.children}
     </details>
@@ -113,16 +117,18 @@ export function DshSkillRow(props: {
         label={sk.name + (sk.disabled ? '（已停用）' : '（已启用）')}
         title={sk.canDisable ? (sk.disabled ? '已停用，点击启用' : '已启用，点击停用') : locked}
         onChange={() => props.onPolicy(sk.disabled ? 'on' : 'off')} />
-      <span className="r-ico">◆</span>
-      <span className="c-label">{sk.name}</span>
-      <span className="muted">
-        {sk.rootLabel} · {DSH_SOURCE_LABEL[sk.source] ?? sk.source}
-        {sk.provider ? ' · ' + sk.provider : ''}
-        {sk.model ? (sk.user ? '' : ' · 仅模型') : sk.user ? ' · 仅用户' : ' · 不可调用'}
-        {' · '}{policyFrom}
+      <span className="r-main">
+        <span className="c-label">{sk.name}</span>
+        {sk.model && !sk.user && <span className="tag" title="不向用户暴露">仅模型</span>}
+        {!sk.model && sk.user && <span className="tag" title="模型不可调用">仅用户</span>}
+        {!sk.model && !sk.user && (
+          <span className="tag" title="模型不会自动调用，用户命令也不可用；只能人工管理技能源">仅人工</span>
+        )}
       </span>
+      <span className="spacer"></span>
       {sk.disabled && <span className="tag off">已停用</span>}
-      {!sk.canDisable && <span className="muted" data-gdsh-policy-locked>{locked}</span>}
+      {!sk.canDisable && <span className="tag" data-gdsh-policy-locked title={locked}>不可停用</span>}
+      <span className="muted">{policyFrom}</span>
       <button type="button" className="linkbtn" data-manage="dsh-skill" data-name={sk.name}
         onClick={props.onDetails}>详情</button>
     </div>
@@ -329,7 +335,7 @@ export default function GroupEditor({ g }: { g: Group }) {
             onKeyDown={(e: ReactKeyboardEvent<HTMLDivElement>) => {
               if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); actions.setTab('skill') }
             }}>
-            <span>◆</span><span>去管理技能</span><span className="muted">›</span>
+            <span>去管理技能</span><span className="muted">›</span>
           </div>
         </div>
 
@@ -413,7 +419,6 @@ export default function GroupEditor({ g }: { g: Group }) {
             <div key={sk.name} className={'res-row' + (isFocused('skill', sk.name) ? ' focus-flash' : '')}>
               <input type="checkbox" data-check="1" data-kind="skill" data-name={sk.name}
                 checked={check('skill', sk.name)} onChange={() => toggle('skill', sk.name)} aria-label={sk.name} />
-              <span className="r-ico">◆</span>
               <span className="c-label">{sk.name}</span>
               <span className="muted">{selectors.formatKB(sk.bytes)} KB · {sk.model ? '模型可调用' : sk.user ? '仅用户可用' : '不可调用'}</span>
               <button className="linkbtn" data-manage="skill" data-name={sk.name}
@@ -423,15 +428,26 @@ export default function GroupEditor({ g }: { g: Group }) {
           {dshSkillGroups.length > 0 && (
             <div className="note gdsh-note" data-gdsh-note>以下 DSH 注册表技能由宿主提供；作用域策略在当前作用域立即保存，不属于本配置集勾选。</div>
           )}
-          {dshSkillGroups.map((group) => (
-            <SectionGroup key={'gdsh:' + group.key} title={group.label} selected={0} total={group.skills.length} readonly>
-              {group.skills.map((sk) => (
-                <DshSkillRow key={sk.name} skill={sk} scopeKind={state.scope.kind}
-                  onPolicy={(next) => { void actions.setDshSkillPolicy(sk.name, sk.source, next) }}
-                  onDetails={() => { actions.setTab('skill'); actions.selectResource({ kind: 'skill', name: sk.name }) }} />
-              ))}
-            </SectionGroup>
-          ))}
+          {dshSkillGroups.map((group) => {
+            const manageable = group.skills.filter((sk) => sk.canDisable)
+            const enabled = group.skills.filter((sk) => !sk.disabled).length
+            return (
+              <SectionGroup key={'gdsh:' + group.key} title={group.label}
+                selected={enabled} total={group.skills.length} readonly
+                countText={fmt(enabled) + '/' + fmt(group.skills.length)}
+                showActions
+                actionsDisabled={!manageable.length}
+                actionsTitle={manageable.length ? '仅作用于可停用的技能' : '本组没有可停用的技能'}
+                onAll={() => { void actions.setDshSkillPolicies(manageable.map((sk) => ({ name: sk.name, source: sk.source })), 'on') }}
+                onClear={() => { void actions.setDshSkillPolicies(manageable.map((sk) => ({ name: sk.name, source: sk.source })), 'off') }}>
+                {group.skills.map((sk) => (
+                  <DshSkillRow key={sk.name} skill={sk} scopeKind={state.scope.kind}
+                    onPolicy={(next) => { void actions.setDshSkillPolicy(sk.name, sk.source, next) }}
+                    onDetails={() => { actions.setTab('skill'); actions.selectResource({ kind: 'skill', name: sk.name }) }} />
+                ))}
+              </SectionGroup>
+            )
+          })}
           {!skillList.length && !dshSkillGroups.length && <div className="empty">没有匹配的技能。</div>}
         </details>
         )}
@@ -450,7 +466,7 @@ export default function GroupEditor({ g }: { g: Group }) {
             ))}
             {lane === 'all' && visibleSkills.filter((s) => !check('skill', s.name) && (!needle || s.name.toLowerCase().includes(needle))).map((s) => (
               <button key={s.name} className="add-chip" data-additem data-kind="skill" data-name={s.name}
-                onClick={() => actions.addDraftItem(g, 'skill', s.name)}>+ ◆{s.name}</button>
+                onClick={() => actions.addDraftItem(g, 'skill', s.name)}>+ {s.name}</button>
             ))}
             {(lane === 'all' || lane === 'tool') && dshTools.filter((t) => !check('tool', t.name) && (!needle || t.name.toLowerCase().includes(needle))).map((t) => (
               <button key={t.name} className="add-chip" data-additem data-kind="tool" data-name={t.name}
