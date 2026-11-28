@@ -95,10 +95,11 @@ const dshSkill = (patch: Partial<DshSkill> = {}): DshSkill => ({
   ...patch,
 })
 
-const renderDshRow = (skill: DshSkill, scopeKind: 'global' | 'workspace' = 'workspace'): string =>
+const renderDshRow = (skill: DshSkill, scopeKind: 'global' | 'workspace' = 'workspace', pending = false): string =>
   renderToStaticMarkup(createElement(DshSkillRow, {
     skill,
     scopeKind,
+    pending,
     onPolicy: () => {},
     onDetails: () => {},
   }))
@@ -165,6 +166,12 @@ test('DshSkillRow 对项目技能显示禁用的开关与 Git 管理说明', () 
   assert.match(html, /data-manage="dsh-skill"/)
 })
 
+test('DshSkillRow 标记未保存的技能策略草稿', () => {
+  const html = renderDshRow(dshSkill(), 'workspace', true)
+  assert.match(html, /data-gdsh-pending="1"/)
+  assert.match(html, /data-gdsh-policy-pending/)
+  assert.match(html, />未保存</)
+})
 
 test('SectionGroup 只读策略组仍提供全选和清空', () => {
   const html = renderToStaticMarkup(createElement(SectionGroup, {

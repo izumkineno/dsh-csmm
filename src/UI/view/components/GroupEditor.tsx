@@ -6,6 +6,7 @@ import {
   type GroupItem,
   type GroupItemKind,
 } from '../../contracts'
+import { policyDraftKey, policyDraftState, setPolicyDraftForSkills, setPolicyDraftState, type PolicyDraft } from '../../model/skillPolicyDraft'
 import { useAppViewModel } from '../../viewmodel/useAppViewModel'
 
 type Filter = 'all' | 'selected' | 'unselected'
@@ -94,6 +95,7 @@ export function SectionGroup(props: {
 export function DshSkillRow(props: {
   skill: DshSkill
   scopeKind: 'global' | 'workspace'
+  pending?: boolean
   onPolicy: (state: 'on' | 'off') => void
   onDetails: () => void
 }) {
@@ -112,7 +114,8 @@ export function DshSkillRow(props: {
     : 'Git 管理 · 不可停用'
   return (
     <div className="res-row" data-gdshitem data-name={sk.name}
-      data-gdsh-policy-state={sk.policy} data-gdsh-policy-from={sk.policyFrom}>
+      data-gdsh-policy-state={sk.policy} data-gdsh-policy-from={sk.policyFrom}
+      data-gdsh-pending={props.pending ? '1' : undefined}>
       <Toggle checked={!sk.disabled} disabled={!sk.canDisable}
         label={sk.name + (sk.disabled ? '（已停用）' : '（已启用）')}
         title={sk.canDisable ? (sk.disabled ? '已停用，点击启用' : '已启用，点击停用') : locked}
@@ -128,6 +131,7 @@ export function DshSkillRow(props: {
       <span className="spacer"></span>
       {sk.disabled && <span className="tag off">已停用</span>}
       {!sk.canDisable && <span className="tag" data-gdsh-policy-locked title={locked}>不可停用</span>}
+      {props.pending && <span className="tag" data-gdsh-policy-pending title="点保存后写入当前作用域策略">未保存</span>}
       <span className="muted">{policyFrom}</span>
       <button type="button" className="linkbtn" data-manage="dsh-skill" data-name={sk.name}
         onClick={props.onDetails}>详情</button>
@@ -151,12 +155,14 @@ export default function GroupEditor({ g }: { g: Group }) {
     .map((p) => ({ name: p.name.slice('tool-schema:'.length), tokens: p.tokens }))
   const sections = [...ownSections, ...dshSections]
   const [name, setName] = useState(g.name)
+  const [policyDraft, setPolicyDraft] = useState<PolicyDraft>({})
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [lane, setLane] = useState<Lane>('all')
   const [focusRow, setFocusRow] = useState<{ kind: GroupItemKind; name: string } | null>(null)
   useEffect(() => { actions.ensureDraft(g) }, [g.id])
   useEffect(() => { setName(g.name) }, [g.id, g.name])
+  useEffect(() => { setPolicyDraft({}) }, [g.id, g.scope.kind, g.scope.id])
   useEffect(() => { setQuery(''); setFilter('all'); setLane('all'); setFocusRow(null) }, [g.id])
 
   const focusNonce = state.groupFocus?.nonce ?? 0
@@ -182,7 +188,8 @@ export default function GroupEditor({ g }: { g: Group }) {
   }, [state.groupFocus, focusRow])
 
   const draft = (state.drafts[selectors.draftId(g)] as GroupItem[] | undefined) || g.items
-  const dirty = name !== g.name || JSON.stringify(draft) !== JSON.stringify(g.items)
+  const groupDirty = name !== g.name || JSON.stringify(draft) !== JSON.stringify(g.items)
+  const dirty = groupDirty || Object.keys(policyDraft).length > 0
   const counts: Record<GroupItemKind, number> = { section: 0, mcp: 0, skill: 0, tool: 0 }
   draft.forEach((it) => { if (counts[it.kind] !== undefined) counts[it.kind]++ })
   const visibleSkills = selectors.visibleSkills(state)
@@ -191,10 +198,36 @@ export default function GroupEditor({ g }: { g: Group }) {
   const check = (kind: GroupItemKind, n: string): boolean => selectors.hasItem(draft, kind, n)
   const isFocused = (kind: GroupItemKind, n: string): boolean => focusRow?.kind === kind && focusRow.name === n
   const toggle = (kind: GroupItemKind, n: string) => actions.toggleDraftCheck(g, kind, n)
-  const onSave = () => actions.saveGroup(g, name)
+  const savePolicyDraft = async (): Promise<boolean> => {
+    const entries = Object.values(policyDraft)
+    if (!entries.length) return true
+    for (const state of ['on', 'off'] as const) {
+      const batch = entries.filter((entry) => entry.state === state)
+      if (!batch.length) continue
+      const saved = await actions.setDshSkillPolicies(
+        batch.map((entry) => ({ name: entry.name, source: entry.source })),
+        state,
+      )
+      if (!saved) return false
+    }
+    setPolicyDraft((prev) => {
+      const next = { ...prev }
+      for (const entry of entries) {
+        const key = policyDraftKey(entry)
+        if (next[key]?.state === entry.state) delete next[key]
+      }
+      return next
+    })
+    return true
+  }
+  const onSave = async (): Promise<void> => {
+    if (groupDirty) actions.saveGroup(g, name)
+    await savePolicyDraft()
+  }
   const onRevert = () => {
     actions.revertGroup(g)
     setName(g.name)
+    setPolicyDraft({})
   }
   const needle = query.trim().toLowerCase()
   const match = (kind: GroupItemKind, resource: string): boolean => {
@@ -216,6 +249,10 @@ export default function GroupEditor({ g }: { g: Group }) {
       })
     : []
   const dshSkillGroups = selectors.groupDshSkills(dshSkillList)
+  const dshSkillForDisplay = (sk: DshSkill): DshSkill => {
+    const policy = policyDraftState(policyDraft, sk)
+    return policy === sk.policy ? sk : { ...sk, policy, disabled: policy === 'off' }
+  }
   const toolList = dshTools.filter((tool) => match('tool', tool.name))
   const toolCount = dshTools.filter((tool) => check('tool', tool.name)).length
   const sumTokens = (list: Array<{ name: string; tokens: number }>, kind: GroupItemKind) =>
@@ -247,12 +284,12 @@ export default function GroupEditor({ g }: { g: Group }) {
       if (document.querySelector('.modal')) return
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && dirty) {
         e.preventDefault()
-        actions.saveGroup(g, name)
+        void onSave()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [dirty, name, g.id])
+  }, [dirty, groupDirty, name, g.id, policyDraft])
 
   const [delArm, setDelArm] = useState(false)
   useEffect(() => { setDelArm(false) }, [g.id])
@@ -293,7 +330,7 @@ export default function GroupEditor({ g }: { g: Group }) {
         </div>
       </div>
       <div className="editor-body">
-        <div className="banner">设为生效后只保留本配置集列出的项；未列入的资源不会进入生效提示词。勾选变化需点「保存」才生效。</div>
+        <div className="banner">设为生效后只保留本配置集列出的项；未列入的资源不会进入生效提示词。勾选变化与 DSH 技能开关都先记为草稿，点「保存草稿」或「保存并设为生效」后才写入。</div>
         <div className="summary-line">
           <span className="pill" id="sumSection">提示词段 {fmt(sectionCount)}</span>
           <span className="pill" id="sumTool">工具 {fmt(toolCount)}</span>
@@ -426,11 +463,11 @@ export default function GroupEditor({ g }: { g: Group }) {
             </div>
           ))}
           {dshSkillGroups.length > 0 && (
-            <div className="note gdsh-note" data-gdsh-note>以下 DSH 注册表技能由宿主提供；作用域策略在当前作用域立即保存，不属于本配置集勾选。</div>
+            <div className="note gdsh-note" data-gdsh-note>以下 DSH 注册表技能由宿主提供；开关与组头全选/清空先记为草稿，点「保存草稿」或「保存并设为生效」后写入当前作用域策略，不属于本配置集勾选。</div>
           )}
           {dshSkillGroups.map((group) => {
             const manageable = group.skills.filter((sk) => sk.canDisable)
-            const enabled = group.skills.filter((sk) => !sk.disabled).length
+            const enabled = group.skills.filter((sk) => policyDraftState(policyDraft, sk) === 'on').length
             return (
               <SectionGroup key={'gdsh:' + group.key} title={group.label}
                 selected={enabled} total={group.skills.length} readonly
@@ -438,11 +475,12 @@ export default function GroupEditor({ g }: { g: Group }) {
                 showActions
                 actionsDisabled={!manageable.length}
                 actionsTitle={manageable.length ? '仅作用于可停用的技能' : '本组没有可停用的技能'}
-                onAll={() => { void actions.setDshSkillPolicies(manageable.map((sk) => ({ name: sk.name, source: sk.source })), 'on') }}
-                onClear={() => { void actions.setDshSkillPolicies(manageable.map((sk) => ({ name: sk.name, source: sk.source })), 'off') }}>
+                onAll={() => setPolicyDraft((prev) => setPolicyDraftForSkills(prev, manageable, 'on'))}
+                onClear={() => setPolicyDraft((prev) => setPolicyDraftForSkills(prev, manageable, 'off'))}>
                 {group.skills.map((sk) => (
-                  <DshSkillRow key={sk.name} skill={sk} scopeKind={state.scope.kind}
-                    onPolicy={(next) => { void actions.setDshSkillPolicy(sk.name, sk.source, next) }}
+                  <DshSkillRow key={sk.name} skill={dshSkillForDisplay(sk)} scopeKind={state.scope.kind}
+                    pending={Boolean(policyDraft[policyDraftKey(sk)])}
+                    onPolicy={(next) => setPolicyDraft((prev) => setPolicyDraftState(prev, sk, next))}
                     onDetails={() => { actions.setTab('skill'); actions.selectResource({ kind: 'skill', name: sk.name }) }} />
                 ))}
               </SectionGroup>
@@ -477,10 +515,11 @@ export default function GroupEditor({ g }: { g: Group }) {
         )}
       </div>
       <div className="editor-foot">
-        {effId !== g.id && <button className="btn small" data-effective title={dirty ? '保存当前名称与成员并设为生效' : '设为当前作用域的生效配置集，右侧预览即时更新'} onClick={() => {
-          actions.setEffectiveGroup(g.id, dirty ? { name } : undefined)
+        {effId !== g.id && <button className="btn small" data-effective title={dirty ? '保存当前名称、成员与技能开关并设为生效' : '设为当前作用域的生效配置集，右侧预览即时更新'} onClick={() => {
+          actions.setEffectiveGroup(g.id, groupDirty ? { name } : undefined)
+          void savePolicyDraft()
         }}>{dirty ? '保存并设为生效' : '设为生效'}</button>}
-        <button id="saveBtn" className="btn primary" title="只保存草稿，不改动生效配置集" disabled={!dirty} onClick={onSave}>保存草稿</button>
+        <button id="saveBtn" className="btn primary" title="保存草稿，不改动生效配置集" disabled={!dirty} onClick={() => { void onSave() }}>保存草稿</button>
         <button id="revertBtn" className="btn" disabled={!dirty} onClick={onRevert}>还原</button>
         {dirty && <span className="hint dirty">未保存更改</span>}
         <span className="grow"></span>

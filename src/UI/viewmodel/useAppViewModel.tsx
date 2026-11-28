@@ -62,8 +62,8 @@ export function AppViewModelProvider({ host, children }: { host: HostPort; child
     const writeDshSkillPolicies = async (
       entries: Array<{ name: string; source: string }>,
       policy: 'on' | 'off' | 'inherit',
-    ): Promise<void> => {
-      if (!entries.length) return
+    ): Promise<boolean> => {
+      if (!entries.length) return true
       const current = stateRef.current
       const scope = { ...current.scope }
       const key = scopeKey(scope)
@@ -72,7 +72,7 @@ export function AppViewModelProvider({ host, children }: { host: HostPort; child
         : undefined
       if (scope.kind === 'workspace' && !cwd) {
         toast('工作区路径不可用，无法保存技能策略')
-        return
+        return false
       }
       const result = await commit(entries.map((entry) => ({
         type: 'skill.policy',
@@ -84,9 +84,9 @@ export function AppViewModelProvider({ host, children }: { host: HostPort; child
       })), { continueOnError: false })
       if (result.failed.length) {
         toast('保存技能策略失败：' + (result.failed[0]?.error ?? '未知错误'))
-        return
+        return false
       }
-      if (scopeKey(stateRef.current.scope) !== key || !host.listDshSkills) return
+      if (scopeKey(stateRef.current.scope) !== key || !host.listDshSkills) return true
       try {
         const catalog = await host.listDshSkills(scope)
         setState((prev) => (
@@ -102,6 +102,7 @@ export function AppViewModelProvider({ host, children }: { host: HostPort; child
       } catch (err: unknown) {
         toast('刷新技能目录失败：' + (err instanceof Error ? err.message : String(err)))
       }
+      return true
     }
 
     const ctx: ActionContext = {
@@ -212,10 +213,10 @@ export function AppViewModelProvider({ host, children }: { host: HostPort; child
           })
       },
       async setDshSkillPolicies(entries, policy) {
-        await writeDshSkillPolicies(entries, policy)
+        return writeDshSkillPolicies(entries, policy)
       },
       async setDshSkillPolicy(name, source, policy) {
-        await writeDshSkillPolicies([{ name, source }], policy)
+        return writeDshSkillPolicies([{ name, source }], policy)
       },
       loadDshSkill(name, force = false) {
         const current = stateRef.current.dshDoc
