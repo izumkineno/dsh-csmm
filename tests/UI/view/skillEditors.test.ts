@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { createElement } from 'react'
 import React from 'react'
@@ -831,7 +832,7 @@ test('SkillList 插件技能为空时给出添加入口，并重命名来源开�
   assert.doesNotMatch(view.html, /显示插件自带技能/)
 })
 
-test('TopBar 标题覆盖提示词、技能与 MCP', () => {
+test('TopBar 与 index.html 标题覆盖提示词、技能与 MCP', () => {
   const bootstrap: Bootstrap = {
     workspaces: [], sections: [], skills: [], servers: [], groups: [], customs: [], activeGroup: {},
     disabledPrompts: [], copy: {} as CopyStrings,
@@ -845,6 +846,12 @@ test('TopBar 标题覆盖提示词、技能与 MCP', () => {
   assert.match(html, /data-store-locks/)
   assert.match(html, />存储锁</)
   assert.doesNotMatch(html, /系统提示词/)
+
+  const indexHtml = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8')
+  const title = /<title>([^<]*)<\/title>/i.exec(indexHtml)?.[1] ?? ''
+  assert.match(title, /提示词、技能与 MCP/)
+  assert.doesNotMatch(title, /系统提示词/)
+  assert.doesNotMatch(title, /布局稿/)
 })
 
 test('StoreLocksBody 显示状态与可清理入口，并只对可清理锁二次确认', () => {
