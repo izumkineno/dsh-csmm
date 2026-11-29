@@ -34,6 +34,32 @@ test('snapshot returns ok with a snapshot body', async () => {
   assert.equal(body.snapshot.revision, 0)
 })
 
+
+test('skillTexts validates names and returns plugin bodies', async () => {
+  const service = makeService()
+  service.dispatch({
+    type: 'skill.save',
+    scope: { kind: 'global' },
+    skill: {
+      name: 'alpha', label: 'Alpha', scope: 'global', bytes: 1,
+      model: true, user: false, desc: 'd', text: 'BODY',
+    },
+    expectedRevision: 0,
+  })
+  const ok = await handleRpc(deps(service), { method: 'skillTexts', names: ['alpha', 'missing'] })
+  assert.equal(ok.status, 200)
+  assert.deepEqual(ok.body, { ok: true, texts: { alpha: 'BODY' }, missing: ['missing'] })
+
+  for (const names of [[], [''], ['ok', 1], 'alpha']) {
+    const bad = await handleRpc(deps(service), { method: 'skillTexts', names } as unknown as RpcRequest)
+    assert.equal(bad.status, 400)
+    assert.equal((bad.body as { error: { code: string } }).error.code, 'E_PAYLOAD')
+  }
+  const many = Array.from({ length: 501 }, (_, index) => 's' + index)
+  const tooMany = await handleRpc(deps(service), { method: 'skillTexts', names: many })
+  assert.equal(tooMany.status, 400)
+})
+
 test('dispatch applies a command and returns the new revision', async () => {
   const service = makeService()
   const request: RpcRequest = {
@@ -152,6 +178,103 @@ test('skillCatalog returns the DSH registry skills for the requested scope', asy
 })
 
 
+function storeLockService() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-csmm-http-lock-'))
+  const global = scopePaths(path.join(root, 'global'))
+  const workspace = { id: 'ws-1', paths: scopePaths(path.join(root, 'state', 'ws-1')) }
+  const service = new CsmmService({
+    global,
+    workspace,
+    workspaces: [{ id: 'ws-1', title: 'repo', path: path.join(root, 'repo'), trusted: false }],
+    workspaceRoot: path.join(root, 'repo'),
+  })
+  return { service, global, workspace, root }
+}
+
+test('storeLocks lists global and workspace locks and rejects a mismatched workspace id', async () => {
+  const { service, workspace } = storeLockService()
+  const globalOnly = await handleRpc(deps(service), { method: 'storeLocks' })
+  assert.equal(globalOnly.status, 200)
+  const globalBody = globalOnly.body as { locks: Array<{ kind: string; status: string }> }
+  assert.deepEqual(
+    globalBody.locks.map((lock) => [lock.kind, lock.status]),
+    [['global', 'absent'], ['workspace', 'absent']],
+  )
+
+  fs.mkdirSync(path.dirname(workspace.paths.lock), { recursive: true })
+  fs.writeFileSync(workspace.paths.lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }))
+  const scoped = await handleRpc(deps(service), {
+    method: 'storeLocks',
+    scope: { kind: 'workspace', id: 'ws-1' },
+  })
+  assert.equal(scoped.status, 200)
+  const scopedBody = scoped.body as { locks: Array<{ kind: string; id?: string; status: string }> }
+  assert.deepEqual(
+    scopedBody.locks.map((lock) => [lock.kind, lock.id, lock.status]),
+    [['global', undefined, 'absent'], ['workspace', 'ws-1', 'held']],
+  )
+
+  const mismatch = await handleRpc(deps(service), {
+    method: 'storeLocks',
+    scope: { kind: 'workspace', id: 'ws-2' },
+  })
+  assert.equal(mismatch.status, 400)
+  assert.equal((mismatch.body as { error: { code: string } }).error.code, 'E_PAYLOAD')
+
+  const missingId = await handleRpc(deps(service), {
+    method: 'storeLocks',
+    scope: { kind: 'workspace' },
+  })
+  assert.equal(missingId.status, 400)
+  assert.equal((missingId.body as { error: { code: string } }).error.code, 'E_PAYLOAD')
+  assert.equal(fs.existsSync(workspace.paths.lock), true)
+})
+
+test('storeLockClear validates payload, refuses live locks with 423 and clears stale ones', async () => {
+  const { service, global, workspace } = storeLockService()
+  const invalid = await handleRpc(deps(service), {
+    method: 'storeLockClear',
+    kind: 'workspace',
+    expectedFingerprint: 'x',
+  })
+  assert.equal(invalid.status, 400)
+  assert.equal((invalid.body as { error: { code: string } }).error.code, 'E_PAYLOAD')
+
+  fs.mkdirSync(path.dirname(workspace.paths.lock), { recursive: true })
+  fs.writeFileSync(workspace.paths.lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }))
+  const live = await handleRpc(deps(service), {
+    method: 'storeLockClear',
+    kind: 'workspace',
+    id: 'ws-1',
+    expectedFingerprint: 'whatever',
+  })
+  assert.equal(live.status, 423)
+  assert.equal((live.body as { error: { code: string } }).error.code, 'E_LOCKED')
+  assert.equal(fs.existsSync(workspace.paths.lock), true)
+
+  fs.mkdirSync(path.dirname(global.lock), { recursive: true })
+  fs.writeFileSync(global.lock, 'not-json')
+  const past = new Date(Date.now() - 60_000)
+  fs.utimesSync(global.lock, past, past)
+  const listed = await handleRpc(deps(service), { method: 'storeLocks' })
+  const inspection = (listed.body as { locks: Array<{ fingerprint: string; removable: boolean }> }).locks[0]
+  assert.equal(inspection.removable, true)
+  const cleared = await handleRpc(deps(service), {
+    method: 'storeLockClear',
+    kind: 'global',
+    expectedFingerprint: inspection.fingerprint,
+  })
+  assert.equal(cleared.status, 200)
+  assert.deepEqual(cleared.body, { ok: true, cleared: true })
+  const again = await handleRpc(deps(service), {
+    method: 'storeLockClear',
+    kind: 'global',
+    expectedFingerprint: inspection.fingerprint,
+  })
+  assert.equal(again.status, 200)
+  assert.deepEqual(again.body, { ok: true, cleared: false })
+})
+
 function skillSourceService(options: { globalSource?: boolean } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-csmm-http-save-'))
   const workspaceRoot = path.join(root, 'repo')
@@ -269,6 +392,163 @@ test('skillSourceSave refuses read-only sources with 403', async () => {
   assert.equal(result.status, 403)
   assert.equal((result.body as { error: { code: string } }).error.code, 'E_SOURCE_READONLY')
   assert.equal(fs.readFileSync(fixture.file, 'utf8'), fixture.initial)
+})
+
+test('skillSourceBackups validates workspace scope and lists backups', async () => {
+  const fixture = skillSourceService()
+  const missing = await handleRpc(deps(fixture.service), {
+    method: 'skillSourceBackups',
+    skillName: 'edit',
+    scope: { kind: 'global' },
+  })
+  assert.equal(missing.status, 400)
+  assert.equal((missing.body as { error: { code: string } }).error.code, 'E_PAYLOAD')
+
+  const next = '---\nname: edit\n---\n\nNEW'
+  const saved = await handleRpc(deps(fixture.service), {
+    method: 'skillSourceSave',
+    skillName: 'edit',
+    scope: { kind: 'workspace', id: 'ws-1' },
+    text: next,
+    expectedSha256: sha256(fixture.initial),
+  })
+  assert.equal(saved.status, 200)
+  const listed = await handleRpc(deps(fixture.service), {
+    method: 'skillSourceBackups',
+    skillName: 'edit',
+    scope: { kind: 'workspace', id: 'ws-1' },
+  })
+  assert.equal(listed.status, 200)
+  const body = listed.body as { backups: { backups: Array<{ file: string; bytes: number }>; errors: string[] } }
+  assert.equal(body.backups.backups.length, 1)
+  assert.equal(body.backups.errors.length, 0)
+  assert.equal(body.backups.backups[0].bytes, Buffer.byteLength(fixture.initial, 'utf8'))
+
+  fixture.service.dispatch({ type: 'trust.set', workspaceId: 'ws-1', trusted: false })
+  const untrusted = await handleRpc(deps(fixture.service), {
+    method: 'skillSourceBackups',
+    skillName: 'edit',
+    scope: { kind: 'workspace', id: 'ws-1' },
+  })
+  assert.equal(untrusted.status, 403)
+  assert.equal((untrusted.body as { error: { code: string } }).error.code, 'E_WORKSPACE_UNTRUSTED')
+})
+
+test('skillSourceRestore validates payload, restores and returns the backup body', async () => {
+  const fixture = skillSourceService()
+  const next = '---\nname: edit\n---\n\nNEW'
+  await handleRpc(deps(fixture.service), {
+    method: 'skillSourceSave',
+    skillName: 'edit',
+    scope: { kind: 'workspace', id: 'ws-1' },
+    text: next,
+    expectedSha256: sha256(fixture.initial),
+  })
+  const listed = await handleRpc(deps(fixture.service), {
+    method: 'skillSourceBackups',
+    skillName: 'edit',
+    scope: { kind: 'workspace', id: 'ws-1' },
+  })
+  const backup = (listed.body as { backups: { backups: Array<{ file: string }> } }).backups.backups[0]
+
+  const missingPayload = await handleRpc(deps(fixture.service), {
+    method: 'skillSourceRestore',
+    skillName: 'edit',
+    scope: { kind: 'workspace', id: 'ws-1' },
+    expectedSha256: sha256(next),
+  })
+  assert.equal(missingPayload.status, 400)
+  assert.equal((missingPayload.body as { error: { code: string } }).error.code, 'E_PAYLOAD')
+
+  const restored = await handleRpc(deps(fixture.service), {
+    method: 'skillSourceRestore',
+    skillName: 'edit',
+    file: backup.file,
+    scope: { kind: 'workspace', id: 'ws-1' },
+    expectedSha256: sha256(next),
+  })
+  assert.equal(restored.status, 200)
+  const body = restored.body as { restored: { text: string; sha256: string } }
+  assert.equal(body.restored.text, fixture.initial)
+  assert.equal(body.restored.sha256, sha256(fixture.initial))
+  assert.equal(fs.readFileSync(fixture.file, 'utf8'), fixture.initial)
+})
+
+test('skillSourceRestore maps conflict, lock and missing backups to 409, 423 and 404', async () => {
+  const conflict = skillSourceService()
+  const next = '---\nname: edit\n---\n\nNEW'
+  await handleRpc(deps(conflict.service), {
+    method: 'skillSourceSave',
+    skillName: 'edit',
+    scope: { kind: 'workspace', id: 'ws-1' },
+    text: next,
+    expectedSha256: sha256(conflict.initial),
+  })
+  const listed = await handleRpc(deps(conflict.service), {
+    method: 'skillSourceBackups',
+    skillName: 'edit',
+    scope: { kind: 'workspace', id: 'ws-1' },
+  })
+  const backup = (listed.body as { backups: { backups: Array<{ file: string }> } }).backups.backups[0]
+  const stale = await handleRpc(deps(conflict.service), {
+    method: 'skillSourceRestore',
+    skillName: 'edit',
+    file: backup.file,
+    scope: { kind: 'workspace', id: 'ws-1' },
+    expectedSha256: sha256(conflict.initial),
+  })
+  assert.equal(stale.status, 409)
+  assert.equal((stale.body as { error: { code: string } }).error.code, 'E_SKILL_CONFLICT')
+
+  const locked = skillSourceService()
+  await handleRpc(deps(locked.service), {
+    method: 'skillSourceSave',
+    skillName: 'edit',
+    scope: { kind: 'workspace', id: 'ws-1' },
+    text: next,
+    expectedSha256: sha256(locked.initial),
+  })
+  const lockedList = await handleRpc(deps(locked.service), {
+    method: 'skillSourceBackups',
+    skillName: 'edit',
+    scope: { kind: 'workspace', id: 'ws-1' },
+  })
+  const lockedBackup = (lockedList.body as { backups: { backups: Array<{ file: string }> } }).backups.backups[0]
+  fs.mkdirSync(path.join(locked.root, 'state', 'ws-1'), { recursive: true })
+  fs.writeFileSync(path.join(locked.root, 'state', 'ws-1', 'skill-source.lock'), 'held')
+  const lockedResult = await handleRpc(deps(locked.service), {
+    method: 'skillSourceRestore',
+    skillName: 'edit',
+    file: lockedBackup.file,
+    scope: { kind: 'workspace', id: 'ws-1' },
+    expectedSha256: sha256(next),
+  })
+  assert.equal(lockedResult.status, 423)
+  assert.equal((lockedResult.body as { error: { code: string } }).error.code, 'E_LOCKED')
+
+  const missing = skillSourceService()
+  await handleRpc(deps(missing.service), {
+    method: 'skillSourceSave',
+    skillName: 'edit',
+    scope: { kind: 'workspace', id: 'ws-1' },
+    text: next,
+    expectedSha256: sha256(missing.initial),
+  })
+  const missingList = await handleRpc(deps(missing.service), {
+    method: 'skillSourceBackups',
+    skillName: 'edit',
+    scope: { kind: 'workspace', id: 'ws-1' },
+  })
+  const found = (missingList.body as { backups: { backups: Array<{ file: string }> } }).backups.backups[0]
+  const notFound = await handleRpc(deps(missing.service), {
+    method: 'skillSourceRestore',
+    skillName: 'edit',
+    file: found.file.replace(/\.md$/, '-missing.md'),
+    scope: { kind: 'workspace', id: 'ws-1' },
+    expectedSha256: sha256(next),
+  })
+  assert.equal(notFound.status, 404)
+  assert.equal((notFound.body as { error: { code: string } }).error.code, 'E_NOT_FOUND')
 })
 
 test('unknown methods and missing commands are rejected', async () => {

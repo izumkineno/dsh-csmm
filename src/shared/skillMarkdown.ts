@@ -11,6 +11,8 @@ export const MAX_SKILL_TEXT_BYTES = 800_000
 
 export interface ParsedSkillMarkdown {
   name: string
+  /** frontmatter 里的原始 name（保留中文等非 ASCII 字符）；缺省时用文件名。 */
+  displayName: string
   description: string
   whenToUse?: string
   model: boolean
@@ -47,6 +49,19 @@ export function normalizeSkillName(raw: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9._-]+/g, '-')
     .replace(/^-+|-+$/g, '')
+}
+
+/**
+ * 生成当前作用域内唯一的 ASCII 技能名。
+ *
+ * 纯中文名归一化后为空，从 'skill' 起头；已被占用时追加 -2、-3…。
+ */
+export function uniqueSkillName(base: string, used: Set<string>): string {
+  const root = normalizeSkillName(base) || 'skill'
+  if (!used.has(root)) return root
+  let index = 2
+  while (used.has(root + '-' + index)) index += 1
+  return root + '-' + index
 }
 
 export function byteLengthUtf8(text: string): number {
@@ -132,7 +147,10 @@ export function parseSkillMarkdown(raw: string, fallbackName: string): ParsedSki
   const disableModel = fields.get('disable-model-invocation')
   const userInvocable = fields.get('user-invocable')
 
-  const name = normalizeSkillName(nameValue ? unquote(nameValue) : '') || fallback
+  const rawName = nameValue ? unquote(nameValue).trim() : ''
+  const displayName = rawName || fallbackName.trim() || 'skill'
+  // frontmatter 明确给了名字时，只从它派生 ASCII 名；纯中文名归一化后为空则从 'skill' 起头。
+  const name = rawName ? (normalizeSkillName(rawName) || 'skill') : fallback
   const description = descriptionValue ? unquote(descriptionValue) : firstParagraph(body)
   const whenToUse = whenValue ? unquote(whenValue).trim() : ''
   const model = disableModel === undefined ? true : !booleanValue(disableModel, false)
@@ -140,6 +158,7 @@ export function parseSkillMarkdown(raw: string, fallbackName: string): ParsedSki
 
   return {
     name,
+    displayName,
     description,
     ...(whenToUse ? { whenToUse } : {}),
     model,

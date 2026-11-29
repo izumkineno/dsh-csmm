@@ -2,12 +2,14 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   budget,
+  buildBootstrap,
   chainFor,
   denyCount,
   effectiveItems,
   resolvedServer,
   resolvedSkill,
   shadowCount,
+  tokenEstimate,
   visibleSkills,
   winningLayer,
 } from '../../src/shared/resolve'
@@ -171,6 +173,17 @@ test('chainFor only appends a trusted workspace', () => {
   assert.equal(chainFor(store, globalScope).length, 1)
   assert.equal(chainFor(store, ws1).length, 2)
   assert.equal(chainFor(store, ws2).length, 1)
+})
+
+
+test('buildBootstrap returns skill summaries without bodies', () => {
+  const bootstrap = buildBootstrap(makeStore(), globalScope, workspaces, sections)
+  const alpha = bootstrap.skills.find((skill) => skill.name === 'alpha')
+  assert.ok(alpha)
+  assert.equal('text' in alpha, false)
+  assert.equal(alpha.tokens, tokenEstimate('global alpha text'))
+  assert.equal(JSON.stringify(bootstrap).includes('global alpha text'), false)
+  assert.equal(bootstrap.skills.find((skill) => skill.name === 'delta')?.tokens, tokenEstimate('delta text'))
 })
 
 test('workspace definitions shadow global definitions by name', () => {

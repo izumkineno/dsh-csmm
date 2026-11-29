@@ -8,8 +8,13 @@ import type {
   Scope,
   SkillCatalogResult,
   DshSkillDetailResult,
+  SkillSourceBackupsResult,
+  SkillSourceRestoreResult,
   SkillSourceSaveResult,
+  SkillTextsResult,
   Snapshot,
+  StoreLockClearResult,
+  StoreLockInspection,
 } from '../shared/types'
 
 const ROUTE = '/dsh-csmm/rpc'
@@ -33,8 +38,13 @@ export interface RemoteHost extends HostPort {
   revision(): number
   listPrompts(sessionId?: string): Promise<PromptSectionView[]>
   listDshSkills(scope?: Scope): Promise<SkillCatalogResult>
+  getSkillTexts(names: string[], scope?: Scope): Promise<SkillTextsResult>
   getDshSkill(name: string, scope?: Scope): Promise<DshSkillDetailResult>
   saveDshSkillSource(name: string, text: string, expectedSha256: string, scope: Scope): Promise<SkillSourceSaveResult>
+  listDshSkillBackups(name: string, scope: Scope): Promise<SkillSourceBackupsResult>
+  restoreDshSkillBackup(name: string, file: string, expectedSha256: string, scope: Scope): Promise<SkillSourceRestoreResult>
+  listStoreLocks(scope?: Scope): Promise<StoreLockInspection[]>
+  clearStoreLock(kind: 'global' | 'workspace', id: string | undefined, expectedFingerprint: string): Promise<StoreLockClearResult>
 }
 
 export async function requestRpc(
@@ -44,8 +54,14 @@ export async function requestRpc(
   outcome?: ConnectionOutcome
   prompts?: PromptSectionView[]
   catalog?: SkillCatalogResult
+  texts?: Record<string, string>
+  missing?: string[]
   detail?: DshSkillDetailResult
   saved?: SkillSourceSaveResult
+  backups?: SkillSourceBackupsResult
+  restored?: SkillSourceRestoreResult
+  locks?: StoreLockInspection[]
+  cleared?: boolean
 }> {
   const response = await fetch(ROUTE, {
     method: 'POST',
@@ -59,8 +75,14 @@ export async function requestRpc(
     outcome?: ConnectionOutcome
     prompts?: PromptSectionView[]
     catalog?: SkillCatalogResult
+    texts?: Record<string, string>
+    missing?: string[]
     detail?: DshSkillDetailResult
     saved?: SkillSourceSaveResult
+    backups?: SkillSourceBackupsResult
+    restored?: SkillSourceRestoreResult
+    locks?: StoreLockInspection[]
+    cleared?: boolean
     error?: { code?: string; message?: string }
   } = {}
   try {
@@ -148,6 +170,13 @@ export function createRemoteHost(snapshot: Snapshot, workspaceRoot?: string): Re
       if (!result.catalog) throw new Error('catalog missing from response')
       return result.catalog
     },
+    async getSkillTexts(names: string[], scope?: Scope) {
+      const result = await requestRpc({ method: 'skillTexts', names, scope, workspaceRoot: root })
+      if (!result.texts || !result.missing) {
+        throw new HostError('E_PROTOCOL', undefined, 'texts missing from response')
+      }
+      return { texts: result.texts, missing: result.missing }
+    },
     async getDshSkill(name: string, scope?: Scope) {
       const result = await requestRpc({ method: 'skillDetail', skillName: name, scope, workspaceRoot: root })
       if (!result.detail) throw new Error('detail missing from response')
@@ -167,6 +196,52 @@ export function createRemoteHost(snapshot: Snapshot, workspaceRoot?: string): Re
       })
       if (!result.saved) throw new HostError('E_PROTOCOL', undefined, 'saved missing from response')
       return result.saved
+    },
+    async listDshSkillBackups(name: string, scope: Scope) {
+      if (!scope || scope.kind !== 'workspace' || !scope.id) {
+        throw new HostError('E_PAYLOAD', undefined, '工作区技能历史版本必须带 scope.id')
+      }
+      const result = await requestRpc({
+        method: 'skillSourceBackups',
+        skillName: name,
+        scope,
+        workspaceRoot: root,
+      })
+      if (!result.backups) throw new HostError('E_PROTOCOL', undefined, 'backups missing from response')
+      return result.backups
+    },
+    async listStoreLocks(scope?: Scope) {
+      const result = await requestRpc({ method: 'storeLocks', scope, workspaceRoot: root })
+      if (!result.locks) throw new HostError('E_PROTOCOL', undefined, 'locks missing from response')
+      return result.locks
+    },
+    async clearStoreLock(kind: 'global' | 'workspace', id: string | undefined, expectedFingerprint: string) {
+      const result = await requestRpc({
+        method: 'storeLockClear',
+        kind,
+        id,
+        expectedFingerprint,
+        workspaceRoot: root,
+      })
+      if (result.cleared === undefined) {
+        throw new HostError('E_PROTOCOL', undefined, 'cleared missing from response')
+      }
+      return { cleared: result.cleared }
+    },
+    async restoreDshSkillBackup(name: string, file: string, expectedSha256: string, scope: Scope) {
+      if (!scope || scope.kind !== 'workspace' || !scope.id) {
+        throw new HostError('E_PAYLOAD', undefined, '工作区技能历史版本恢复必须带 scope.id')
+      }
+      const result = await requestRpc({
+        method: 'skillSourceRestore',
+        skillName: name,
+        scope,
+        workspaceRoot: root,
+        file,
+        expectedSha256,
+      })
+      if (!result.restored) throw new HostError('E_PROTOCOL', undefined, 'restored missing from response')
+      return result.restored
     },
   }
 }

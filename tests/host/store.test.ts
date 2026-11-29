@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -7,7 +9,9 @@ import { globalPaths, scopePaths, workspacePaths } from '../../src/host/paths'
 import {
   StoreError,
   acquireLock,
+  clearStoreLock,
   emptyStore,
+  inspectStoreLock,
   loadSecrets,
   loadStore,
   saveSecrets,
@@ -72,6 +76,9 @@ test('lock is exclusive and reusable after release', () => {
   const root = tempRoot()
   const paths = scopePaths(root)
   const release = acquireLock(paths)
+  const record = JSON.parse(fs.readFileSync(paths.lock, 'utf8')) as { pid?: number; at?: string }
+  assert.equal(record.pid, process.pid)
+  assert.ok(Number.isFinite(Date.parse(record.at ?? '')))
   assert.throws(
     () => acquireLock(paths),
     (error: unknown) => error instanceof StoreError && error.code === 'E_LOCKED',
@@ -81,6 +88,123 @@ test('lock is exclusive and reusable after release', () => {
   const value = withLock(paths, () => 42)
   assert.equal(value, 42)
   assert.equal(fs.existsSync(paths.lock), false)
+})
+
+test('stale lock left by a dead process is cleared', async () => {
+  const root = tempRoot()
+  const lock = path.join(root, 'stale.lock')
+  const child = spawn(process.execPath, ['-e', 'process.exit(0)'], { stdio: 'ignore' })
+  assert.ok(child.pid)
+  await once(child, 'exit')
+  fs.writeFileSync(lock, JSON.stringify({ pid: child.pid, at: new Date().toISOString() }))
+
+  assert.equal(withFileLock(lock, () => 'recovered'), 'recovered')
+  assert.equal(fs.existsSync(lock), false)
+})
+
+test('lock owned by a live process is not cleared', () => {
+  const root = tempRoot()
+  const lock = path.join(root, 'live.lock')
+  fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }))
+
+  assert.throws(
+    () => withFileLock(lock, () => 1),
+    (error: unknown) => error instanceof StoreError && error.code === 'E_LOCKED',
+  )
+  assert.equal(fs.existsSync(lock), true)
+})
+
+test('inspectStoreLock reports absent and clear returns cleared=false', () => {
+  const root = tempRoot()
+  const paths = { lock: path.join(root, 'missing.lock') }
+  const inspection = inspectStoreLock(paths)
+  assert.equal(inspection.status, 'absent')
+  assert.equal(inspection.removable, false)
+  assert.equal(inspection.fingerprint, '')
+  assert.deepEqual(clearStoreLock(paths, ''), { cleared: false })
+})
+
+test('inspectStoreLock keeps a live lock and clear refuses it', () => {
+  const root = tempRoot()
+  const paths = { lock: path.join(root, 'live.lock') }
+  fs.writeFileSync(paths.lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }))
+  const inspection = inspectStoreLock(paths)
+  assert.equal(inspection.status, 'held')
+  assert.equal(inspection.removable, false)
+  assert.equal(inspection.pid, process.pid)
+  assert.ok(inspection.fingerprint.length > 0)
+  assert.throws(
+    () => clearStoreLock(paths, inspection.fingerprint),
+    (error: unknown) => error instanceof StoreError && error.code === 'E_LOCKED',
+  )
+  assert.equal(fs.existsSync(paths.lock), true)
+})
+
+test('inspectStoreLock detects a dead pid and clear removes it by fingerprint', async () => {
+  const root = tempRoot()
+  const paths = { lock: path.join(root, 'stale.lock') }
+  const child = spawn(process.execPath, ['-e', 'process.exit(0)'], { stdio: 'ignore' })
+  assert.ok(child.pid)
+  await once(child, 'exit')
+  fs.writeFileSync(paths.lock, JSON.stringify({ pid: child.pid, at: new Date().toISOString() }))
+  const inspection = inspectStoreLock(paths)
+  assert.equal(inspection.status, 'stale')
+  assert.equal(inspection.removable, true)
+  assert.deepEqual(clearStoreLock(paths, inspection.fingerprint), { cleared: true })
+  assert.equal(fs.existsSync(paths.lock), false)
+})
+
+test('corrupt young locks are not clearable, corrupt old locks are', () => {
+  const root = tempRoot()
+  const young = { lock: path.join(root, 'young.lock') }
+  fs.writeFileSync(young.lock, 'not-json')
+  const youngInspection = inspectStoreLock(young)
+  assert.equal(youngInspection.status, 'corrupt')
+  assert.equal(youngInspection.removable, false)
+  assert.throws(
+    () => clearStoreLock(young, youngInspection.fingerprint),
+    (error: unknown) => error instanceof StoreError && error.code === 'E_LOCKED',
+  )
+
+  const old = { lock: path.join(root, 'old.lock') }
+  fs.writeFileSync(old.lock, JSON.stringify({ pid: 'not-a-pid', at: new Date().toISOString() }))
+  const past = new Date(Date.now() - 60_000)
+  fs.utimesSync(old.lock, past, past)
+  const oldInspection = inspectStoreLock(old)
+  assert.equal(oldInspection.status, 'corrupt')
+  assert.equal(oldInspection.removable, true)
+  assert.deepEqual(clearStoreLock(old, oldInspection.fingerprint), { cleared: true })
+  assert.equal(fs.existsSync(old.lock), false)
+})
+
+test('clearStoreLock refuses when the fingerprint changed', () => {
+  const root = tempRoot()
+  const paths = { lock: path.join(root, 'changed.lock') }
+  fs.writeFileSync(paths.lock, 'not-json')
+  const past = new Date(Date.now() - 60_000)
+  fs.utimesSync(paths.lock, past, past)
+  const inspection = inspectStoreLock(paths)
+  assert.equal(inspection.removable, true)
+  fs.appendFileSync(paths.lock, 'more')
+  assert.throws(
+    () => clearStoreLock(paths, inspection.fingerprint),
+    (error: unknown) => error instanceof StoreError && error.code === 'E_LOCKED',
+  )
+  assert.equal(fs.existsSync(paths.lock), true)
+})
+
+test('a non-regular lock path is held and never cleared', () => {
+  const root = tempRoot()
+  const paths = { lock: path.join(root, 'lock-dir') }
+  fs.mkdirSync(paths.lock)
+  const inspection = inspectStoreLock(paths)
+  assert.equal(inspection.status, 'held')
+  assert.equal(inspection.removable, false)
+  assert.throws(
+    () => clearStoreLock(paths, inspection.fingerprint),
+    (error: unknown) => error instanceof StoreError && error.code === 'E_LOCKED',
+  )
+  assert.equal(fs.statSync(paths.lock).isDirectory(), true)
 })
 
 test('withFileLock serializes async work and releases the lock', async () => {

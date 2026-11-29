@@ -37,6 +37,20 @@ export async function handleRpc(
       const prompts = deps.promptList ? await deps.promptList(request.sessionId, request.presetId) : []
       return { status: 200, body: { ok: true, prompts } }
     }
+    if (request.method === 'skillTexts') {
+      const names = request.names
+      if (
+        !Array.isArray(names) ||
+        names.length < 1 ||
+        names.length > 500 ||
+        names.some((name) => typeof name !== 'string' || !name)
+      ) {
+        return fail(400, 'E_PAYLOAD', 'names must be 1..500 non-empty strings')
+      }
+      const texts = await withSkillService(deps, request.workspaceRoot, async (service) =>
+        service.getSkillTexts(names as string[], request.scope))
+      return { status: 200, body: { ok: true, texts: texts.texts, missing: texts.missing } }
+    }
     if (request.method === 'skillCatalog') {
       const catalog = await withSkillService(deps, request.workspaceRoot, (service) =>
         service.listDshSkills(request.scope))
@@ -67,6 +81,63 @@ export async function handleRpc(
           request.expectedSha256 as string,
         ))
       return { status: 200, body: { ok: true, saved } }
+    }
+    if (request.method === 'skillSourceBackups') {
+      if (
+        !request.skillName ||
+        !request.scope ||
+        request.scope.kind !== 'workspace' ||
+        !request.scope.id
+      ) {
+        return fail(400, 'E_PAYLOAD', 'skillName and workspace scope are required')
+      }
+      const backups = await withSkillService(deps, request.workspaceRoot, (service) =>
+        service.listDshSkillBackups(
+          request.skillName as string,
+          request.scope as { kind: 'workspace'; id: string },
+        ))
+      return { status: 200, body: { ok: true, backups } }
+    }
+    if (request.method === 'skillSourceRestore') {
+      if (
+        !request.skillName ||
+        typeof request.file !== 'string' ||
+        typeof request.expectedSha256 !== 'string' ||
+        !request.scope ||
+        request.scope.kind !== 'workspace' ||
+        !request.scope.id
+      ) {
+        return fail(400, 'E_PAYLOAD', 'skillName, file, workspace scope and expectedSha256 are required')
+      }
+      const restored = await withSkillService(deps, request.workspaceRoot, (service) =>
+        service.restoreDshSkillBackup(
+          request.skillName as string,
+          request.scope as { kind: 'workspace'; id: string },
+          request.file as string,
+          request.expectedSha256 as string,
+        ))
+      return { status: 200, body: { ok: true, restored } }
+    }
+    if (request.method === 'storeLocks') {
+      const service = await deps.service(request.workspaceRoot)
+      return { status: 200, body: { ok: true, locks: service.listStoreLocks(request.scope) } }
+    }
+    if (request.method === 'storeLockClear') {
+      if (
+        (request.kind !== 'global' && request.kind !== 'workspace') ||
+        typeof request.expectedFingerprint !== 'string' ||
+        !request.expectedFingerprint ||
+        (request.kind === 'workspace' && !request.id)
+      ) {
+        return fail(400, 'E_PAYLOAD', 'kind, workspace id and expectedFingerprint are required')
+      }
+      const service = await deps.service(request.workspaceRoot)
+      const result = service.clearStoreLock(
+        request.kind,
+        request.kind === 'workspace' ? request.id : undefined,
+        request.expectedFingerprint,
+      )
+      return { status: 200, body: { ok: true, cleared: result.cleared } }
     }
     if (request.method === 'testConnection') {
       if (!request.server) return fail(400, 'E_PAYLOAD', 'server is required')

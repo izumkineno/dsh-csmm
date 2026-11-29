@@ -18,8 +18,14 @@ import type {
   SkillPolicyRecord,
   SkillPolicyState,
   SkillRecord,
+  SkillSourceBackup,
+  SkillSourceBackupsResult,
+  SkillSourceRestoreResult,
+  SkillTextsResult,
   Snapshot,
   StoreDocument,
+  StoreLockClearResult,
+  StoreLockInspection,
   WorkspaceRecord,
 } from '../shared/types'
 import {
@@ -30,13 +36,24 @@ import {
   sameScope,
   scopeKey,
   shadowCount,
+  skillSummary,
   visibleServers,
   visibleSkills,
 } from '../shared/resolve'
 import { MAX_SKILL_TEXT_BYTES, byteLengthUtf8, normalizeSkillName } from '../shared/skillMarkdown'
 import { canDisableSkillSource, resolveSkillPolicy, skillRootLabel, skillRootPriority } from '../shared/skillPolicy'
-import type { ScopePaths } from './paths'
-import { atomicWrite, loadSecrets, loadStore, saveSecrets, saveStore, withFileLock, withLock } from './store'
+import { workspacePaths, type ScopePaths } from './paths'
+import {
+  atomicWrite,
+  clearStoreLock as clearStoreLockFile,
+  inspectStoreLock,
+  loadSecrets,
+  loadStore,
+  saveSecrets,
+  saveStore,
+  withFileLock,
+  withLock,
+} from './store'
 
 export class ServiceError extends Error {
   readonly code: string
@@ -102,8 +119,24 @@ function sanitizeSkillName(name: string): string {
   return cleaned || 'skill'
 }
 
+function skillNameHash(name: string): string {
+  return sha256Hex(Buffer.from(name, 'utf8')).slice(0, 8)
+}
+
+function skillBackupPrefix(name: string): string {
+  return sanitizeSkillName(name) + '-' + skillNameHash(name) + '-'
+}
+
+function skillBackupStamp(): string {
+  return new Date().toISOString().replace(/[:.]/g, '-')
+}
+
+function skillBackupFileName(name: string, contentSha256: string, stamp: string): string {
+  return skillBackupPrefix(name) + contentSha256.slice(0, 8) + '-' + stamp + '.md'
+}
+
 async function pruneSkillBackups(dir: string, name: string, keep: number): Promise<void> {
-  const prefix = sanitizeSkillName(name) + '-'
+  const prefix = skillBackupPrefix(name)
   let names: string[]
   try {
     names = await fs.readdir(dir)
@@ -224,10 +257,76 @@ export class CsmmService {
   }
 
   /**
+   * Diagnose the global store lock and, when a workspace binding exists, the
+   * current workspace lock. Read-only; absent locks are reported as absent.
+   */
+  listStoreLocks(scope: Scope = { kind: 'global' }): StoreLockInspection[] {
+    const workspace = this.options.workspace
+    if (scope.kind === 'workspace') {
+      if (!scope.id) {
+        throw new ServiceError('E_PAYLOAD', 'workspace scope requires a workspace id')
+      }
+      if (workspace && scope.id !== workspace.id) {
+        throw new ServiceError('E_PAYLOAD', 'workspace scope does not match the current workspace')
+      }
+    }
+    const locks: StoreLockInspection[] = [
+      { kind: 'global', ...inspectStoreLock(this.options.global) },
+    ]
+    if (workspace) {
+      locks.push({
+        kind: 'workspace',
+        id: workspace.id,
+        ...inspectStoreLock(workspace.paths),
+      })
+    }
+    return locks
+  }
+
+  /** Clear a residual store lock; the store layer re-inspects and checks the fingerprint. */
+  clearStoreLock(
+    kind: 'global' | 'workspace',
+    id: string | undefined,
+    expectedFingerprint: string,
+  ): StoreLockClearResult {
+    if (kind === 'global') {
+      return clearStoreLockFile(this.options.global, expectedFingerprint)
+    }
+    if (!id) {
+      throw new ServiceError('E_PAYLOAD', 'workspace id is required')
+    }
+    const workspace = this.options.workspace
+    if (!workspace) throw new ServiceError('E_PAYLOAD', 'no workspace binding')
+    if (id !== workspace.id) {
+      throw new ServiceError('E_PAYLOAD', 'workspace scope does not match the current workspace')
+    }
+    return clearStoreLockFile(workspace.paths, expectedFingerprint)
+  }
+
+  /**
    * Read-only list of the skills DSH has registered for the requested scope.
    * An untrusted workspace falls back to the global layer, like the rest of the
    * service; no store or DSH file is written.
    */
+  /**
+   * Read plugin skill bodies on demand. Uses the same merged store and scope
+   * resolution as snapshot(), so names and shadowing match; read-only.
+   */
+  getSkillTexts(names: string[], scope: Scope = { kind: 'global' }): SkillTextsResult {
+    const state = this.loadMerged()
+    const requested = this.requestedScope(scope)
+    const target = this.resolveScope(requested, state)
+    const bodies = new Map(visibleSkills(state.doc, target).map((skill) => [skill.name, skill.text]))
+    const texts: Record<string, string> = {}
+    const missing: string[] = []
+    for (const name of names) {
+      const text = bodies.get(name)
+      if (text === undefined) missing.push(name)
+      else texts[name] = text
+    }
+    return { texts, missing }
+  }
+
   async listDshSkills(scope: Scope = { kind: 'global' }): Promise<SkillCatalogResult> {
     const target = this.dshTarget(scope)
     const scannedAt = new Date().toISOString()
@@ -235,6 +334,7 @@ export class CsmmService {
       return {
         scannedAt,
         skills: [],
+        shadows: [],
         errors: target.errors,
         ...(target.restricted ? { restricted: true } : {}),
       }
@@ -249,7 +349,11 @@ export class CsmmService {
           summary,
           resolveSkillPolicy(records, policyScope, target.cwd, summary.name, summary.source),
         )
-      const summaries = (await target.registry.list(registryOptions(target)))
+      const listed = await target.registry.list(registryOptions(target))
+      const shadows = listed
+        .filter((summary) => summary.provider === 'dsh-csmm' && summary.source === 'dsh-csmm:off')
+        .map((summary) => ({ name: summary.name, source: summary.source }))
+      const summaries = listed
         .filter((summary) => !(summary.provider === 'dsh-csmm' && summary.source === 'dsh-csmm:off'))
       const skills = summaries.map(decorate)
       const names = new Set(skills.map((skill) => skill.name))
@@ -267,6 +371,7 @@ export class CsmmService {
       return {
         scannedAt,
         skills,
+        shadows,
         errors: [],
         ...(target.restricted ? { restricted: true } : {}),
       }
@@ -275,6 +380,7 @@ export class CsmmService {
       return {
         scannedAt,
         skills: [],
+        shadows: [],
         errors: ['读取 DSH 技能失败：' + message],
         ...(target.restricted ? { restricted: true } : {}),
       }
@@ -304,7 +410,7 @@ export class CsmmService {
         const off = effectiveOffPolicies(state.doc.skillPolicy, policyScope, target.cwd)
           .find((record) => record.name === name)
         if (!off) return { errors: ['技能不存在或当前作用域不可见'], ...restricted }
-        const body = '该技能在当前作用域已停用。重新启用后重开会话生效。'
+        const body = '已停用。重新启用后宿主即时重注册存活 agent，模型下一轮恢复；若仍看到此停用正文，请刷新技能目录。'
         return {
           skill: {
             ...toDshSkill(
@@ -332,7 +438,7 @@ export class CsmmService {
         found.source,
       )
       if (canDisableSkillSource(found.source) && found.provider !== 'dsh-csmm' && policy.state === 'off') {
-        const body = '该技能在当前作用域已停用。重新启用后重开会话生效。'
+        const body = '已停用。重新启用后宿主即时重注册存活 agent，模型下一轮恢复；若仍看到此停用正文，请刷新技能目录。'
         return {
           skill: {
             ...toDshSkill(found, policy),
@@ -526,15 +632,152 @@ export class CsmmService {
         if (text === fresh.text) return { path: fresh.path, sha256: fresh.sha256 }
 
         await fs.mkdir(backupDir, { recursive: true })
-        const stamp = new Date().toISOString().replace(/[:.]/g, '-')
         const backup = path.join(
           backupDir,
-          `${sanitizeSkillName(name)}-${fresh.sha256.slice(0, 8)}-${stamp}.md`,
+          skillBackupFileName(name, fresh.sha256, skillBackupStamp()),
         )
         await fs.writeFile(backup, fresh.buffer, { mode: 0o600 })
         await pruneSkillBackups(backupDir, name, 20)
         atomicWrite(fresh.path, text, fresh.mode & 0o777)
         return { path: fresh.path, sha256: sha256Hex(Buffer.from(text, 'utf8')) }
+      })
+    } catch (error) {
+      if ((error as { code?: string }).code === 'E_LOCKED') {
+        throw new ServiceError('E_LOCKED', errorMessage(error))
+      }
+      throw error
+    }
+  }
+
+
+  private backupContext(name: string, scope: Scope): { dir: string; prefix: string } {
+    if (scope.kind !== 'workspace' || !scope.id) {
+      throw new ServiceError('E_WORKSPACE_UNTRUSTED', '只能查看或恢复工作区技能的历史版本')
+    }
+    if (typeof name !== 'string' || !name.trim()) {
+      throw new ServiceError('E_PAYLOAD', 'skillName is required')
+    }
+    const binding = this.workspace()
+    if (!binding || binding.id !== scope.id) {
+      throw new ServiceError('E_WORKSPACE_UNTRUSTED', '技能不属于当前工作区绑定')
+    }
+    if (!isTrustedWorkspace(this.loadMerged().global, binding.id)) {
+      throw new ServiceError('E_WORKSPACE_UNTRUSTED', '工作区未受信任')
+    }
+    return {
+      dir: path.join(binding.paths.root, 'skill-backups'),
+      prefix: skillBackupPrefix(name),
+    }
+  }
+
+  /** List this skill's own backups; other skills' backups never match the prefix. */
+  async listDshSkillBackups(name: string, scope: Scope): Promise<SkillSourceBackupsResult> {
+    const context = this.backupContext(name, scope)
+    let entries: string[]
+    try {
+      entries = await fs.readdir(context.dir)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { backups: [], errors: [] }
+      return { backups: [], errors: [errorMessage(error)] }
+    }
+    const backups: SkillSourceBackup[] = []
+    const errors: string[] = []
+    for (const entry of entries) {
+      if (!entry.startsWith(context.prefix) || !entry.endsWith('.md')) continue
+      const file = path.join(context.dir, entry)
+      try {
+        const stat = await fs.lstat(file)
+        if (!stat.isFile() || stat.isSymbolicLink()) {
+          errors.push(entry + ': 不是普通文件')
+          continue
+        }
+        if (stat.size > MAX_SKILL_TEXT_BYTES) {
+          errors.push(entry + ': 超过 ' + MAX_SKILL_TEXT_BYTES + ' 字节')
+          continue
+        }
+        const buffer = await fs.readFile(file)
+        backups.push({
+          file: entry,
+          bytes: buffer.byteLength,
+          modifiedAt: stat.mtime.toISOString(),
+          contentSha256Prefix: sha256Hex(buffer).slice(0, 8),
+        })
+      } catch (error) {
+        errors.push(entry + ': ' + errorMessage(error))
+      }
+    }
+    backups.sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt))
+    return { backups, errors }
+  }
+
+  /**
+   * Restore one backup after an in-lock SHA CAS check. The current bytes are
+   * saved under the same naming rule before the historical text is written.
+   */
+  async restoreDshSkillBackup(
+    name: string,
+    scope: Scope,
+    file: string,
+    expectedSha256: string,
+  ): Promise<SkillSourceRestoreResult> {
+    const context = this.backupContext(name, scope)
+    if (
+      typeof file !== 'string' ||
+      !file ||
+      file !== path.basename(file) ||
+      path.isAbsolute(file) ||
+      file.includes('..') ||
+      !file.endsWith('.md') ||
+      !file.startsWith(context.prefix)
+    ) {
+      throw new ServiceError('E_PAYLOAD', '非法备份文件名')
+    }
+    if (typeof expectedSha256 !== 'string' || !/^[0-9a-f]{64}$/i.test(expectedSha256)) {
+      throw new ServiceError('E_PAYLOAD', 'expectedSha256 must be a 64-character hex string')
+    }
+    const backupPath = path.join(context.dir, file)
+    const lockFile = path.join(path.dirname(context.dir), 'skill-source.lock')
+    const expected = expectedSha256.toLowerCase()
+    try {
+      return await withFileLock(lockFile, async () => {
+        const fresh = await this.resolveEditableSource(name, scope)
+        if (fresh.sha256 !== expected) {
+          throw new ServiceError(
+            'E_SKILL_CONFLICT',
+            '源文件已变更（当前 ' + fresh.sha256 + '），请重新载入后再恢复',
+          )
+        }
+        let stat
+        try {
+          stat = await fs.lstat(backupPath)
+        } catch {
+          throw new ServiceError('E_NOT_FOUND', '备份不存在或不可读')
+        }
+        if (stat.isSymbolicLink() || !stat.isFile()) {
+          throw new ServiceError('E_PATH_ESCAPE', '备份必须是普通文件')
+        }
+        if (stat.size > MAX_SKILL_TEXT_BYTES) {
+          throw new ServiceError('E_SKILL_TOO_LARGE', '技能文件超过 ' + MAX_SKILL_TEXT_BYTES + ' 字节')
+        }
+        const buffer = await fs.readFile(backupPath)
+        let text: string
+        try {
+          text = new TextDecoder('utf-8', { fatal: true }).decode(buffer)
+        } catch {
+          throw new ServiceError('E_SKILL_ENCODING', '备份不是合法的 UTF-8')
+        }
+        if (!text.trim()) throw new ServiceError('E_PAYLOAD', '备份正文为空')
+        if (text === fresh.text) return { path: fresh.path, sha256: fresh.sha256, text }
+
+        await fs.mkdir(context.dir, { recursive: true })
+        const currentBackup = path.join(
+          context.dir,
+          skillBackupFileName(name, fresh.sha256, skillBackupStamp()),
+        )
+        await fs.writeFile(currentBackup, fresh.buffer, { mode: 0o600 })
+        await pruneSkillBackups(context.dir, name, 20)
+        atomicWrite(fresh.path, text, fresh.mode & 0o777)
+        return { path: fresh.path, sha256: sha256Hex(Buffer.from(text, 'utf8')), text }
       })
     } catch (error) {
       if ((error as { code?: string }).code === 'E_LOCKED') {
@@ -593,6 +836,23 @@ export class CsmmService {
         return snapshot
       }
       const target = this.requireWriteScope(scope!)
+      const targetId = target.kind === 'workspace' ? target.id : null
+      if (command.type === 'skill.copy' && targetId && targetId !== this.workspace()?.id) {
+        // 复制到另一个工作区：写目标工作区自己的 store，当前作用域的 revision 链保持不变。
+        const paths = this.otherWorkspacePaths(targetId)
+        if (!isTrustedWorkspace(globalDoc, targetId)) {
+          throw new ServiceError('E_TRUST', 'workspace is not trusted')
+        }
+        withLock(paths, () => {
+          const doc = loadStore(paths)
+          this.apply(doc, target, command)
+          saveStore(paths, doc)
+        })
+        const current = this.workspace()
+        const snapshot = this.snapshot(current ? { kind: 'workspace', id: current.id } : { kind: 'global' })
+        this.notifyChanged()
+        return snapshot
+      }
       if (target.kind === 'workspace') {
         const binding = this.workspace()
         if (!binding || !workspaceDoc) throw new ServiceError('E_APPLY', 'no workspace binding')
@@ -839,7 +1099,7 @@ export class CsmmService {
     return {
       workspaces,
       sections: sectionList,
-      skills: visibleSkills(doc, scope),
+      skills: visibleSkills(doc, scope).map(skillSummary),
       servers: visibleServers(doc, scope).map(redactServer),
       groups: chainFor(doc, scope).flatMap((sc) => doc.groups.filter((g) => sameScope(g.scope, sc))),
       customs: chainFor(doc, scope).flatMap((sc) => doc.customs.filter((c) => sameScope(c.scope, sc))),
@@ -920,8 +1180,23 @@ export class CsmmService {
     return this.options.workspace
   }
 
+  /** 指向另一个已知工作区的 store；宿主没登记或没有路径时不做任何写入。 */
+  private otherWorkspacePaths(id: string): ScopePaths {
+    const record = this.options.workspaces?.find((w) => w.id === id)
+    if (!record || !record.path) {
+      throw new ServiceError('E_APPLY', 'workspace path unavailable: ' + id)
+    }
+    return workspacePaths(record.path, record.id)
+  }
+
   private normalizeSkill(skill: SkillRecord, scope: Scope): SkillRecord {
-    const text = typeof skill.text === 'string' ? skill.text : ''
+    if (typeof skill.text !== 'string') {
+      throw new ServiceError('E_PAYLOAD', 'skill text is required')
+    }
+    const text = skill.text
+    if (byteLengthUtf8(text) > MAX_SKILL_TEXT_BYTES) {
+      throw new ServiceError('E_SKILL_TOO_LARGE', '技能正文超过 ' + MAX_SKILL_TEXT_BYTES + ' 字节')
+    }
     const next: SkillRecord = {
       ...skill,
       name: normalizeSkillName(skill.name) || skill.name,

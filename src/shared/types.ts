@@ -43,6 +43,15 @@ export interface SkillPolicyRecord {
   state: SkillPolicyState
 }
 
+/** 复制 DSH 技能时记录的上游快照；只用于溯源，不代表副本会跟随上游更新。 */
+export interface CopiedSkillOrigin {
+  from: 'global' | 'workspace'
+  name: string
+  source?: string
+  sha256?: string
+  at: string
+}
+
 export interface SkillRecord {
   name: string
   label: string
@@ -57,6 +66,19 @@ export interface SkillRecord {
   text: string
   enabled?: boolean
   bundled?: boolean
+  /** 由 DSH 技能复制而来时的来源快照；普通技能没有。 */
+  copiedFrom?: CopiedSkillOrigin
+}
+
+/** 快照里的技能元数据；正文按需通过 skillTexts 读取。 */
+export interface SkillSummary extends Omit<SkillRecord, 'text'> {
+  /** 正文 token 估算；正文本身不随快照下发。 */
+  tokens: number
+}
+
+export interface SkillTextsResult {
+  texts: Record<string, string>
+  missing: string[]
 }
 
 /** One skill registered in the DSH skill registry. */
@@ -111,6 +133,29 @@ export interface SkillSourceSaveResult {
   sha256: string
 }
 
+/** 一个可恢复的 SKILL.md 历史备份（正文按需读取）。 */
+export interface SkillSourceBackup {
+  /** 备份目录内的文件名（不含路径）。 */
+  file: string
+  bytes: number
+  /** ISO 时间戳。 */
+  modifiedAt: string
+  /** 备份正文 SHA-256 的前 8 位十六进制。 */
+  contentSha256Prefix: string
+}
+
+export interface SkillSourceBackupsResult {
+  backups: SkillSourceBackup[]
+  /** 无法读取的条目；不影响其余备份。 */
+  errors: string[]
+}
+
+export interface SkillSourceRestoreResult {
+  path: string
+  sha256: string
+  text: string
+}
+
 export interface DshSkillDetailResult {
   skill?: DshSkillDetail
   errors: string[]
@@ -118,11 +163,19 @@ export interface DshSkillDetailResult {
   restricted?: boolean
 }
 
+/** A DSH registry entry created by this plugin to shadow a disabled skill. */
+export interface SkillCatalogShadow {
+  name: string
+  source: string
+}
+
 /** Read-only view of the skills DSH itself has registered for a scope. */
 export interface SkillCatalogResult {
   scannedAt: string
   skills: DshSkill[]
   errors: string[]
+  /** 插件停用策略生成的影子条目；只用于诊断，仍从 skills 中过滤。 */
+  shadows?: SkillCatalogShadow[]
   /** The requested workspace is untrusted, so only the global layer was read. */
   restricted?: boolean
 }
@@ -245,7 +298,7 @@ export interface CopyStrings {
 export interface Bootstrap {
   workspaces: WorkspaceRecord[]
   sections: SectionRecord[]
-  skills: SkillRecord[]
+  skills: SkillSummary[]
   servers: McpServerRecord[]
   groups: GroupRecord[]
   customs: CustomPromptRecord[]
@@ -280,6 +333,31 @@ export interface Snapshot {
   revision: number
   bootstrap: Bootstrap
   diagnostics: Diagnostic[]
+}
+
+/** 一个 store 锁文件的可诊断状态；只读检查，不修改文件。 */
+export type StoreLockStatus = 'absent' | 'held' | 'stale' | 'corrupt'
+
+export interface StoreLockFileStatus {
+  status: StoreLockStatus
+  path: string
+  pid?: number
+  createdAt?: string
+  mtimeMs: number
+  size: number
+  /** mtimeMs:size:ino；清理前用它做 CAS。 */
+  fingerprint: string
+  removable: boolean
+  reason: string
+}
+
+export interface StoreLockInspection extends StoreLockFileStatus {
+  kind: 'global' | 'workspace'
+  id?: string
+}
+
+export interface StoreLockClearResult {
+  cleared: boolean
 }
 
 export interface ServerSecretsPatch {
@@ -330,9 +408,16 @@ export interface RpcRequest {
     | 'skillCatalog'
     | 'skillDetail'
     | 'skillSourceSave'
+    | 'skillSourceBackups'
+    | 'skillSourceRestore'
+    | 'storeLocks'
+    | 'storeLockClear'
+    | 'skillTexts'
   scope?: Scope
   command?: Command
   server?: McpServerRecord
+  /** Skill names for skillTexts (1..500 non-empty strings). */
+  names?: string[]
   /** Skill name for skillDetail / skillSourceSave. */
   skillName?: string
   /** Full SKILL.md text for skillSourceSave. */
@@ -341,6 +426,14 @@ export interface RpcRequest {
   expectedSha256?: string
   /** Known absolute source path for skillSourceSave. */
   path?: string
+  /** Backup file name for skillSourceRestore. */
+  file?: string
+  /** Store-lock scope kind for storeLockClear. */
+  kind?: 'global' | 'workspace'
+  /** Workspace id for storeLockClear. */
+  id?: string
+  /** Fingerprint observed before clearing a store lock. */
+  expectedFingerprint?: string
   sessionId?: string
   presetId?: string
 }

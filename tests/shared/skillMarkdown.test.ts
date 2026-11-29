@@ -7,6 +7,7 @@ import {
   normalizeSkillName,
   parseSkillMarkdown,
   selectSkillSources,
+  uniqueSkillName,
 } from '../../src/shared/skillMarkdown'
 import type { DshSkillDetail } from '../../src/shared/types'
 
@@ -33,6 +34,7 @@ test('parseSkillMarkdown reads quoted fields, flags and body', () => {
   ].join('\n')
   const parsed = parseSkillMarkdown(raw, 'fallback')
   assert.equal(parsed.name, 'demo-skill')
+  assert.equal(parsed.displayName, 'Demo Skill')
   assert.equal(parsed.description, 'A demo skill')
   assert.equal(parsed.whenToUse, 'when testing')
   assert.equal(parsed.model, false)
@@ -45,6 +47,7 @@ test('parseSkillMarkdown reads quoted fields, flags and body', () => {
 test('parseSkillMarkdown falls back to name, first paragraph and open flags', () => {
   const parsed = parseSkillMarkdown('Hello world.\n\nSecond paragraph.', 'My Skill')
   assert.equal(parsed.name, 'my-skill')
+  assert.equal(parsed.displayName, 'My Skill')
   assert.equal(parsed.description, 'Hello world.')
   assert.equal(parsed.model, true)
   assert.equal(parsed.user, true)
@@ -57,6 +60,7 @@ test('parseSkillMarkdown handles CRLF and an unclosed frontmatter', () => {
   const crlf = '---\r\nname: crlf\r\ndescription: ok\r\n---\r\n\r\nbody\r\n'
   const parsed = parseSkillMarkdown(crlf, 'x')
   assert.equal(parsed.name, 'crlf')
+  assert.equal(parsed.displayName, 'crlf')
   assert.equal(parsed.text, 'body\n')
 
   const unclosed = '---\nname: broken\nbody'
@@ -65,6 +69,25 @@ test('parseSkillMarkdown handles CRLF and an unclosed frontmatter', () => {
   assert.equal(fallback.name, 'wasm')
   assert.equal(fallback.text, unclosed)
   assert.ok(fallback.warnings.some((warning) => warning.includes('未闭合')))
+})
+
+test('parseSkillMarkdown keeps a Chinese display name and an ASCII fallback name', () => {
+  const parsed = parseSkillMarkdown('---\nname: 我的技能\ndescription: 中文描述\n---\n\n正文', '我的技能')
+  assert.equal(parsed.name, 'skill')
+  assert.equal(parsed.displayName, '我的技能')
+  assert.equal(parsed.description, '中文描述')
+
+  const plain = parseSkillMarkdown('正文', '我的技能')
+  assert.equal(plain.name, 'skill')
+  assert.equal(plain.displayName, '我的技能')
+})
+
+test('uniqueSkillName avoids collisions with existing names', () => {
+  const used = new Set(['skill'])
+  assert.equal(uniqueSkillName('我的技能', used), 'skill-2')
+  used.add('skill-2')
+  assert.equal(uniqueSkillName('另一个技能', used), 'skill-3')
+  assert.equal(uniqueSkillName('Alpha Skill', used), 'alpha-skill')
 })
 
 test('selectSkillSources prefers a top-level SKILL.md and reports ambiguous directories', () => {

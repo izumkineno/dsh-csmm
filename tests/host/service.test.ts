@@ -6,7 +6,8 @@ import path from 'node:path'
 import { test } from 'node:test'
 import { scopePaths } from '../../src/host/paths'
 import { CsmmService, ServiceError, type DshSkillSummary, type SkillRegistryLike } from '../../src/host/service'
-import { loadSecrets } from '../../src/host/store'
+import { StoreError, loadSecrets, loadStore, saveStore } from '../../src/host/store'
+import { tokenEstimate } from '../../src/shared/resolve'
 import type { Command, McpServerRecord, SectionRecord, SkillRecord } from '../../src/shared/types'
 
 const wsId = 'ws-1'
@@ -75,6 +76,97 @@ test('a committed write notifies the store-changed listener once', () => {
   assert.equal(calls, 1)
   assert.throws(() => service.dispatch(saveGroup(0)), /revision conflict/)
   assert.equal(calls, 1)
+})
+
+
+test('snapshot sends skill metadata and token estimates without bodies', () => {
+  const { service } = makeService()
+  service.dispatch({
+    type: 'skill.save',
+    scope: { kind: 'global' },
+    skill: {
+      name: 'alpha', label: 'Alpha', scope: 'global', bytes: 1,
+      model: true, user: false, desc: 'd', text: 'BODY-SECRET',
+    },
+    expectedRevision: 0,
+  })
+  const snapshot = service.snapshot({ kind: 'global' })
+  const summary = snapshot.bootstrap.skills[0]
+  assert.equal('text' in summary, false)
+  assert.equal(summary.tokens, tokenEstimate('BODY-SECRET'))
+  assert.equal(JSON.stringify(snapshot.bootstrap).includes('BODY-SECRET'), false)
+})
+
+test('getSkillTexts reads bodies for the resolved scope without writing', () => {
+  const { service } = makeService(true)
+  let revision = service.dispatch({
+    type: 'skill.save',
+    scope: { kind: 'global' },
+    skill: {
+      name: 'alpha', label: 'Alpha', scope: 'global', bytes: 1,
+      model: true, user: false, desc: 'd', text: 'GLOBAL BODY',
+    },
+    expectedRevision: 0,
+  }).revision
+  revision = service.dispatch({
+    type: 'trust.set',
+    workspaceId: wsId,
+    trusted: true,
+  }).revision
+  revision = service.dispatch({
+    type: 'skill.save',
+    scope: { kind: 'workspace', id: wsId },
+    skill: {
+      name: 'alpha', label: 'Alpha WS', scope: 'workspace', wsId, bytes: 1,
+      model: true, user: false, desc: 'd', text: 'WORKSPACE BODY',
+    },
+    expectedRevision: revision,
+  }).revision
+  const before = service.snapshot({ kind: 'global' }).revision
+  assert.deepEqual(service.getSkillTexts(['alpha']), { texts: { alpha: 'GLOBAL BODY' }, missing: [] })
+  assert.deepEqual(service.getSkillTexts(['alpha'], { kind: 'workspace', id: wsId }), {
+    texts: { alpha: 'WORKSPACE BODY' },
+    missing: [],
+  })
+  assert.deepEqual(service.getSkillTexts(['alpha', 'missing'], { kind: 'workspace', id: wsId }), {
+    texts: { alpha: 'WORKSPACE BODY' },
+    missing: ['missing'],
+  })
+  assert.equal(service.snapshot({ kind: 'global' }).revision, before)
+  assert.equal(revision, before)
+})
+
+test('getSkillTexts falls back to global for an untrusted workspace', () => {
+  const { service } = makeService(false)
+  service.dispatch({
+    type: 'skill.save',
+    scope: { kind: 'global' },
+    skill: {
+      name: 'alpha', label: 'Alpha', scope: 'global', bytes: 1,
+      model: true, user: false, desc: 'd', text: 'GLOBAL BODY',
+    },
+    expectedRevision: 0,
+  })
+  assert.deepEqual(service.getSkillTexts(['alpha'], { kind: 'workspace', id: wsId }), {
+    texts: { alpha: 'GLOBAL BODY' },
+    missing: [],
+  })
+})
+
+test('skill.save rejects a missing body with E_PAYLOAD and zero writes', () => {
+  const { service } = makeService()
+  const before = service.snapshot({ kind: 'global' }).revision
+  const skill = {
+    name: 'x', label: 'x', scope: 'global', bytes: 0,
+    model: false, user: false, desc: '',
+  } as unknown as SkillRecord
+  assert.throws(
+    () => service.dispatch({ type: 'skill.save', scope: { kind: 'global' }, skill, expectedRevision: before }),
+    (error: unknown) => error instanceof ServiceError && error.code === 'E_PAYLOAD',
+  )
+  const after = service.snapshot({ kind: 'global' })
+  assert.equal(after.revision, before)
+  assert.equal(after.bootstrap.skills.length, 0)
 })
 
 test('snapshot returns a bootstrap with revision and diagnostics', () => {
@@ -437,6 +529,49 @@ test('listDshSkills reads the registry and passes cwd only for a trusted workspa
   assert.deepEqual(calls[2], {})
 })
 
+test('listDshSkills reports plugin disabled shadows without listing them as skills', async () => {
+  const listed: DshSkillSummary[] = [
+    {
+      name: 'global-one',
+      description: '全局技能',
+      source: 'user-dsh',
+      provider: 'filesystem',
+      invocation: { modelInvocable: true, userInvocable: true },
+    },
+    {
+      name: 'off-one',
+      description: '停用影子',
+      source: 'dsh-csmm:off',
+      provider: 'dsh-csmm',
+      invocation: { modelInvocable: false, userInvocable: false },
+    },
+    {
+      name: 'normal-plugin',
+      description: '插件自己的普通技能',
+      source: 'user-dsh',
+      provider: 'dsh-csmm',
+      invocation: { modelInvocable: true, userInvocable: true },
+    },
+    {
+      name: 'other-provider',
+      description: '同 source 但不是插件影子',
+      source: 'dsh-csmm:off',
+      provider: 'filesystem',
+      invocation: { modelInvocable: false, userInvocable: false },
+    },
+  ]
+  const { service } = makeService(false, {
+    registry: { list: async () => listed, get: async () => undefined },
+  })
+  const catalog = await service.listDshSkills()
+  assert.deepEqual(catalog.skills.map((skill) => skill.name), [
+    'global-one',
+    'normal-plugin',
+    'other-provider',
+  ])
+  assert.deepEqual(catalog.shadows, [{ name: 'off-one', source: 'dsh-csmm:off' }])
+})
+
 test('listDshSkills forwards the preset view scope to the registry', async () => {
   const calls: Array<{ cwd?: string; scope?: unknown }> = []
   const gets: Array<{ name: string; cwd?: string; scope?: unknown }> = []
@@ -588,6 +723,63 @@ test('normalizeSkill recalculates bytes and keeps a trimmed whenToUse', () => {
   assert.equal(skill?.model, false)
 })
 
+test('skill.save rejects text over 800000 bytes without writing', () => {
+  const { service } = makeService()
+  const rev = service.dispatch(saveGroup(0)).revision
+  assert.throws(
+    () => service.dispatch({
+      type: 'skill.save',
+      scope: { kind: 'global' },
+      skill: {
+        name: 'huge',
+        label: 'Huge',
+        scope: 'global',
+        bytes: 800001,
+        model: true,
+        user: false,
+        desc: '',
+        text: 'x'.repeat(800001),
+      },
+      expectedRevision: rev,
+    }),
+    (err: unknown) => err instanceof ServiceError && err.code === 'E_SKILL_TOO_LARGE',
+  )
+  const snapshot = service.snapshot({ kind: 'global' })
+  assert.equal(snapshot.revision, rev)
+  assert.equal(snapshot.bootstrap.skills.length, 0)
+})
+
+test('skill.copy rejects an oversized stored source without writing the target', () => {
+  const { service, global } = makeService(true)
+  let rev = service.dispatch(saveGroup(0)).revision
+  rev = service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true, expectedRevision: rev }).revision
+  const doc = loadStore(global)
+  doc.skills.push({
+    name: 'huge',
+    label: 'Huge',
+    scope: 'global',
+    bytes: 800001,
+    model: true,
+    user: false,
+    desc: '',
+    text: 'x'.repeat(800001),
+  })
+  const seeded = saveStore(global, doc, rev)
+  assert.throws(
+    () => service.dispatch({
+      type: 'skill.copy',
+      from: { kind: 'global' },
+      to: { kind: 'workspace', id: wsId },
+      names: ['huge'],
+      expectedRevision: seeded.revision,
+    }),
+    (err: unknown) => err instanceof ServiceError && err.code === 'E_SKILL_TOO_LARGE',
+  )
+  const snapshot = service.snapshot({ kind: 'workspace', id: wsId })
+  assert.equal(snapshot.revision, seeded.revision)
+  assert.equal(snapshot.bootstrap.skills.filter((skill) => skill.scope === 'workspace').length, 0)
+})
+
 test('resolveEditableSource rejects read-only, escaping and non-SKILL paths', async () => {
   const { global, workspace, workspaceRoot } = makeService()
   fs.mkdirSync(workspaceRoot, { recursive: true })
@@ -651,17 +843,17 @@ test('resolveEditableSource rejects read-only, escaping and non-SKILL paths', as
   )
 })
 
-function saveFixture(initial = '---\nname: edit\n---\n\nOLD') {
+function saveFixture(initial = '---\nname: edit\n---\n\nOLD', skillName = 'edit') {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-csmm-save-'))
-  const file = path.join(root, '.dsh', 'skills', 'edit', 'SKILL.md')
+  const file = path.join(root, '.dsh', 'skills', skillName, 'SKILL.md')
   fs.mkdirSync(path.dirname(file), { recursive: true })
   fs.writeFileSync(file, initial, 'utf8')
   const registry: SkillRegistryLike = {
     list: async () => [],
-    get: async (name) => name === 'edit'
+    get: async (name) => name === skillName
       ? {
-          name: 'edit',
-          description: 'edit',
+          name: skillName,
+          description: skillName,
           source: 'project-dsh',
           provider: 'test',
           path: file,
@@ -679,27 +871,56 @@ function saveFixture(initial = '---\nname: edit\n---\n\nOLD') {
     registry,
   })
   service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true })
-  return { root, file, workspace, service, initial }
+  return { root, file, workspace, service, initial, skillName }
 }
 
-test('saveDshSkillSource writes atomically, backs up old bytes and prunes to 20', async () => {
+function backupPrefix(name: string): string {
+  const cleaned = name.replace(/[^A-Za-z0-9._-]/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'skill'
+  return cleaned + '-' + sha(name).slice(0, 8) + '-'
+}
+
+test('saveDshSkillSource backs up each save and keeps 20 for that skill only', async () => {
   const fixture = saveFixture()
   const backupDir = path.join(fixture.workspace.paths.root, 'skill-backups')
   fs.mkdirSync(backupDir, { recursive: true })
-  for (let i = 0; i < 25; i += 1) fs.writeFileSync(path.join(backupDir, `edit-${i}.md`), 'old-' + i)
-  const next = '---\nname: edit\n---\n\nNEW'
-  const saved = await fixture.service.saveDshSkillSource(
-    'edit',
-    { kind: 'workspace', id: wsId },
-    next,
-    sha(fixture.initial),
-  )
-  assert.equal(saved.path, fixture.file)
-  assert.equal(saved.sha256, sha(next))
-  assert.equal(fs.readFileSync(fixture.file, 'utf8'), next)
-  const backups = fs.readdirSync(backupDir)
-  assert.equal(backups.length, 20)
-  assert.ok(backups.some((name) => fs.readFileSync(path.join(backupDir, name), 'utf8') === fixture.initial))
+  const ownPrefix = backupPrefix('edit')
+  const otherPrefix = backupPrefix('另一个')
+  for (let i = 0; i < 3; i += 1) fs.writeFileSync(path.join(backupDir, otherPrefix + 'other-' + i + '.md'), 'other-' + i)
+
+  let current = fixture.initial
+  for (let i = 0; i < 21; i += 1) {
+    const next = '---\nname: edit\n---\n\nV' + i
+    const saved = await fixture.service.saveDshSkillSource(
+      'edit',
+      { kind: 'workspace', id: wsId },
+      next,
+      sha(current),
+    )
+    assert.equal(saved.sha256, sha(next))
+    current = next
+  }
+  assert.equal(fs.readFileSync(fixture.file, 'utf8'), current)
+  const names = fs.readdirSync(backupDir)
+  assert.equal(names.filter((name) => name.startsWith(ownPrefix)).length, 20)
+  assert.equal(names.filter((name) => name.startsWith(otherPrefix)).length, 3)
+})
+
+test('backup names keep Chinese skills apart when sanitize collapses to skill', async () => {
+  const fixture = saveFixture(undefined, '编辑')
+  const backupDir = path.join(fixture.workspace.paths.root, 'skill-backups')
+  fs.mkdirSync(backupDir, { recursive: true })
+  const ownPrefix = backupPrefix('编辑')
+  const otherPrefix = backupPrefix('另一个')
+  assert.match(ownPrefix, /^skill-/)
+  assert.match(otherPrefix, /^skill-/)
+  assert.notEqual(ownPrefix, otherPrefix)
+  for (let i = 0; i < 25; i += 1) fs.writeFileSync(path.join(backupDir, ownPrefix + i + '.md'), 'own-' + i)
+  for (let i = 0; i < 3; i += 1) fs.writeFileSync(path.join(backupDir, otherPrefix + i + '.md'), 'other-' + i)
+
+  await fixture.service.saveDshSkillSource('编辑', { kind: 'workspace', id: wsId }, 'NEW', sha(fixture.initial))
+  const names = fs.readdirSync(backupDir)
+  assert.equal(names.filter((name) => name.startsWith(ownPrefix)).length, 20)
+  assert.equal(names.filter((name) => name.startsWith(otherPrefix)).length, 3)
 })
 
 test('saveDshSkillSource rejects a stale expectedSha256 without writing', async () => {
@@ -749,4 +970,316 @@ test('saveDshSkillSource holds the workspace file lock', async () => {
     (e: unknown) => e instanceof ServiceError && e.code === 'E_LOCKED',
   )
   assert.equal(fs.readFileSync(fixture.file, 'utf8'), fixture.initial)
+})
+
+test('listDshSkillBackups lists only this skill with content hashes', async () => {
+  const fixture = saveFixture()
+  const next = '---\nname: edit\n---\n\nNEW'
+  await fixture.service.saveDshSkillSource('edit', { kind: 'workspace', id: wsId }, next, sha(fixture.initial))
+  const listed = await fixture.service.listDshSkillBackups('edit', { kind: 'workspace', id: wsId })
+  assert.equal(listed.errors.length, 0)
+  assert.equal(listed.backups.length, 1)
+  const backup = listed.backups[0]
+  assert.ok(backup.file.startsWith(backupPrefix('edit')))
+  assert.ok(backup.file.endsWith('.md'))
+  assert.equal(backup.bytes, Buffer.byteLength(fixture.initial, 'utf8'))
+  assert.equal(backup.contentSha256Prefix, sha(fixture.initial).slice(0, 8))
+  assert.ok(!Number.isNaN(Date.parse(backup.modifiedAt)))
+
+  const other = await fixture.service.listDshSkillBackups('另一个', { kind: 'workspace', id: wsId })
+  assert.deepEqual(other, { backups: [], errors: [] })
+})
+
+test('listDshSkillBackups folds non-file entries into errors', async () => {
+  const fixture = saveFixture()
+  await fixture.service.saveDshSkillSource('edit', { kind: 'workspace', id: wsId }, 'NEW', sha(fixture.initial))
+  const backupDir = path.join(fixture.workspace.paths.root, 'skill-backups')
+  fs.mkdirSync(path.join(backupDir, backupPrefix('edit') + 'dir.md'), { recursive: true })
+  fs.symlinkSync(
+    path.join(backupDir, backupPrefix('edit') + 'dir.md'),
+    path.join(backupDir, backupPrefix('edit') + 'link.md'),
+    'junction',
+  )
+  const listed = await fixture.service.listDshSkillBackups('edit', { kind: 'workspace', id: wsId })
+  assert.equal(listed.backups.length, 1)
+  assert.equal(listed.errors.length, 2)
+  assert.ok(listed.errors.every((error) => /不是普通文件/.test(error)))
+})
+
+test('restoreDshSkillBackup restores bytes and backs up the replaced current file', async () => {
+  const fixture = saveFixture()
+  const next = '---\nname: edit\n---\n\nNEW'
+  await fixture.service.saveDshSkillSource('edit', { kind: 'workspace', id: wsId }, next, sha(fixture.initial))
+  const before = await fixture.service.listDshSkillBackups('edit', { kind: 'workspace', id: wsId })
+  assert.equal(before.backups.length, 1)
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  const restored = await fixture.service.restoreDshSkillBackup(
+    'edit',
+    { kind: 'workspace', id: wsId },
+    before.backups[0].file,
+    sha(next),
+  )
+  assert.equal(restored.text, fixture.initial)
+  assert.equal(restored.sha256, sha(fixture.initial))
+  assert.equal(restored.path, fixture.file)
+  assert.equal(fs.readFileSync(fixture.file, 'utf8'), fixture.initial)
+  const after = await fixture.service.listDshSkillBackups('edit', { kind: 'workspace', id: wsId })
+  assert.equal(after.backups.length, 2)
+  assert.equal(after.backups[0].contentSha256Prefix, sha(next).slice(0, 8))
+})
+
+test('restoreDshSkillBackup rejects stale CAS without writing or adding a backup', async () => {
+  const fixture = saveFixture()
+  const next = '---\nname: edit\n---\n\nNEW'
+  await fixture.service.saveDshSkillSource('edit', { kind: 'workspace', id: wsId }, next, sha(fixture.initial))
+  const before = await fixture.service.listDshSkillBackups('edit', { kind: 'workspace', id: wsId })
+  await assert.rejects(
+    () => fixture.service.restoreDshSkillBackup(
+      'edit',
+      { kind: 'workspace', id: wsId },
+      before.backups[0].file,
+      sha(fixture.initial),
+    ),
+    (e: unknown) => e instanceof ServiceError && e.code === 'E_SKILL_CONFLICT',
+  )
+  assert.equal(fs.readFileSync(fixture.file, 'utf8'), next)
+  const after = await fixture.service.listDshSkillBackups('edit', { kind: 'workspace', id: wsId })
+  assert.equal(after.backups.length, 1)
+})
+
+test('restoreDshSkillBackup rejects traversal, other skills and non-files', async () => {
+  const fixture = saveFixture()
+  const next = '---\nname: edit\n---\n\nNEW'
+  await fixture.service.saveDshSkillSource('edit', { kind: 'workspace', id: wsId }, next, sha(fixture.initial))
+  const scope = { kind: 'workspace' as const, id: wsId }
+  const listed = await fixture.service.listDshSkillBackups('edit', scope)
+  const backupDir = path.join(fixture.workspace.paths.root, 'skill-backups')
+  const good = listed.backups[0].file
+  for (const file of [
+    '../' + good,
+    path.join('sub', good),
+    path.join(backupDir, good),
+    backupPrefix('edit') + 'not-md.txt',
+    backupPrefix('another') + 'x.md',
+  ]) {
+    await assert.rejects(
+      () => fixture.service.restoreDshSkillBackup('edit', scope, file, sha(next)),
+      (e: unknown) => e instanceof ServiceError && e.code === 'E_PAYLOAD',
+      file,
+    )
+  }
+  const dirName = backupPrefix('edit') + 'dir.md'
+  fs.mkdirSync(path.join(backupDir, dirName), { recursive: true })
+  await assert.rejects(
+    () => fixture.service.restoreDshSkillBackup('edit', scope, dirName, sha(next)),
+    (e: unknown) => e instanceof ServiceError && e.code === 'E_PATH_ESCAPE',
+  )
+  const linkName = backupPrefix('edit') + 'link.md'
+  fs.symlinkSync(path.join(backupDir, dirName), path.join(backupDir, linkName), 'junction')
+  await assert.rejects(
+    () => fixture.service.restoreDshSkillBackup('edit', scope, linkName, sha(next)),
+    (e: unknown) => e instanceof ServiceError && e.code === 'E_PATH_ESCAPE',
+  )
+  const missing = backupPrefix('edit') + 'missing.md'
+  await assert.rejects(
+    () => fixture.service.restoreDshSkillBackup('edit', scope, missing, sha(next)),
+    (e: unknown) => e instanceof ServiceError && e.code === 'E_NOT_FOUND',
+  )
+  const big = backupPrefix('edit') + 'big.md'
+  fs.writeFileSync(path.join(backupDir, big), 'x'.repeat(800001))
+  await assert.rejects(
+    () => fixture.service.restoreDshSkillBackup('edit', scope, big, sha(next)),
+    (e: unknown) => e instanceof ServiceError && e.code === 'E_SKILL_TOO_LARGE',
+  )
+  assert.equal(fs.readFileSync(fixture.file, 'utf8'), next)
+})
+
+test('restoreDshSkillBackup holds the source lock and refuses untrusted workspaces', async () => {
+  const fixture = saveFixture()
+  const next = '---\nname: edit\n---\n\nNEW'
+  await fixture.service.saveDshSkillSource('edit', { kind: 'workspace', id: wsId }, next, sha(fixture.initial))
+  const scope = { kind: 'workspace' as const, id: wsId }
+  const listed = await fixture.service.listDshSkillBackups('edit', scope)
+  const lock = path.join(fixture.workspace.paths.root, 'skill-source.lock')
+  fs.mkdirSync(fixture.workspace.paths.root, { recursive: true })
+  fs.writeFileSync(lock, 'held')
+  await assert.rejects(
+    () => fixture.service.restoreDshSkillBackup('edit', scope, listed.backups[0].file, sha(next)),
+    (e: unknown) => e instanceof ServiceError && e.code === 'E_LOCKED',
+  )
+  fs.unlinkSync(lock)
+  assert.equal(fs.readFileSync(fixture.file, 'utf8'), next)
+
+  fixture.service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: false })
+  await assert.rejects(
+    () => fixture.service.listDshSkillBackups('edit', scope),
+    (e: unknown) => e instanceof ServiceError && e.code === 'E_WORKSPACE_UNTRUSTED',
+  )
+})
+
+test('listStoreLocks reports global and current workspace locks and rejects another workspace', () => {
+  const { service, global, workspace } = makeService()
+  fs.mkdirSync(path.dirname(global.lock), { recursive: true })
+  fs.writeFileSync(global.lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }))
+  fs.mkdirSync(path.dirname(workspace.paths.lock), { recursive: true })
+  fs.writeFileSync(workspace.paths.lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }))
+
+  const locks = service.listStoreLocks({ kind: 'workspace', id: wsId })
+  assert.deepEqual(
+    locks.map((lock) => ({ kind: lock.kind, id: lock.id, status: lock.status, removable: lock.removable })),
+    [
+      { kind: 'global', id: undefined, status: 'held', removable: false },
+      { kind: 'workspace', id: wsId, status: 'held', removable: false },
+    ],
+  )
+  assert.throws(
+    () => service.listStoreLocks({ kind: 'workspace', id: 'ws-2' }),
+    (error: unknown) => error instanceof ServiceError && error.code === 'E_PAYLOAD',
+  )
+  assert.throws(
+    () => service.listStoreLocks({ kind: 'workspace' }),
+    (error: unknown) => error instanceof ServiceError && error.code === 'E_PAYLOAD',
+  )
+  assert.equal(fs.existsSync(workspace.paths.lock), true)
+})
+
+test('clearStoreLock rejects a workspace lock without an id and leaves the file untouched', () => {
+  const { service, workspace } = makeService()
+  fs.mkdirSync(path.dirname(workspace.paths.lock), { recursive: true })
+  fs.writeFileSync(workspace.paths.lock, 'not-json')
+  const past = new Date(Date.now() - 60_000)
+  fs.utimesSync(workspace.paths.lock, past, past)
+
+  const locks = service.listStoreLocks({ kind: 'workspace', id: wsId })
+  assert.equal(locks[1].removable, true)
+  assert.throws(
+    () => service.clearStoreLock('workspace', undefined, locks[1].fingerprint),
+    (error: unknown) => error instanceof ServiceError && error.code === 'E_PAYLOAD',
+  )
+  assert.equal(fs.existsSync(workspace.paths.lock), true)
+})
+
+test('clearStoreLock clears only a matching stale lock and keeps live or unlisted ones', () => {
+  const { service, global, workspace } = makeService()
+  fs.mkdirSync(path.dirname(global.lock), { recursive: true })
+  fs.writeFileSync(global.lock, JSON.stringify({ pid: 'not-a-pid', at: new Date().toISOString() }))
+  const past = new Date(Date.now() - 60_000)
+  fs.utimesSync(global.lock, past, past)
+  fs.mkdirSync(path.dirname(workspace.paths.lock), { recursive: true })
+  fs.writeFileSync(workspace.paths.lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }))
+
+  const locks = service.listStoreLocks({ kind: 'workspace', id: wsId })
+  assert.equal(locks[0].status, 'corrupt')
+  assert.equal(locks[0].removable, true)
+  assert.equal(locks[1].status, 'held')
+  assert.throws(
+    () => service.clearStoreLock('workspace', wsId, locks[1].fingerprint),
+    (error: unknown) => error instanceof StoreError && error.code === 'E_LOCKED',
+  )
+  assert.equal(fs.existsSync(workspace.paths.lock), true)
+  assert.throws(
+    () => service.clearStoreLock('workspace', 'ws-2', locks[0].fingerprint),
+    (error: unknown) => error instanceof ServiceError && error.code === 'E_PAYLOAD',
+  )
+  assert.deepEqual(service.clearStoreLock('global', undefined, locks[0].fingerprint), { cleared: true })
+  assert.equal(fs.existsSync(global.lock), false)
+})
+
+function twoWorkspaceService(targetTrusted: boolean) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-csmm-svc-'))
+  const global = scopePaths(path.join(root, 'global'))
+  const currentRoot = path.join(root, 'repo')
+  const otherRoot = path.join(root, 'other')
+  const current = { id: wsId, paths: scopePaths(path.join(root, 'ws', wsId)) }
+  const service = new CsmmService({
+    global,
+    workspace: current,
+    workspaces: [
+      { id: wsId, title: 'repo', path: currentRoot, trusted: true },
+      { id: 'ws-2', title: 'other', path: otherRoot, trusted: targetTrusted },
+    ],
+    workspaceRoot: currentRoot,
+    sections,
+  })
+  const otherPaths = scopePaths(path.join(otherRoot, '.dsh', 'ws-2'))
+  return { service, global, current, otherPaths, root }
+}
+
+function globalSkill(): SkillRecord {
+  return { name: 'alpha', label: 'Alpha', scope: 'global', bytes: 5, model: true, user: false, desc: 'a', text: 'alpha' }
+}
+
+test('skill.copy into another workspace writes its own store and keeps the revision chain', () => {
+  const { service, global, current, otherPaths } = twoWorkspaceService(true)
+  let rev = service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true }).revision
+  rev = service.dispatch({ type: 'trust.set', workspaceId: 'ws-2', trusted: true }).revision
+  rev = service.dispatch({
+    type: 'skill.save',
+    scope: { kind: 'global' },
+    skill: globalSkill(),
+    expectedRevision: rev,
+  }).revision
+
+  const snapshot = service.dispatch({
+    type: 'skill.copy',
+    from: { kind: 'global' },
+    to: { kind: 'workspace', id: 'ws-2' },
+    names: ['alpha'],
+    expectedRevision: rev,
+  })
+  // 当前作用域快照与 revision 不变：客户端可以继续用同一条 expectedRevision 链。
+  assert.equal(snapshot.revision, rev)
+  assert.equal(loadStore(global).skills.filter((s) => s.scope === 'workspace').length, 0)
+  assert.equal(loadStore(current.paths).skills.length, 0)
+  const target = loadStore(otherPaths)
+  assert.deepEqual(
+    target.skills.map((s) => ({ name: s.name, scope: s.scope, wsId: s.wsId })),
+    [{ name: 'alpha', scope: 'workspace', wsId: 'ws-2' }],
+  )
+
+  const next = service.dispatch({
+    type: 'prompt.toggle',
+    scope: { kind: 'global' },
+    name: 'tool:grep',
+    disabled: true,
+    expectedRevision: snapshot.revision,
+  })
+  assert.equal(next.revision, rev + 1)
+})
+
+test('skill.copy into another untrusted or unknown workspace is rejected with zero writes', () => {
+  const { service, global, current, otherPaths, root } = twoWorkspaceService(false)
+  let rev = service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true }).revision
+  rev = service.dispatch({
+    type: 'skill.save',
+    scope: { kind: 'global' },
+    skill: globalSkill(),
+    expectedRevision: rev,
+  }).revision
+
+  assert.throws(
+    () => service.dispatch({
+      type: 'skill.copy',
+      from: { kind: 'global' },
+      to: { kind: 'workspace', id: 'ws-2' },
+      names: ['alpha'],
+      expectedRevision: rev,
+    }),
+    (e: unknown) => e instanceof ServiceError && e.code === 'E_TRUST',
+  )
+  assert.equal(fs.existsSync(otherPaths.store), false)
+  assert.equal(loadStore(current.paths).skills.length, 0)
+  assert.equal(loadStore(global).skills.filter((s) => s.scope === 'workspace').length, 0)
+
+  assert.throws(
+    () => service.dispatch({
+      type: 'skill.copy',
+      from: { kind: 'global' },
+      to: { kind: 'workspace', id: 'ws-404' },
+      names: ['alpha'],
+      expectedRevision: rev,
+    }),
+    (e: unknown) => e instanceof ServiceError && e.code === 'E_APPLY',
+  )
+  assert.equal(fs.existsSync(scopePaths(path.join(root, 'other', '.dsh', 'ws-404')).store), false)
 })

@@ -1,6 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import type { SecretsDocument, SkillPolicyRecord, StoreDocument } from '../shared/types'
+import type {
+  SecretsDocument,
+  SkillPolicyRecord,
+  StoreDocument,
+  StoreLockClearResult,
+  StoreLockFileStatus,
+} from '../shared/types'
 import type { ScopePaths } from './paths'
 
 export type StoreErrorCode =
@@ -128,16 +134,183 @@ export function acquireLock(paths: ScopePaths): () => void {
   return acquireFileLock(paths.lock)
 }
 
+const CORRUPT_LOCK_MIN_AGE_MS = 30_000
+
+function absentLock(path: string, reason: string): StoreLockFileStatus {
+  return { status: 'absent', path, mtimeMs: 0, size: 0, fingerprint: '', removable: false, reason }
+}
+
+function heldLock(
+  path: string,
+  stat: fs.Stats | undefined,
+  reason: string,
+): StoreLockFileStatus {
+  return {
+    status: 'held',
+    path,
+    ...(stat
+      ? {
+          mtimeMs: stat.mtimeMs,
+          size: stat.size,
+          fingerprint: lockFingerprint(stat),
+        }
+      : { mtimeMs: 0, size: 0, fingerprint: '' }),
+    removable: false,
+    reason,
+  }
+}
+
+function lockFingerprint(stat: fs.Stats): string {
+  return stat.mtimeMs + ':' + stat.size + ':' + stat.ino
+}
+
+/** 只读检查锁文件；绝不清理。判断不了的一律按 held 保守处理。 */
+export function inspectStoreLock(paths: Pick<ScopePaths, 'lock'>): StoreLockFileStatus {
+  const file = paths.lock
+  let stat: fs.Stats
+  try {
+    stat = fs.lstatSync(file)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return absentLock(file, '无锁文件')
+    return heldLock(file, undefined, '无法读取锁文件状态，保留现有锁')
+  }
+  if (!stat.isFile()) return heldLock(file, stat, '锁路径不是普通文件，未做清理')
+  let raw: string
+  try {
+    raw = fs.readFileSync(file, 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return absentLock(file, '无锁文件')
+    return heldLock(file, stat, '无法读取锁文件内容，保留现有锁')
+  }
+  let parsed: { pid?: unknown; at?: unknown }
+  try {
+    parsed = JSON.parse(raw) as { pid?: unknown; at?: unknown }
+  } catch {
+    const young = stat.mtimeMs >= Date.now() - CORRUPT_LOCK_MIN_AGE_MS
+    return {
+      status: 'corrupt',
+      path: file,
+      mtimeMs: stat.mtimeMs,
+      size: stat.size,
+      fingerprint: lockFingerprint(stat),
+      removable: !young,
+      reason: young
+        ? '锁文件内容无法解析，但创建不足 30 秒，暂不清理'
+        : '锁文件内容无法解析，且已超过 30 秒',
+    }
+  }
+  const createdAt = typeof parsed.at === 'string' && Number.isFinite(Date.parse(parsed.at))
+    ? parsed.at
+    : undefined
+  const pid = typeof parsed.pid === 'number' ? parsed.pid : Number.NaN
+  if (!Number.isSafeInteger(pid) || pid <= 0) {
+    const young = stat.mtimeMs >= Date.now() - CORRUPT_LOCK_MIN_AGE_MS
+    return {
+      status: 'corrupt',
+      path: file,
+      mtimeMs: stat.mtimeMs,
+      size: stat.size,
+      fingerprint: lockFingerprint(stat),
+      removable: !young,
+      reason: young
+        ? '锁文件缺少合法 pid，但创建不足 30 秒，暂不清理'
+        : '锁文件缺少合法 pid，且已超过 30 秒',
+    }
+  }
+  const base = {
+    path: file,
+    pid,
+    ...(createdAt ? { createdAt } : {}),
+    mtimeMs: stat.mtimeMs,
+    size: stat.size,
+    fingerprint: lockFingerprint(stat),
+  }
+  if (pid === process.pid) {
+    return { ...base, status: 'held', removable: false, reason: '锁由当前进程持有' }
+  }
+  try {
+    process.kill(pid, 0)
+    return { ...base, status: 'held', removable: false, reason: '锁由存活进程 ' + pid + ' 持有' }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ESRCH') {
+      return { ...base, status: 'held', removable: false, reason: '无法确认进程 ' + pid + ' 是否存活，保留现有锁' }
+    }
+  }
+  return { ...base, status: 'stale', removable: true, reason: '进程 ' + pid + ' 已退出，锁是残留' }
+}
+
+/** 清理前重新检查，并用 mtimeMs:size:ino 指纹做 CAS；不安全时抛 E_LOCKED。 */
+export function clearStoreLock(
+  paths: Pick<ScopePaths, 'lock'>,
+  expectedFingerprint: string,
+): StoreLockClearResult {
+  const inspection = inspectStoreLock(paths)
+  if (inspection.status === 'absent') return { cleared: false }
+  if (!inspection.removable) {
+    throw new StoreError('E_LOCKED', '存储锁仍在使用或无法安全清理：' + inspection.reason)
+  }
+  if (!expectedFingerprint || expectedFingerprint !== inspection.fingerprint) {
+    throw new StoreError('E_LOCKED', '存储锁文件已变化，请刷新后重试')
+  }
+  try {
+    fs.unlinkSync(paths.lock)
+    return { cleared: true }
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { cleared: false }
+    throw new StoreError('E_LOCKED', '无法删除存储锁：' + (error as Error).message)
+  }
+}
+
+/** 锁文件里的 pid 已被系统回收时，删掉残留锁；无法确认时保守保留。 */
+function clearStaleLock(lockFile: string): boolean {
+  let raw: string
+  try {
+    raw = fs.readFileSync(lockFile, 'utf8')
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ENOENT'
+  }
+  let parsed: { pid?: unknown }
+  try {
+    parsed = JSON.parse(raw) as { pid?: unknown }
+  } catch {
+    return false
+  }
+  const pid = typeof parsed.pid === 'number' ? parsed.pid : Number.NaN
+  if (!Number.isSafeInteger(pid) || pid <= 0 || pid === process.pid) return false
+  try {
+    process.kill(pid, 0)
+    return false
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ESRCH') return false
+  }
+  try {
+    fs.unlinkSync(lockFile)
+    return true
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ENOENT'
+  }
+}
+
 function acquireFileLock(lockFile: string): () => void {
   fs.mkdirSync(path.dirname(lockFile), { recursive: true })
   let fd: number
   try {
     fd = fs.openSync(lockFile, 'wx')
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST' && clearStaleLock(lockFile)) {
+      try {
+        fd = fs.openSync(lockFile, 'wx')
+      } catch (retryError) {
+        if ((retryError as NodeJS.ErrnoException).code === 'EEXIST') {
+          throw new StoreError('E_LOCKED', `store is locked: ${lockFile}`)
+        }
+        throw retryError
+      }
+    } else if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
       throw new StoreError('E_LOCKED', `store is locked: ${lockFile}`)
+    } else {
+      throw error
     }
-    throw error
   }
   try {
     fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }))

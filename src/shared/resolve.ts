@@ -18,6 +18,7 @@ import type {
   Scope,
   SectionRecord,
   SkillRecord,
+  SkillSummary,
   StoreDocument,
   WorkspaceRecord,
 } from './types'
@@ -181,6 +182,12 @@ export function skillTokens(skill: SkillRecord): number {
   return tokenEstimate(skill.text)
 }
 
+/** Strip the body from a skill record and keep only metadata plus its token estimate. */
+export function skillSummary(skill: SkillRecord): SkillSummary {
+  const { text, ...meta } = skill
+  return { ...meta, tokens: tokenEstimate(text) }
+}
+
 export function budget(
   store: StoreDocument,
   scope: Scope,
@@ -252,7 +259,7 @@ export function buildBootstrap(
   return {
     workspaces,
     sections,
-    skills: visibleSkills(store, scope),
+    skills: visibleSkills(store, scope).map(skillSummary),
     servers: visibleServers(store, scope),
     groups: groupsOf(store, scope),
     customs: customsOf(store, scope),
