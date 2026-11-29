@@ -18,6 +18,7 @@ export const RPC_ROUTE = '/dsh-csmm/rpc'
 interface HostContext {
   get?: (name: string) => unknown
   effect?: (fn: () => () => void) => void
+  emit?: (event: string, payload?: unknown) => void
   on?: (event: string, listener: (payload: { agent: AgentLike }) => unknown) => (() => void) | void
 }
 
@@ -109,9 +110,22 @@ export function apply(ctx: HostContext): void {
     registerAgentListener()
   }
 
+  // The browser skill picker caches its catalog per session and only drops
+  // that cache when the Host forwards `plugin-manager/changed`; DSH forwards
+  // no skill-specific event, so a committed store write announces this one
+  // and every cached picker refetches on its next open.
+  const notifyStoreChanged = (): void => {
+    skillsRefresher.schedule()
+    try {
+      ctx.emit?.('plugin-manager/changed', { reason: 'dsh-csmm:store' })
+    } catch {
+      // 客户端不在线或事件总线不可用时忽略：刷新只影响下一次技能菜单的缓存。
+    }
+  }
+
   const handler = createRpcHandler({
     service: (workspaceRoot, skillScope) =>
-      openService(ctx, workspaceRoot, skillScope, () => skillsRefresher.schedule()),
+      openService(ctx, workspaceRoot, skillScope, notifyStoreChanged),
     skillScope: () => acquireSkillScope(ctx),
     promptList: async (sessionId, presetId) => {
       const systemPrompt = lookup<SystemPromptAssembler>(ctx, 'systemPrompt')
