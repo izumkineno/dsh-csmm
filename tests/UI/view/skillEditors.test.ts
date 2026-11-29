@@ -854,6 +854,14 @@ test('TopBar 与 index.html 标题覆盖提示词、技能与 MCP', () => {
   assert.doesNotMatch(title, /布局稿/)
 })
 
+test('index.html 标题覆盖提示词、技能与 MCP', () => {
+  const indexHtml = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8')
+  const title = /<title>([^<]*)<\/title>/i.exec(indexHtml)?.[1] ?? ''
+  assert.match(title, /提示词、技能与 MCP/)
+  assert.doesNotMatch(title, /系统提示词/)
+  assert.doesNotMatch(title, /布局稿/)
+})
+
 test('StoreLocksBody 显示状态与可清理入口，并只对可清理锁二次确认', () => {
   const base = {
     path: 'E:/state/store.lock',
