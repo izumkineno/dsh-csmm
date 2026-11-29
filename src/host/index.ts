@@ -6,6 +6,7 @@ import { registerAgentPromptFilter, registerAgentPrompts, registerAgentSkills, r
 import { globalPaths, workspacePaths, type ScopePaths } from './paths'
 import { loadSections } from './sections'
 import { CsmmService, type SkillRegistryLike, type WorkspaceBinding } from './service'
+import { SkillsRefresher } from './skillsRefresh'
 import { loadStore } from './store'
 import { listRegisteredPrompts, type SystemPromptAssembler } from './prompts'
 
@@ -55,6 +56,19 @@ export function apply(ctx: HostContext): void {
   const workspaceRegistry = lookup<WorkspaceRegistryApi>(ctx, 'workspaceRegistry')
   const sessions = lookup<SessionStoreLike>(ctx, 'sessions')
 
+  const skillsRefresher = new SkillsRefresher({
+    home,
+    ...(workspaceRegistry === undefined ? {} : { workspaceRegistry }),
+    cwdOf: (agent) => {
+      try {
+        return sessions?.get?.(String(agent.id))?.header?.cwd
+      } catch {
+        return undefined
+      }
+    },
+    register: registerAgentSkills,
+  })
+
   const registerAgentListener = (): (() => void) | void => {
     if (typeof ctx.on !== 'function') return undefined
     return ctx.on('agent/created', ({ agent }) => {
@@ -68,6 +82,9 @@ export function apply(ctx: HostContext): void {
             registerAgentPromptFilter(agent, options).catch(() => undefined),
             registerAgentTools(agent, options).catch(() => undefined),
           ])
+          // Keep the agent's skill registrations refreshable: a committed
+          // policy or group write re-registers them without a new session.
+          skillsRefresher.add(agent, disposers[1])
           return () => {
             for (const dispose of disposers) {
               if (typeof dispose === 'function') dispose()
@@ -93,7 +110,8 @@ export function apply(ctx: HostContext): void {
   }
 
   const handler = createRpcHandler({
-    service: (workspaceRoot, skillScope) => openService(ctx, workspaceRoot, skillScope),
+    service: (workspaceRoot, skillScope) =>
+      openService(ctx, workspaceRoot, skillScope, () => skillsRefresher.schedule()),
     skillScope: () => acquireSkillScope(ctx),
     promptList: async (sessionId, presetId) => {
       const systemPrompt = lookup<SystemPromptAssembler>(ctx, 'systemPrompt')
@@ -165,6 +183,7 @@ async function openService(
   ctx: HostContext,
   workspaceRoot?: string,
   skillScope?: unknown,
+  onStoreChanged?: () => void,
 ): Promise<CsmmService> {
   const home = process.env.DSH_HOME ?? path.join(os.homedir(), '.dsh')
   const global: ScopePaths = globalPaths(home)
@@ -230,6 +249,7 @@ async function openService(
     ...(workspaceRoot ? { workspaceRoot } : {}),
     sections: loadSections(home),
     contextWindow: () => lastContextWindow(ctx, workspaceRoot),
+    ...(onStoreChanged === undefined ? {} : { onStoreChanged }),
   })
 }
 

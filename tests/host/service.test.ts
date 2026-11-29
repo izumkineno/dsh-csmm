@@ -21,6 +21,7 @@ function makeService(
     contextWindow?: () => number | undefined
     registry?: SkillRegistryLike
     skillScope?: unknown
+    onStoreChanged?: () => void
   } = {},
 ) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-csmm-svc-'))
@@ -65,6 +66,15 @@ test('group.activate persists the draft items and makes the group effective', ()
   })
   assert.equal(snapshot.bootstrap.activeGroup['global:'], 'g1')
   assert.deepEqual(snapshot.bootstrap.groups[0].items, group.items)
+})
+
+test('a committed write notifies the store-changed listener once', () => {
+  let calls = 0
+  const { service } = makeService(false, { onStoreChanged: () => { calls += 1 } })
+  service.dispatch(saveGroup(0))
+  assert.equal(calls, 1)
+  assert.throws(() => service.dispatch(saveGroup(0)), /revision conflict/)
+  assert.equal(calls, 1)
 })
 
 test('snapshot returns a bootstrap with revision and diagnostics', () => {

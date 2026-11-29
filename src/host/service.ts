@@ -202,6 +202,8 @@ export interface ServiceOptions {
   workspaceRoot?: string
   /** Context window of the model used by the last conversation in this scope. */
   contextWindow?: () => number | undefined
+  /** Called after a committed write, so live agents can re-register skills. */
+  onStoreChanged?: () => void
 }
 
 export class CsmmService {
@@ -586,7 +588,9 @@ export class CsmmService {
       if (command.type === 'trust.set') {
         upsertTrust(globalDoc, command.workspaceId, command.trusted)
         saveStore(this.options.global, globalDoc, next.doc.revision)
-        return this.snapshot(scope ?? { kind: 'global' })
+        const snapshot = this.snapshot(scope ?? { kind: 'global' })
+        this.notifyChanged()
+        return snapshot
       }
       const target = this.requireWriteScope(scope!)
       if (target.kind === 'workspace') {
@@ -602,8 +606,18 @@ export class CsmmService {
         this.apply(globalDoc, target, command)
         saveStore(this.options.global, globalDoc, next.doc.revision)
       }
-      return this.snapshot(target)
+      const snapshot = this.snapshot(target)
+      this.notifyChanged()
+      return snapshot
     })
+  }
+
+  private notifyChanged(): void {
+    try {
+      this.options.onStoreChanged?.()
+    } catch {
+      // a listener failure must not fail the committed write
+    }
   }
 
   private apply(doc: StoreDocument, scope: Scope, command: Command): void {
