@@ -11,6 +11,15 @@ export interface CommitRuntime {
   workspaceRoot(state: AppState): string | undefined
 }
 
+/** 保留 HostError 的 code：失败串需同时带 code 与原始 message，便于 UI 映射成可执行提示。 */
+function describeSendError(err: unknown): string {
+  const message = err instanceof Error ? err.message : String(err)
+  const record = err && typeof err === 'object' ? (err as { code?: unknown }) : null
+  const code = record && typeof record.code === 'string' ? record.code.trim() : ''
+  if (!code || message.startsWith(code)) return message
+  return code + ': ' + message
+}
+
 /** 顺序提交多条写命令；全部结束后只在作用域未变时刷新一次读模型。 */
 export async function commitCommands(
   runtime: CommitRuntime,
@@ -38,7 +47,7 @@ export async function commitCommands(
       result.failed.push({
         index: i,
         command: JSON.stringify(command),
-        error: err instanceof Error ? err.message : String(err),
+        error: describeSendError(err),
       })
       if (!opts.continueOnError) break
     }
@@ -57,4 +66,20 @@ export async function commitCommands(
     }
   }
   return result
+}
+
+/** 同一视图模型内串行执行写任务：后一条任务在前一条结束（成功或失败）后才开始。 */
+export interface WriteQueue {
+  run<T>(task: () => Promise<T>): Promise<T>
+}
+
+export function createWriteQueue(): WriteQueue {
+  let tail: Promise<unknown> = Promise.resolve()
+  return {
+    run<T>(task: () => Promise<T>): Promise<T> {
+      const next = tail.then(task, task)
+      tail = next.then(() => undefined, () => undefined)
+      return next
+    },
+  }
 }

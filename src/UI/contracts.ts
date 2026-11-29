@@ -2,15 +2,35 @@
 // 任何一层新增对外能力，先在这里定义契约，再到各自实现里落地。
 
 import type {
+  CopiedSkillOrigin,
   DshSkill,
   DshSkillDetail,
   DshSkillDetailResult,
   PromptSectionView,
   SkillCatalogResult,
+  SkillPolicyState,
+  SkillSourceBackup,
+  SkillSourceBackupsResult,
+  SkillSourceRestoreResult,
   SkillSourceSaveResult,
+  StoreLockClearResult,
+  StoreLockInspection,
 } from '../shared/types'
 
-export type { DshSkill, DshSkillDetail, DshSkillDetailResult, PromptSectionView, SkillCatalogResult }
+export type {
+  CopiedSkillOrigin,
+  DshSkill,
+  DshSkillDetail,
+  DshSkillDetailResult,
+  PromptSectionView,
+  SkillCatalogResult,
+  SkillPolicyState,
+  SkillSourceBackup,
+  SkillSourceBackupsResult,
+  SkillSourceRestoreResult,
+  StoreLockClearResult,
+  StoreLockInspection,
+}
 
 // ---------- 作用域与标签 ----------
 export type ScopeKind = 'global' | 'workspace'
@@ -26,13 +46,21 @@ export const SCOPE_LABEL: Record<ScopeKind, string> = {
 }
 
 export const DSH_SOURCE_LABEL: Record<string, string> = {
-  'user-dsh': '用户级 DSH',
-  'user-agents': '用户级 agents',
+  'user-dsh': '用户级 .dsh',
+  'user-agents': '用户级 .agents',
   'project-dsh': '项目 .dsh',
   'project-agents': '项目 .agents',
   bundled: 'DSH 内置',
   runtime: '运行时注册',
   custom: '插件注册',
+}
+
+/** 不可停用来源的准确说明：project-dsh 可受控编辑，project-agents 才是 Git 只读。 */
+export function dshSkillLockedLabel(source: string): string {
+  if (source === 'project-dsh') return '项目 .dsh · 可受控编辑源文件 · 运行时不可停用'
+  if (source === 'project-agents') return '项目 .agents · Git 管理只读 · 不可停用'
+  if (source === 'runtime' || source.startsWith('dsh-csmm')) return '插件运行时 · 不可停用'
+  return source
 }
 
 export type PageTab = 'prompt' | 'skill' | 'mcp' | 'manage'
@@ -73,6 +101,20 @@ export interface Section {
   server?: string
 }
 
+/** 技能正文按需加载状态；快照只带元数据与 token 估算。 */
+export type SkillTextStatus = 'idle' | 'loading' | 'error'
+
+export interface SkillTextState {
+  status: SkillTextStatus
+  error?: string | null
+}
+
+export interface SkillTextLoadResult {
+  ok: boolean
+  texts: Record<string, string>
+  missing: string[]
+}
+
 export interface Skill {
   name: string
   label: string
@@ -82,9 +124,14 @@ export interface Skill {
   model: boolean
   user: boolean
   desc: string
-  text: string
+  /** 正文；bootstrap 快照里没有，按需通过 ensureSkillText 加载。 */
+  text?: string
+  /** 快照里的正文 token 估算，供预算在正文未加载时使用。 */
+  tokens?: number
   enabled?: boolean
   bundled?: boolean
+  /** 复制自 DSH 技能时记录的上游快照；普通技能没有。 */
+  copiedFrom?: CopiedSkillOrigin
 }
 
 export interface Tool {
@@ -188,9 +235,11 @@ export interface Active {
 /** 资源页各自保存一份选中项：切 tab 再回来仍停在原处。 */
 export type PromptResourceKind = 'section' | 'context' | 'tool'
 
+/** skill 引用可带 dsh 标记：同名插件技能与 DSH 注册表技能是两条独立记录。 */
 export type ResourceRef =
   | { kind: PromptResourceKind; name: string }
-  | { kind: 'skill' | 'mcp'; name: string }
+  | { kind: 'skill'; name: string; dsh?: boolean; policyScope?: Scope }
+  | { kind: 'mcp'; name: string }
   | { kind: 'custom'; id: string }
 
 export type ResourceTab = 'prompt' | 'skill' | 'mcp'
@@ -267,7 +316,8 @@ export interface ToastItem {
   id: number
   msg: string
   undoLabel?: string
-  undo?: () => void
+  /** 撤销要真正落盘：返回 Promise 时只有 resolve 才移除 toast。 */
+  undo?: () => void | Promise<void>
 }
 
 export interface SkillAddModal {
@@ -299,18 +349,75 @@ export interface WorkspaceTrustModal {
   wsId: string
 }
 
+/** 一次要写入当前作用域的 DSH 技能开关策略。 */
+export interface SkillPolicyEntry {
+  name: string
+  source: string
+  state: SkillPolicyState
+}
+
+/** 批量保存策略的结果：已确认落盘的条目 + 首个失败原因。 */
+export interface PolicySaveResult {
+  saved: SkillPolicyEntry[]
+  error: string | null
+}
+
 /** 从编辑器直接设为生效时携带的未保存名称。 */
 export interface GroupActivationInput {
   name?: string
+}
+
+/** 写入 DSH 技能策略前的确认；next='inherit' 表示删除本层覆盖。 */
+export interface DshPolicyConfirmModal {
+  type: 'dshPolicyConfirm'
+  name: string
+  source: string
+  next: 'on' | 'off' | 'inherit'
+}
+
+/** 写入 DSH 工作区源文件前的确认；before/after 是打开确认层时的快照。 */
+export interface DshSourceSaveModal {
+  type: 'dshSourceSave'
+  name: string
+  /** DSH 注册表给出的真实路径；缺失时确认层必须明确说明。 */
+  path?: string
+  before: string
+  after: string
+}
+
+/** 把工作区里的继承技能改为写入全局定义前的确认。 */
+export interface SkillGlobalSaveModal {
+  type: 'skillGlobalSave'
+  name: string
 }
 
 export interface GroupActivateModal {
   type: 'groupActivate'
   groupId: string
   name?: string
+  /** 与生效一起提交的技能开关草稿；全部写成功后才切换生效指针。 */
+  policies?: SkillPolicyEntry[]
 }
 
-export type ModalState = SkillAddModal | MigrateModal | ServerFormModal | RawModal | WorkspaceTrustModal | GroupActivateModal
+export type ModalState =
+  | SkillAddModal
+  | MigrateModal
+  | ServerFormModal
+  | RawModal
+  | WorkspaceTrustModal
+  | GroupActivateModal
+  | DshPolicyConfirmModal
+  | DshSourceSaveModal
+  | SkillGlobalSaveModal
+  | { type: 'storeLocks' }
+
+/** 存储锁诊断面板；absent 也作为一行返回，便于说明全局/工作区两个位置。 */
+export interface StoreLocksState {
+  status: 'idle' | 'loading' | 'ready' | 'error'
+  locks: StoreLockInspection[]
+  error?: string | null
+  clearingKey?: string | null
+}
 
 /** 宿主技能注册表的只读目录。 */
 export interface SkillCatalogState {
@@ -355,6 +462,8 @@ export interface CopyStrings {
   scopeHint: string
 }
 
+export type SkillFilter = 'all' | 'disabled' | 'override'
+
 export interface AppState {
   scope: Scope
   active: Active
@@ -373,17 +482,29 @@ export interface AppState {
   catalog: SkillCatalogState
   dshDoc: SkillDocState
   skillSel: string[]
+  /** 技能页筛选：全部 / 已停用 / 本层覆盖。 */
+  skillFilter: SkillFilter
+  /** DSH 技能来源筛选：all 或 dshSourceOptions 返回的来源标签。 */
+  dshSourceFilter: string
+  /** DSH 批量复制勾选。 */
+  dshSel: string[]
+  /** 顶部「存储锁」诊断面板。 */
+  storeLocks: StoreLocksState
   q: { skill?: string; mcp?: string }
   showPlugin: boolean
   skDelConfirm: string | null
   mcpDelConfirm: string | null
   drafts: Record<string, GroupItem[] | CustomDraft>
+  /** 分组名称草稿，按 selectors.draftId 索引；保存/生效成功后才清除。 */
+  groupNameDrafts: Record<string, string>
+  /** DSH 技能策略草稿，按 selectors.draftId 索引；内层键同 policyDraftKey。 */
+  groupPolicyDrafts: Record<string, Record<string, SkillPolicyEntry>>
   /** 插件技能编辑草稿，按技能名索引；与组/自定义提示词草稿分开。 */
   skillDrafts: Record<string, SkillDraft>
+  /** 插件技能正文按技能名记录的加载状态。 */
+  skillText: Record<string, SkillTextState>
   /** 当前 DSH 源文件编辑状态。 */
   sourceState: SkillSourceState
-  /** 用户选择「暂不信任」的工作区；本次会话不再重复弹窗。 */
-  trustDeclined: string[]
   modal: ModalState | null
   toasts: ToastItem[]
   /** DSH 宿主实际组装出的提示词段（只读，来自 systemPrompt.assemble）。 */
@@ -430,10 +551,20 @@ export interface HostPort {
   listPrompts?(sessionId?: string, presetId?: string): Promise<PromptSectionView[]>
   /** 只读读取 DSH 技能注册表；不导入、不写文件。 */
   listDshSkills?(scope?: Scope): Promise<SkillCatalogResult>
+  /** 只读读取插件技能正文；未加载的正文不随 bootstrap 下发。 */
+  getSkillTexts?(names: string[], scope?: Scope): Promise<{ texts: Record<string, string>; missing: string[] }>
   /** 按需读取一个 DSH 技能的正文；只读。 */
   getDshSkill?(name: string, scope?: Scope): Promise<DshSkillDetailResult>
   /** 保存工作区源技能；scope 必须是带 id 的 workspace。 */
   saveDshSkillSource?(name: string, text: string, expectedSha256: string, scope: Scope): Promise<SkillSourceSaveResult>
+  /** 列出某个工作区源技能自己的历史备份。 */
+  listDshSkillBackups?(name: string, scope: Scope): Promise<SkillSourceBackupsResult>
+  /** 恢复一个历史备份；expectedSha256 是当前正文的 SHA-256，用于 CAS。 */
+  restoreDshSkillBackup?(name: string, file: string, expectedSha256: string, scope: Scope): Promise<SkillSourceRestoreResult>
+  /** 只读诊断全局与当前工作区的 store 锁。 */
+  listStoreLocks?(scope?: Scope): Promise<StoreLockInspection[]>
+  /** 清除残留锁；expectedFingerprint 由上一次 listStoreLocks 返回。 */
+  clearStoreLock?(kind: 'global' | 'workspace', id: string | undefined, expectedFingerprint: string): Promise<StoreLockClearResult>
 }
 
 // ---------- 派生数据 ----------
@@ -468,6 +599,13 @@ export interface BudgetBreakdown {
   counts: Record<GroupItemKind, number>
 }
 
+export interface DshCatalogSummary {
+  total: number
+  enabled: number
+  /** 仅名称/描述/何时使用的 token 估算，不含正文。 */
+  tokens: number
+}
+
 export interface Selectors {
   scopeKey(scope: Scope): string
   sameScope(a: Scope, b: Scope): boolean
@@ -491,13 +629,19 @@ export interface Selectors {
   denyCountFor(state: AppState): number
   shadowCountFor(state: AppState): number
   filteredSkills(state: AppState): Skill[]
-  /** 宿主注册的 DSH 技能；排除已由本插件管理，并遵守插件开关。 */
+  /** 宿主注册的 DSH 技能；同名插件技能也保留（页面标注遮蔽关系），并遵守插件开关。 */
   visibleDshSkills(state: AppState): DshSkill[]
+  /** 该 DSH 技能是否被同名插件技能遮蔽（注册表条目仍存在）。 */
+  isDshShadowed(state: AppState, name: string): boolean
   /** 在 visibleDshSkills 基础上按搜索词过滤。 */
   filteredDshSkills(state: AppState): DshSkill[]
   groupDshSkills(skills: DshSkill[]): DshSkillGroup[]
   /** 技能页可见的 DSH 技能，按来源分组。 */
   dshSkillGroups(state: AppState): DshSkillGroup[]
+  /** 当前可见 DSH 目录的计数与元数据 token 估算；不受筛选/搜索影响。 */
+  dshCatalogSummary(state: AppState): DshCatalogSummary
+  /** 当前可见 DSH 技能的来源标签，去重并排序；不含 all。 */
+  dshSourceOptions(state: AppState): string[]
   filteredServers(state: AppState): McpServer[]
   /** 按名字读取一条 DSH 技能，不受搜索与插件开关影响。 */
   dshSkill(state: AppState, name: string): DshSkill | undefined
@@ -519,6 +663,10 @@ export interface Selectors {
   localCurrentGroup(state: AppState): Group | null
   skillDraft(state: AppState, name: string): SkillDraft | null
   skillDirty(state: AppState, name: string): boolean
+  /** 是否有真正偏离已落盘记录的插件技能草稿。 */
+  hasUnsavedSkillEdits(state: AppState): boolean
+  /** 源编辑器是否有未落盘文本（与已加载详情不同，或只有 raw 没有详情）。 */
+  hasUnsavedSourceEdit(state: AppState): boolean
   effSkillEnabled(state: AppState, name: string, skipKey?: string): boolean
   effServerEnabled(state: AppState, name: string, skipKey?: string): boolean
   effToolOn(state: AppState, server: string, tool: string, skipKey?: string): boolean
@@ -529,12 +677,17 @@ export interface Selectors {
 
 // ---------- 视图模型对视图暴露的命令 ----------
 export interface Actions {
-  setScope(scope: Scope): void
+  /** 切换作用域；有未保存的技能/源文件编辑时先提示，discard=true 才真正放弃。 */
+  setScope(scope: Scope, discard?: boolean): void
   setTab(tab: PageTab): void
   setActive(kind: 'group', id: string | null): void
-  setEffectiveGroup(id: string, input?: GroupActivationInput): void
-  /** 确认空配置集 / 空工具名单的启用。 */
-  confirmActivateGroup(id: string): void
+  /**
+   * 保存未落盘的名称 / 成员与技能开关，全部成功后才设为生效。
+   * 任一步失败都不切换生效指针；返回是否真的切成了。
+   */
+  setEffectiveGroup(id: string, input?: GroupActivationInput, policies?: SkillPolicyEntry[]): Promise<boolean>
+  /** 确认空配置集 / 空工具名单的启用；同样等写完再切换。 */
+  confirmActivateGroup(id: string): Promise<boolean>
   /** 从资源页跳到配置集编辑器，定位到某个成员。 */
   editInGroup(kind: GroupItemKind, name: string): void
   clearGroupFocus(): void
@@ -544,10 +697,14 @@ export interface Actions {
   setNone(): void
   openDetail(detail: Detail): void
   closeDetail(): void
-  selectResource(ref: ResourceRef): void
+  selectResource(ref: ResourceRef, discard?: boolean): void
   newGroup(): void
   newCustom(): void
   setQuery(field: 'skill' | 'mcp', value: string): void
+  setSkillFilter(filter: SkillFilter): void
+  setDshSourceFilter(source: string): void
+  toggleDshCheck(name: string): void
+  setDshCheck(names: string[]): void
   setToolQuery(name: string, value: string): void
   toggleSkillCheck(name: string): void
   setSkillSel(names: string[]): void
@@ -555,24 +712,42 @@ export interface Actions {
   ensureDraft(group: Group): void
   toggleDraftCheck(group: Group, kind: GroupItemKind, name: string): void
   addDraftItem(group: Group, kind: GroupItemKind, name: string): void
-  saveGroup(group: Group, name: string): void
+  /** 保存配置集；返回 commit 是否成功（失败时草稿保留）。 */
+  saveGroup(group: Group, name: string): Promise<boolean>
   revertGroup(group: Group): void
+  /** 记录分组名称草稿；保存或生效全部成功后才由对应 action 清除。 */
+  setGroupNameDraft(group: Group, name: string): void
+  /** 记录 DSH 策略草稿；savePolicies 只清除确认落盘的条目。 */
+  setGroupPolicyDraft(group: Group, drafts: Record<string, SkillPolicyEntry>): void
   setCustomDraft(id: string, name: string, text: string): void
-  saveCustom(custom: CustomPrompt, name: string, text: string): void
+  /** 保存自定义提示词；返回 commit 是否成功（失败时草稿保留）。 */
+  saveCustom(custom: CustomPrompt, name: string, text: string): Promise<boolean>
   revertCustom(custom: CustomPrompt): void
   setSkillDraft(name: string, patch: Partial<SkillDraft>): void
   setDshSourceText(text: string): void
   revertSkill(name: string): void
-  saveSkill(name: string): Promise<void>
-  copyDshSkillToWorkspace(name: string): Promise<void>
-  saveDshSkillSource(name: string, text: string): Promise<void>
+  saveSkill(name: string, target?: 'global'): Promise<boolean>
+  /** 确保一个插件技能正文已加载；失败时不改写成空正文。 */
+  ensureSkillText(name: string): Promise<SkillTextLoadResult>
+  /** 批量确保插件技能正文已加载；同作用域同技能的并发请求合并。 */
+  ensureSkillTexts(names: string[]): Promise<SkillTextLoadResult>
+  /** 复制一个 DSH 技能；quiet 时不发单条提示，返回是否成功。 */
+  copyDshSkillToWorkspace(name: string, quiet?: boolean): Promise<boolean>
+  /** 按去重后的顺序批量复制；单个失败不中断。 */
+  copyDshSkillsToWorkspace(names: string[]): Promise<void>
+  /** 提交源文件写入；返回是否真的落盘，调用方据此决定是否关闭确认层。 */
+  saveDshSkillSource(name: string, text: string): Promise<boolean>
   reloadDshSkillSource(name: string): Promise<void>
+  /** 读取当前工作区源技能的历史备份；失败抛出宿主错误。 */
+  listDshSkillBackups(name: string): Promise<SkillSourceBackupsResult>
+  /** 用当前详情 SHA 做 CAS，恢复一个历史备份；失败返回可展示原因。 */
+  restoreDshSkillBackup(name: string, file: string): Promise<{ ok: boolean; error?: string }>
   retryGroupAppend(name: string): Promise<void>
   toggleCustom(id: string): void
-  deleteItem(item: Group | CustomPrompt, kind: 'group' | 'custom'): void
+  deleteItem(item: Group | CustomPrompt, kind: 'group' | 'custom'): Promise<void>
   toggleSkill(name: string): void
   setSkDelConfirm(name: string | null): void
-  deleteSkill(name: string): void
+  deleteSkill(name: string): Promise<void>
   moveSkill(name: string, target: 'global' | 'workspace'): void
   openSkillDir(): void
   addSkillsFromFiles(files: FileList | File[] | null, fromFolder: boolean): Promise<void>
@@ -582,6 +757,18 @@ export interface Actions {
   setDshSkillPolicy(name: string, source: string, state: 'on' | 'off' | 'inherit'): Promise<boolean>
   /** 批量写入 DSH 技能的当前作用域策略；inherit 表示删除本层覆盖。 */
   setDshSkillPolicies(entries: Array<{ name: string; source: string }>, state: 'on' | 'off' | 'inherit'): Promise<boolean>
+  /** 按条目自带的状态批量写入策略；逐条报告哪些已经落盘。 */
+  savePolicies(entries: SkillPolicyEntry[], groupKey?: string): Promise<PolicySaveResult>
+  /** 打开 DSH 策略确认；详情绑定其他作用域时拒绝，避免把策略写错作用域。 */
+  openDshPolicyConfirm(name: string, source: string, next: 'on' | 'off' | 'inherit'): void
+  /** 打开「改为全局保存」确认；确认前不发送任何写命令。 */
+  openSkillGlobalSave(name: string): void
+  /** 打开顶部「存储锁」面板并加载当前全局/工作区锁状态。 */
+  openStoreLocks(): void
+  /** 重新读取锁状态；scope 已切换时不会覆盖新作用域。 */
+  refreshStoreLocks(): Promise<void>
+  /** 二次确认后清理一个可清理的残留锁；失败时保留面板内容。 */
+  clearStoreLock(lock: StoreLockInspection): Promise<boolean>
   /** 按需读取一个 DSH 技能的正文。 */
   loadDshSkill(name: string, force?: boolean): void
   refreshServers(): void
@@ -591,7 +778,7 @@ export interface Actions {
   testConnection(name: string): void
   toggleMcp(name: string): void
   oauthToggle(name: string): void
-  deleteMcp(name: string): void
+  deleteMcp(name: string): Promise<void>
   setMcpDelConfirm(name: string | null): void
   restartConnection(): void
   openModal(modal: ModalState): void
@@ -599,7 +786,8 @@ export interface Actions {
   updateModal(patch: ModalPatch): void
   openSkillAdd(): void
   openMigrate(preselect: string[]): void
-  runMigrate(): void
+  /** 把选中的技能逐条复制到目标工作区；逐条统计成功与失败。 */
+  runMigrate(): Promise<void>
   openServerForm(server: McpServer | null, isNew: boolean): void
   saveServer(input: ServerFormInput, editing: string): void
   openRaw(server: McpServer): void
@@ -607,10 +795,13 @@ export interface Actions {
   /** 读取 DSH 宿主实际注册并组装的提示词段（只读）。 */
   loadDshPrompts(): void
   toggleDshPrompt(name: string, disabled: boolean): void
-  trustWorkspace(wsId: string): void
+  trustWorkspace(wsId: string): Promise<boolean>
+  /** 撤销已信任工作区；trust.set 落盘成功后才同步本地受限态。 */
+  revokeWorkspaceTrust(wsId: string): Promise<boolean>
   declineTrust(wsId: string): void
   removeToast(id: number): void
-  runToastUndo(toast: ToastItem): void
+  /** 执行撤销并落盘；失败时保留 toast 并提示原因。 */
+  runToastUndo(toast: ToastItem): Promise<void>
   toast(message: string): void
 }
 

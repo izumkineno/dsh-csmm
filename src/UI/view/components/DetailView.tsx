@@ -1,10 +1,23 @@
+import { useEffect } from 'react'
 import { useAppViewModel } from '../../viewmodel/useAppViewModel'
 import GroupStatus from './GroupStatus'
+import { SkillTextStatusNote } from './SkillPane'
 
 export default function DetailView() {
   const { state, actions, selectors } = useAppViewModel()
   const d = state.detail
   const back = <button className="linkbtn" data-back onClick={() => actions.closeDetail()}>‹ 返回</button>
+  const skillDetailName = d?.kind === 'skill' ? d.name : null
+
+  useEffect(() => {
+    if (!skillDetailName) return
+    const target = selectors.resolvedSkill(state, skillDetailName)
+    if (!target || typeof target.text === 'string') return
+    const status = state.skillText[skillDetailName]?.status
+    if (status === 'loading' || status === 'error') return
+    void actions.ensureSkillText(skillDetailName)
+  }, [skillDetailName, state.skills, state.skillText, actions, selectors])
+
   if (!d) return null
   if (d.kind === 'prompt') {
     const view = selectors.resolvePromptDetail(state, d.name, d.promptKind)
@@ -106,6 +119,8 @@ export default function DetailView() {
     )
   }
   const inherited = sk.scope === 'global' && state.scope.kind === 'workspace'
+  const textState = state.skillText[sk.name]
+  const textReady = typeof sk.text === 'string'
   return (
     <>
       <div className="editor-head">
@@ -123,7 +138,9 @@ export default function DetailView() {
           <dt>配置集</dt><dd><GroupStatus kind="skill" name={sk.name} /></dd>
         </dl>
         <div className="group-label">SKILL.md</div>
-        <div className="detail-text">{sk.text}</div>
+        {textReady
+          ? <div className="detail-text">{sk.text}</div>
+          : <SkillTextStatusNote status={textState} onRetry={() => { void actions.ensureSkillText(sk.name) }} />}
         <div className="detail-actions">
           {sk.scope === 'global'
             ? (state.scope.kind !== 'global' && <button className="btn small" data-skillmove="workspace" onClick={() => actions.moveSkill(sk.name, 'workspace')}>复制到当前工作区</button>)

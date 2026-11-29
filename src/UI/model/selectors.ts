@@ -5,6 +5,7 @@ import type {
   BudgetBreakdown,
   CoveredLayers,
   CustomPrompt,
+  DshCatalogSummary,
   DshSkill,
   DshSkillGroup,
   EffectiveItems,
@@ -159,7 +160,9 @@ const serverTokens = (state: AppState, name: string): number => {
 
 const skillTokens = (state: AppState, name: string): number => {
   const skill = resolvedSkill(state, name)
-  return skill ? tokenEstimate(skill.text) : 0
+  if (!skill) return 0
+  // 快照里的 tokens 是正文未加载时的权威预算；加载后仍可用（正文不会变）。
+  return typeof skill.tokens === 'number' ? skill.tokens : tokenEstimate(skill.text ?? '')
 }
 
 const toolTokens = (state: AppState, name: string): number => {
@@ -309,23 +312,46 @@ export const shadowCountFor = (state: AppState): number => {
 }
 
 export const filteredSkills = (state: AppState): Skill[] => {
-  const base = visibleSkills(state).filter((skill) => state.showPlugin !== false || !skill.bundled)
+  let base = visibleSkills(state).filter((skill) => state.showPlugin !== false || !skill.bundled)
+  if (state.skillFilter === 'disabled') {
+    base = base.filter((skill) => effSkillEnabled(state, skill.name) === false)
+  } else if (state.skillFilter === 'override') {
+    base = state.scope.kind === 'workspace'
+      ? base.filter((skill) => skill.scope === 'workspace'
+        && state.skills.some((other) => other.scope === 'global' && other.name === skill.name))
+      : []
+  }
   const query = (state.q.skill || '').trim().toLowerCase()
   if (!query) return base
   return base.filter((s) => (s.name + ' ' + s.label + ' ' + s.desc).toLowerCase().indexOf(query) >= 0)
 }
 
-export const visibleDshSkills = (state: AppState): DshSkill[] => {
-  const managed = new Set(visibleSkills(state).map((skill) => skill.name))
-  return (state.catalog.result?.skills ?? []).filter((skill) => {
-    if (managed.has(skill.name)) return false
+export const visibleDshSkills = (state: AppState): DshSkill[] =>
+  (state.catalog.result?.skills ?? []).filter((skill) => {
     if (state.showPlugin === false && skill.source === 'bundled') return false
     return true
   })
+
+/**
+ * 只有真正注册进宿主的插件技能才构成遮蔽：生效配置集包含该技能，且定义未停用。
+ * 与 src/host/materialize.ts 的注册条件（组内条目 + enabled !== false）保持一致。
+ */
+export const isDshShadowed = (state: AppState, name: string): boolean => {
+  const skill = resolvedSkill(state, name)
+  if (!skill || skill.enabled === false) return false
+  return effectiveItems(state)?.skill.has(name) === true
 }
 
 export const filteredDshSkills = (state: AppState): DshSkill[] => {
-  const base = visibleDshSkills(state)
+  let base = visibleDshSkills(state)
+  if (state.dshSourceFilter !== 'all') {
+    base = base.filter((skill) => dshSkillOrigin(skill) === state.dshSourceFilter)
+  }
+  if (state.skillFilter === 'disabled') {
+    base = base.filter((skill) => skill.disabled)
+  } else if (state.skillFilter === 'override') {
+    base = base.filter((skill) => skill.policyFrom === state.scope.kind)
+  }
   const query = (state.q.skill || '').trim().toLowerCase()
   if (!query) return base
   return base.filter((skill) => {
@@ -359,6 +385,23 @@ export const dshSkillGroups = (state: AppState): DshSkillGroup[] => groupDshSkil
 export const dshSkill = (state: AppState, name: string): DshSkill | undefined =>
   state.catalog.result?.skills.find((skill) => skill.name === name)
 
+/** 当前可见 DSH 目录的规模与元数据 token 估算；不含正文，也不混入组预算。 */
+export const dshCatalogSummary = (state: AppState): DshCatalogSummary => {
+  const skills = visibleDshSkills(state)
+  return {
+    total: skills.length,
+    enabled: skills.filter((skill) => !skill.disabled).length,
+    tokens: skills.reduce((sum, skill) => {
+      const meta = [skill.name, skill.description, skill.whenToUse].filter(Boolean).join(' ')
+      return sum + tokenEstimate(meta)
+    }, 0),
+  }
+}
+
+/** 当前可见 DSH 技能的来源标签，去重后按中文排序；不含 all。 */
+export const dshSourceOptions = (state: AppState): string[] =>
+  [...new Set(visibleDshSkills(state).map(dshSkillOrigin))].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'))
+
 export const filteredServers = (state: AppState): McpServer[] => {
   const base = visibleServers(state)
   const query = (state.q.mcp || '').trim().toLowerCase()
@@ -389,6 +432,23 @@ export const localCurrentGroup = (state: AppState): Group | null => {
   return state.groups.find((g) => g.id === id && sameScope(g.scope, state.scope)) ?? null
 }
 
+/**
+ * 技能的真实存储位置：插件技能来自 dsh-csmm store，没有独立 SKILL.md；
+ * DSH 技能用注册表给出的路径，注册表没给就如实说明。
+ */
+export const skillStorageLocation = (state: AppState, name: string, side: 'plugin' | 'dsh' = 'plugin'): string => {
+  const managed = side === 'plugin' ? resolvedSkill(state, name) : undefined
+  if (managed) {
+    return managed.scope === 'global'
+      ? 'dsh-csmm store · 全局定义（插件管理，无独立 SKILL.md）'
+      : 'dsh-csmm store · 当前工作区定义（插件管理，无独立 SKILL.md）'
+  }
+  const dsh = dshSkill(state, name)
+  if (dsh?.path) return dsh.path
+  if (dsh) return 'DSH 注册表未提供路径'
+  return '未找到该技能的位置'
+}
+
 export const skillDraft = (state: AppState, name: string): SkillDraft | null => state.skillDrafts[name] ?? null
 
 export const skillDirty = (state: AppState, name: string): boolean => {
@@ -398,9 +458,23 @@ export const skillDirty = (state: AppState, name: string): boolean => {
   if (!record) return false
   return draft.label !== record.label
     || draft.desc !== record.desc
-    || draft.text !== record.text
+    || (typeof record.text === 'string' && draft.text !== record.text)
     || draft.model !== record.model
     || draft.user !== record.user
+}
+
+/** 存在真正偏离已落盘记录的插件技能草稿（仅打开编辑器不算）。 */
+export const hasUnsavedSkillEdits = (state: AppState): boolean =>
+  Object.keys(state.skillDrafts).some((name) => skillDirty(state, name))
+
+/** 源编辑器里有尚未落盘的文本：与已加载详情不同，或只有 raw 没有详情。 */
+export const hasUnsavedSourceEdit = (state: AppState): boolean => {
+  const source = state.sourceState
+  if (typeof source.raw !== 'string') return false
+  const detail = state.dshDoc.status === 'ready' && state.dshDoc.name === source.name
+    ? state.dshDoc.detail
+    : null
+  return !detail || typeof detail.raw !== 'string' || source.raw !== detail.raw
 }
 
 /** 当前 tab 的资源选中项；分组与生效页没有资源选中项。 */
@@ -489,9 +563,12 @@ export const selectors: Selectors = {
   shadowCountFor,
   filteredSkills,
   visibleDshSkills,
+  isDshShadowed,
   filteredDshSkills,
   groupDshSkills,
   dshSkillGroups,
+  dshCatalogSummary,
+  dshSourceOptions,
   dshSkill,
   filteredServers,
   resolvedSkill,
@@ -506,6 +583,8 @@ export const selectors: Selectors = {
   localCurrentGroup,
   skillDraft,
   skillDirty,
+  hasUnsavedSkillEdits,
+  hasUnsavedSourceEdit,
   currentResource,
   effSkillEnabled,
   effServerEnabled,

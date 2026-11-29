@@ -23,6 +23,6 @@ export interface ActionContext {
   host: HostPort
   sync(command: Record<string, unknown>): void
   syncMany(commands: Record<string, unknown>[], opts?: SyncOptions): Promise<SyncResult>
-  pushToast(s: AppState, msg: string, label?: string, fn?: () => void, ttl?: number): number
+  pushToast(s: AppState, msg: string, label?: string, fn?: () => void | Promise<void>, ttl?: number): number
   toast(msg: string): void
 }

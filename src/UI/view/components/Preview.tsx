@@ -6,6 +6,7 @@ import {
   type BudgetBreakdown,
   type GroupItem,
   type Selectors,
+  type Skill,
 } from '../../contracts'
 import { useAppViewModel } from '../../viewmodel/useAppViewModel'
 import { BudgetCard, ItemRow, buildDiagnostics, buildEffectiveText, previewRow } from './preview/inspector'
@@ -14,6 +15,7 @@ function InspectorView() {
   const { state, selectors, actions } = useAppViewModel()
   const [tab, setTab] = useState<'content' | 'diagnostics'>('content')
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const [copying, setCopying] = useState(false)
   const toggle = (key: string) => setExpanded((map) => ({ ...map, [key]: !map[key] }))
 
   const editing = state.tab === 'manage' && state.active.kind === 'group' && state.active.id
@@ -38,9 +40,42 @@ function InspectorView() {
     : winner.customs
   const counts = budget.counts
 
-  const copy = () => {
-    const text = buildEffectiveText(state, selectors, editing ? viewGroup : undefined)
-    if (!text) { actions.toast('当前没有可复制的生效内容'); return }
+  const copy = async () => {
+    if (copying) return
+    const override = editing ? viewGroup : undefined
+    const targetGroup = editing ? viewGroup : selectors.winningLayer(state).group
+    const required = [...new Set((targetGroup?.items ?? [])
+      .filter((item) => item.kind === 'skill')
+      .map((item) => item.name))]
+    const unloaded = required.filter((name) => {
+      const skill = selectors.resolvedSkill(state, name)
+      return !!skill && selectors.effSkillEnabled(state, name) && typeof skill.text !== 'string'
+    })
+    let effectiveState = state
+    if (unloaded.length) {
+      setCopying(true)
+      const loaded = await actions.ensureSkillTexts(unloaded)
+      setCopying(false)
+      if (!loaded.ok || loaded.missing.length) {
+        actions.toast('复制已中止：部分技能正文未加载')
+        return
+      }
+      const loadedBySkill = new Map<Skill, string>()
+      for (const name of unloaded) {
+        const skill = selectors.resolvedSkill(state, name)
+        const text = loaded.texts[name]
+        if (skill && typeof text === 'string') loadedBySkill.set(skill, text)
+      }
+      effectiveState = {
+        ...state,
+        skills: state.skills.map((skill) => {
+          const text = loadedBySkill.get(skill)
+          return text === undefined ? skill : { ...skill, text }
+        }),
+      }
+    }
+    const text = buildEffectiveText(effectiveState, selectors, override)
+    if (!text) { actions.toast('复制已中止：部分技能正文未加载'); return }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       actions.toast('已复制生效内容')
       navigator.clipboard.writeText(text).catch(() => actions.toast('复制失败，请检查剪贴板权限'))
@@ -105,7 +140,8 @@ function InspectorView() {
                 <div className="pv-kind">技能 <span className="n">{counts.skill}</span></div>
                 {viewGroup.items.filter((item) => item.kind === 'skill').map((item, index) => (
                   <ItemRow key={'k:' + item.name + index} it={item} state={state} selectors={selectors}
-                    expanded={expandedRow('k:' + item.name)} onToggle={rowToggle('k:' + item.name)} />
+                    expanded={expandedRow('k:' + item.name)} onToggle={rowToggle('k:' + item.name)}
+                    onLoadSkill={(name) => { void actions.ensureSkillText(name) }} />
                 ))}
                 {!counts.skill && <div className="pv-empty">没有选入技能。</div>}
 
@@ -162,7 +198,7 @@ function InspectorView() {
             <span className="muted" title="当前预览合计：提示词段、技能、MCP、自定义提示词与运行上下文">{editing ? '预览合计' : '生效合计'} {budget.total.toLocaleString()} tok</span>
             <span className="muted">工具 deny {selectors.denyCountFor(state)}</span>
             <span className="muted">技能遮蔽 {selectors.shadowCountFor(state)}</span>
-            <button className="btn small" onClick={copy}>复制生效内容</button>
+            <button className="btn small" disabled={copying} onClick={() => { void copy() }}>{copying ? '读取正文…' : '复制生效内容'}</button>
           </div>
         </div>
       )}

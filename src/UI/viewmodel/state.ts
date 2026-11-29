@@ -1,4 +1,4 @@
-import type { AppState, Bootstrap, ModalState } from '../contracts'
+import type { AppState, Bootstrap, ModalState, Skill, SkillCatalogResult, SkillPolicyEntry } from '../contracts'
 
 export function makeInitialState(bootstrap: Bootstrap): AppState {
   return {
@@ -18,14 +18,20 @@ export function makeInitialState(bootstrap: Bootstrap): AppState {
     catalog: { status: 'idle' },
     dshDoc: { status: 'idle' },
     skillSel: [],
+    skillFilter: 'all',
+    dshSourceFilter: 'all',
+    dshSel: [],
+    storeLocks: { status: 'idle', locks: [], error: null, clearingKey: null },
     q: {},
     showPlugin: true,
     skDelConfirm: null,
     mcpDelConfirm: null,
     drafts: {},
+    groupNameDrafts: {},
+    groupPolicyDrafts: {},
     skillDrafts: {},
+    skillText: {},
     sourceState: { status: 'idle' },
-    trustDeclined: [],
     modal: null,
     toasts: [],
     disabledPrompts: [...bootstrap.disabledPrompts],
@@ -92,11 +98,23 @@ export function cloneState(prev: AppState): AppState {
     drafts: Object.fromEntries(
       Object.entries(prev.drafts).map(([k, v]) => [k, Array.isArray(v) ? v.map((it) => ({ ...it })) : { ...v }]),
     ) as AppState['drafts'],
+    groupNameDrafts: { ...prev.groupNameDrafts },
+    groupPolicyDrafts: Object.fromEntries(
+      Object.entries(prev.groupPolicyDrafts).map(([k, drafts]) => [
+        k,
+        Object.fromEntries(Object.entries(drafts).map(([key, entry]) => [key, { ...entry }])),
+      ]),
+    ),
     skillDrafts: Object.fromEntries(Object.entries(prev.skillDrafts).map(([k, v]) => [k, { ...v }])),
+    skillText: Object.fromEntries(Object.entries(prev.skillText).map(([k, v]) => [k, { ...v }])),
     sourceState: { ...prev.sourceState },
-    trustDeclined: [...prev.trustDeclined],
     modal: prev.modal ? ({ ...prev.modal } as ModalState) : null,
     toasts: [...prev.toasts],
+    dshSel: [...prev.dshSel],
+    storeLocks: {
+      ...prev.storeLocks,
+      locks: prev.storeLocks.locks.map((lock) => ({ ...lock })),
+    },
     disabledPrompts: [...prev.disabledPrompts],
     contextWindow: prev.contextWindow,
     dshPrompts: prev.dshPrompts.map((p) => ({ ...p })),
@@ -104,12 +122,30 @@ export function cloneState(prev: AppState): AppState {
 }
 
 /** 把宿主读模型合并回视图状态；作用域/选中/弹窗等本地 UI 状态保持不变。 */
+function skillIdentity(skill: Pick<Skill, 'name' | 'scope' | 'wsId'>): string {
+  return skill.name + '\u0000' + skill.scope + '\u0000' + (skill.wsId ?? '')
+}
+
 export function applyBootstrap(prev: AppState, bootstrap: Bootstrap): AppState {
+  const previous = new Map(prev.skills.map((skill) => [skillIdentity(skill), skill]))
+  const skills = bootstrap.skills.map((summary) => {
+    const old = previous.get(skillIdentity(summary))
+    // 快照只有元数据；字节数一致时才沿用已加载正文，变了就丢弃旧正文。
+    if (old && typeof old.text === 'string' && old.bytes === summary.bytes) {
+      return { ...summary, text: old.text }
+    }
+    return { ...summary }
+  })
+  const loaded = new Set(skills.filter((skill) => typeof skill.text === 'string').map((skill) => skill.name))
+  const skillText = Object.fromEntries(
+    Object.entries(prev.skillText).filter(([name]) => loaded.has(name)),
+  )
   return {
     ...prev,
     groups: bootstrap.groups,
     customs: bootstrap.customs,
-    skills: bootstrap.skills,
+    skills,
+    skillText,
     servers: bootstrap.servers,
     activeGroup: { ...bootstrap.activeGroup },
     copy: bootstrap.copy,
@@ -117,5 +153,27 @@ export function applyBootstrap(prev: AppState, bootstrap: Bootstrap): AppState {
     contextWindow: bootstrap.contextWindow ?? prev.contextWindow,
     meta: { workspaces: bootstrap.workspaces, sections: bootstrap.sections },
   }
+}
+
+/** 目录刷新只替换 catalog；dshDoc / sourceState 的未保存文本原样保留。 */
+export function applySkillCatalog(prev: AppState, result: SkillCatalogResult): AppState {
+  return { ...prev, catalog: { status: 'ready', result, error: null } }
+}
+
+/** 只从某组的策略草稿里删掉确认落盘的条目；失败条目保留。 */
+export function prunePolicyDrafts(
+  state: AppState,
+  groupKey: string,
+  saved: SkillPolicyEntry[],
+): void {
+  const drafts = state.groupPolicyDrafts[groupKey]
+  if (!drafts || !saved.length) return
+  const next = { ...drafts }
+  for (const entry of saved) {
+    const key = entry.source + '\u0000' + entry.name
+    if (next[key]?.state === entry.state) delete next[key]
+  }
+  if (Object.keys(next).length) state.groupPolicyDrafts[groupKey] = next
+  else delete state.groupPolicyDrafts[groupKey]
 }
 

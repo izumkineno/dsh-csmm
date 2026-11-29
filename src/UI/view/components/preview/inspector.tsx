@@ -96,6 +96,7 @@ export function ItemRow(props: {
   selectors: Selectors
   expanded: boolean
   onToggle: () => void
+  onLoadSkill?: (name: string) => void
 }) {
   const { it, state, selectors, expanded, onToggle } = props
   if (it.kind === 'section') {
@@ -115,7 +116,27 @@ export function ItemRow(props: {
     const skill = selectors.resolvedSkill(state, it.name)
     const off = !!skill && !selectors.effSkillEnabled(state, skill.name)
     const meta = !skill ? '缺失' : off ? '已停用 · 不计入预算' : skill.model ? '模型可调用' : skill.user ? '仅用户可用' : '不可调用'
-    return previewRow(it.name, skill ? skill.text : '', skill ? selectors.tokenEstimate(skill.text) : 0, meta, expanded, onToggle, off || !skill ? 'off' : 'cat-skill')
+    const tokens = skill ? (typeof skill.tokens === 'number' ? skill.tokens : selectors.tokenEstimate(skill.text ?? '')) : 0
+    if (skill && typeof skill.text !== 'string') {
+      const loadState = state.skillText[it.name]
+      return (
+        <div className="pv-row" data-skill-text-row>
+          <div className="pv-row-head">
+            <strong>{it.name}</strong>
+            <span className="muted">{tokens} tok</span>
+            {meta && <span className={'tag' + (off ? ' off' : '')}>{meta}</span>}
+          </div>
+          <div className="pv-row-text">
+            {loadState?.status === 'error'
+              ? '技能正文加载失败：' + (loadState.error || '未知错误')
+              : '技能正文不随快照下发，需要时再读取。'}
+            <button className="linkbtn" data-skill-text-load disabled={loadState?.status === 'loading'}
+              onClick={() => props.onLoadSkill?.(it.name)}>{loadState?.status === 'loading' ? '正在加载…' : '加载正文'}</button>
+          </div>
+        </div>
+      )
+    }
+    return previewRow(it.name, skill ? skill.text ?? '' : '', tokens, meta, expanded, onToggle, off || !skill ? 'off' : 'cat-skill')
   }
   if (it.kind === 'tool') {
     const tool = state.dshPrompts.find(
@@ -155,7 +176,7 @@ export function ItemRow(props: {
   )
 }
 
-export function buildEffectiveText(state: AppState, selectors: Selectors, groupOverride?: Group | null): string {
+export function buildEffectiveText(state: AppState, selectors: Selectors, groupOverride?: Group | null): string | null {
   const winner = selectors.winningLayer(state)
   const group = groupOverride === undefined ? winner.group : groupOverride
   const lines: string[] = []
@@ -178,7 +199,10 @@ export function buildEffectiveText(state: AppState, selectors: Selectors, groupO
       }
       if (item.kind === 'skill') {
         const skill = selectors.resolvedSkill(state, item.name)
-        if (skill && selectors.effSkillEnabled(state, skill.name)) lines.push('\n## 技能：' + skill.name + '\n' + skill.text)
+        if (skill && selectors.effSkillEnabled(state, skill.name)) {
+          if (typeof skill.text !== 'string') return null
+          lines.push('\n## 技能：' + skill.name + '\n' + skill.text)
+        }
       }
       if (item.kind === 'mcp') {
         const server = selectors.resolvedServer(state, item.name)

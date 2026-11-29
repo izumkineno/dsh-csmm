@@ -47,7 +47,7 @@ export default function SkillEditor({ name, draft, dirty, disabled = false, onCh
         <button className="btn primary" data-skill-save disabled={!dirty || disabled} onClick={onSave}>保存</button>
         <button className="btn" data-skill-revert disabled={!dirty || disabled} onClick={onRevert}>还原</button>
       </div>
-      <div className="note">保存后重开会话生效；取消勾选模型调用后，该技能不会出现在模型上下文中。</div>
+      <div className="note">保存后宿主即时重注册存活 agent，模型下一轮按新定义生效；取消勾选模型调用后，该技能不会出现在模型上下文中。</div>
     </div>
   )
 }
