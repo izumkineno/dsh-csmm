@@ -9,7 +9,7 @@
 ## 0. 怎么用这份清单
 
 1. 先按 SOP §1 起实例、装插件、验证四连；再按 SOP §2 播种夹具并自检基线。
-2. 跑 **§3 P0**：顺序与矩阵 §5 冒烟集一致；矩阵 27 条冒烟约 30–40 分钟，§3 全量 61 条 P0（含 CTX-01）约 60–90 分钟；§3.10 另有 2 条 BLOCKED 后续断言，不计入 P0 统计。P0 全部通过（或偏差被记录为已知缺陷）才进入 P1。
+2. 跑 **§3 P0**：顺序与矩阵 §5 冒烟集一致；矩阵 27 条冒烟约 30–40 分钟，§3 全量 61 条 P0（含 CTX-01）约 60–90 分钟；§3.10 另有 1 条 BLOCKED 后续断言，不计入 P0 统计。P0 全部通过（或偏差被记录为已知缺陷）才进入 P1。
 3. P0/P1 的偏差写入报告（SOP §5），不要现场“修数据让它过”。
 4. 每条用例的证据写入 `EVDIR/<用例编号>/`（见 §2.3）。
 
@@ -87,7 +87,7 @@ EVDIR/<用例编号>/
 | SCOPE-02 | 工作区行信息 | 宿主 registry 有工作区 | 看作用域栏 | `[DOM]` `div.rail-sec` 文本 `工作区 N`（N 以实际为准）；仓库按钮 `data-scope=workspace`、`data-id=<WS_ID>`、`title=<path>`；当前工作区带 `.tag.tag-current` `当前` | 截图 + `data-id` 值 | `ScopeRail.tsx`、`src/host/index.ts:68-94` |
 | SCOPE-03 | 切到已信任工作区 | Fixture G `trusted=true`，Fixture W 存在 | 点击仓库工作区按钮（`data-id=23848871-523a-4385-a2e3-561ead7e1904`，以实际为准） | `[DOM]` 面包屑 `工作区 · <title>`；页签 `2 / 5 / 2`；技能列表出现 `Alpha（工作区覆盖）`、`Gamma`；`[RPC]` 切作用域请求带 `workspaceRoot`，返回工作区数据 | 截图 + `snapshot.json` | `ScopeRail.tsx`、`src/UI/viewmodel/useAppViewModel.tsx:45-66` |
 | TRUST-01 | 首次打开未信任工作区弹窗 | 改 Fixture G：`workspaces[0].trusted=false`、`revision=20`，保留 Fixture W | 刷新 → 点工作区 | `[DOM]` `#modalTitle` = `信任此工作区？`；正文含 `首次打开这个工作区…`；显示工作区 title 与路径；按钮 `暂不信任`、`信任并加载`；左栏 tag `未信任` | 截图 | `src/UI/view/components/Modals.tsx`（TrustPrompt） |
-| TRUST-02 | 暂不信任进入受限 | TRUST-01 的弹窗打开 | 点 `暂不信任` | `[TOAST]` `已保持受限访问（可随时在左栏重新信任）`；`[DOM]` 横幅 `div.note.trust-banner[data-restricted]` 含 `受限模式`；页签 `0 / 4 / 2`；tag `未信任` | 截图 + toast 文本 | `src/UI/viewmodel/actions/*`（trustDeclined，内存态） |
+| TRUST-02 | 暂不信任进入受限 | TRUST-01 的弹窗打开 | 点 `暂不信任` | `[TOAST]` `已保持受限访问；可随时点击左栏该工作区重新打开信任确认`；`[DOM]` 横幅 `div.note.trust-banner[data-restricted]` 含 `受限模式`；页签 `0 / 4 / 2`；tag `未信任` | 截图 + toast 文本 | `src/UI/viewmodel/actions/modals.ts`（`declineTrust`；不写 store） |
 | TRUST-03 | 拒绝后写入被服务端拒绝 | TRUST-02 状态 | 点 `+ 新分组` → 点 `保存草稿` | `[TOAST]` `保存失败：workspace is not trusted`；`[REV]` 不变；`[DISK]` 工作区 store 未创建/未修改 | toast + snapshot + `ls` | `src/host/service.ts:94-102`（E_TRUST） |
 | TRUST-04 | 横幅重新信任 | TRUST-02 状态 | 点横幅 `信任并加载` | `[TOAST]` `已信任工作区 <title>`；横幅消失；页签 `2 / 5 / 2`；`[RPC]` `workspaces[].trusted=true`、`revision=R0+1`；`[DISK]` 全局 store 已写 | snapshot + store 拷贝 | `src/host/service.ts`（trust.set） |
 | TRUST-05 | 弹窗接受信任 | TRUST-01 的弹窗打开（恢复 trusted=false 后重跑） | 点弹窗 `信任并加载` | 同 TRUST-04；弹窗关闭且不再出现 | 截图 | `Modals.tsx`、`service.ts` |
@@ -102,7 +102,7 @@ EVDIR/<用例编号>/
 | GRP-02 | 新建分组（本地草稿） | 全局 | 点 `+ 新分组` | `[DOM]` 列表出现 `分组 N` 且选中进入编辑器；`[TOAST]` `已创建分组（尚未生效，可编辑后设为生效）`；行内 `编辑中`；`[REV]` 不变；`[DISK]` 不变 | toast + snapshot + store 对比 | `src/UI/viewmodel/actions/library.ts:11-18` |
 | GRP-03 | 保存草稿 | 选中 `基础组` | 改名 `基础组改` → 点 `#saveBtn` | `[DOM]` 保存后 `#saveBtn` disabled；`[TOAST]` `分组已保存`；`[RPC] revision=R0+1`；`[DISK]` `groups[id=g-base].name` 变更；页签提示词计数不变 | toast + snapshot + store | `library.ts:59-79`、`src/host/service.ts`（group.save） |
 | GRP-05 | 设为生效（无脏改动） | 选中 `空组` | 点 `[data-effective]`（文案 `设为生效`） | `[DOM]` 状态 chip `生效中`；`[TOAST]` `已保存并设为生效：空组` + `撤销`；`[RPC] activeGroup["global:"]="g-empty"`；`[REV] R0+1`；预览 `✓ 空组`；诊断 `生效分组是空组` | toast + snapshot + store | `src/UI/viewmodel/actions/navigation.ts:20-43` |
-| GRP-06 | 脏草稿“保存并设为生效”缺陷 | 选中 `基础组`，且它**不是生效组**（顺序执行时依赖 GRP-05 已让 `空组` 生效；单独执行时先重新播种夹具 → `click 空组` → `click [data-effective]`（`设为生效`）→ toast；否则 `[data-effective]` 不渲染，见 `GroupEditor.tsx:245`） | 取消勾选 `alpha-mcp`（只改 draft，不保存）→ 点 `[data-effective]`（文案 `保存并设为生效`） | **预期（当前 v1）**：点击瞬间预览短暂只显示 `alpha`（仅内存），随即 `sync()` 回读磁盘又恢复含 `alpha-mcp`；`[TOAST]` 同 GRP-05；`[REV] R0+1`；`[DISK] g-base.items` **仍是旧值（含 alpha-mcp）**；刷新后取消勾选丢失 → 记 KNOWN-DEFECT / LIM-05。若 `[data-effective]` 不存在 → 前置未满足，记 BLOCKED，不要记 FAIL | toast + store 前后对比 + 刷新后截图 | `navigation.ts:20-43`、`GroupEditor.tsx:245` |
+| GRP-06 | 脏草稿“保存并设为生效” | 选中 `基础组`，且它**不是生效组**（顺序执行时依赖 GRP-05 已让 `空组` 生效；单独执行时先重新播种夹具 → `click 空组` → `click [data-effective]`（`设为生效`）→ toast；否则 `[data-effective]` 不渲染，见 `GroupEditor.tsx:245`） | 取消勾选 `alpha-mcp`（只改 draft，不保存）→ 点 `[data-effective]`（文案 `保存并设为生效`） | 点击后先发 `group.save` 再发 `group.activate`；`[TOAST]` `已保存并设为生效：基础组`；`[REV] R0+2`；`[DISK]` `g-base.items` 已更新（不含 alpha-mcp）；刷新后仍保留。若 `[data-effective]` 不存在 → 前置未满足，记 BLOCKED，不要记 FAIL | toast + store 前后对比 + 刷新后截图 | `navigation.ts:32-112`、`GroupEditor.tsx:245` |
 | GRP-07 | 工作区继承下层 | 工作区 A 已信任且 `activeGroup` 无该键 | 点 `继承下层` | `[TOAST]` `已恢复继承（沿用下层分组）`；`[DOM]` 预览 `当前作用域没有自己的生效分组，沿用 全局 的「基础组」。`；`[RPC]` 工作区 `activeGroup` 无该键；`[DISK]` 工作区 store 已写且全局 revision 也 +1 | toast + 两个 store 拷贝 | `navigation.ts`（inheritGroup）、`service.ts:94-102` |
 | GRP-08 | 显式不使用分组 | 工作区 A，当前继承全局 | 点 `不使用分组` | `[TOAST]` `本层已声明不使用分组（阻断继承）`；`[RPC] activeGroup["workspace:<WS_ID>"]=""`；预览空态 `当前作用域链上还没有生效分组。左侧启用一个分组，或在编辑器里添加资源。`；预算 0（显式 none 时上层自定义也不进入） | toast + snapshot | `navigation.ts`（setNone）、`service.ts`（winningLayer） |
 | GRP-11 | 下层分组被覆盖提示 | 工作区 A 设 `g-ws` 生效 | 选 `g-ws` → `设为生效` | `[DOM]` 预览 `被本层覆盖的下层分组 · 1`，行 `全局` / `基础组 · 2 项被覆盖`；链节点 `工作区` 高亮；预算 `14 tok` | 截图 | `Preview.tsx` |
@@ -127,11 +127,11 @@ EVDIR/<用例编号>/
 | SKL-04 | 选择技能打开面板 | 全局技能页 | 点 `Alpha` 行 | `[DOM]` 标题 `Alpha`；tag `全局定义`；meta 含位置 `~/.dsh/skills/alpha/SKILL.md`、`5 KB`、`启用`、调用策略 | 截图 + a11y | `SkillPane.tsx` |
 | SKL-05 | 全局启停 | 选中 `Beta` | 点 `[data-sktoggle]`（`停用`） | `[TOAST]` `已停用 beta（全局）`；行 dot off；`[REV] +1`；`[DISK]` beta `enabled=false`；预览/预算不含它（若在组内） | toast + store | `SkillPane.tsx`、`service.ts`（skill.save） |
 | SKL-07 | 工作区 copy-on-write 停用 | 切工作区 A，选中全局技能 `Beta` | 点 `停用` | `[TOAST]` `已停用 beta（当前工作区）`；`[DISK]` 工作区 store 新增 beta 覆盖且 `enabled=false`；全局 `beta` 不变但全局 revision +1；面板 tag `本层覆盖`/`已停用` | 两个 store 拷贝 | `service.ts`（skill.save 走 upsert） |
-| SKL-09 | 删除全局定义 | 全局选中 `Beta` | `删除` → `确认删除` | `[TOAST]` `已删除 beta（全局定义）`；`[DISK]` 全局 skills 无 beta；引用它的 group items 被清除；`撤销` 仅本地恢复（LIM-07） | toast + store | `SkillPane.tsx`、`library.ts`（removeGroupRefs） |
+| SKL-09 | 删除全局定义 | 全局选中 `Beta` | `删除` → `确认删除` | `[TOAST]` `已删除 beta（全局定义）`；`[DISK]` 全局 skills 无 beta；引用它的 group items 被清除；点 `撤销` 发 `skill.save` + 受影响 `group.save`，刷新后恢复 | toast + store | `SkillPane.tsx`、`library.ts`（removeGroupRefs） |
 | SKL-10 | 工作区删除=本层停用 | 工作区 A 选中 `Beta`（无本地覆盖） | `删除` → `确认停用` | `[TOAST]` `已在本工作区停用 beta（全局定义仍保留）`；`[DISK]` 工作区 store 新增 `enabled=false` 覆盖；全局 beta 仍在 | toast + 两个 store | `SkillPane.tsx`、`service.ts` |
 | SKL-11 | 删除工作区覆盖 | 工作区 A 选中 `Alpha（工作区覆盖）` | 删除并确认 | `[TOAST]` `已删除 alpha（当前工作区覆盖）`；`[DISK]` 工作区 alpha 消失、`g-ws` 引用清除；全局 alpha 恢复可见 | toast + store | `service.ts`、`library.ts` |
 | SKL-12 | 复制到全局 | 工作区 A 选中 `Gamma` | 点 `[data-skillmove=global]` `复制到全局` | `[TOAST]` `已复制到全局：gamma`；`[DISK]` 全局 skills 新增 gamma（scope global、无 wsId）；工作区 gamma 保留；`[REV] +1` | toast + store | `SkillPane.tsx`、`service.ts`（skill.copy） |
-| SKL-15 | 迁移执行（v1 仅本地） | 全局选中 `Alpha`，目标工作区 A | 点 `[data-sktool=migrate]` → 选目标 → 勾选技能 → `执行复制` | **预期（当前 v1）**：`[TOAST]` `已复制 1 项到 <title>`，弹窗关闭、选择清空；`[RPC]` **未发任何写命令**、`revision` 不变；`[DISK]` 工作区 skills **不含** alpha；切到目标工作区（触发宿主读模型）或刷新后列表无副本 → 记 KNOWN-DEFECT / LIM-16。后续契约见 SKL-22 | toast + snapshot + 两个 store | `src/UI/viewmodel/actions/modals.ts:17-40`（`runMigrate`）、`Modals.tsx`（Migrate） |
+| SKL-15 | 迁移执行（逐条 skill.copy 落盘） | 全局选中 `Alpha`，目标工作区 A 已信任 | 点 `[data-sktool=migrate]` → 选目标 → 勾选技能 → `执行复制` | `[TOAST]` `已复制 1 项到 <title>`，弹窗关闭、选择清空；`[RPC]` 逐条 `skill.copy`、`revision` 增加；`[DISK]` 工作区 skills 含 alpha、全局保留；切到目标工作区或刷新后仍可见。目标未信任 → 零命令并提示；目标已有同名 → 跳过；只复制定义，不自动加目标组（LIM-16） | toast + snapshot + 两个 store | `src/UI/viewmodel/actions/modals.ts:38-86`（`runMigrate`）、`Modals.tsx`（Migrate） |
 | SKL-18 | SKILL.md 预览 | 选中 `Alpha` | 点 `[data-skillview=preview]` | `[DOM]` 预览区出现 frontmatter（`name:`/`description:`/`invocation:` + `# Alpha`）与正文 `技能正文甲`；`aria-selected=true`；`[REV]` 不变 | 截图 | `SkillPane.tsx` |
 | SKL-19 | SKILL.md 原文精确 | 选中 `Alpha` | 点 `[data-skillview=raw]` | `[DOM]` `pre.md-raw[data-skillraw]` 文本 = `skillFile()` 拼接结果（含 frontmatter）；只读、无保存按钮 | 文本抽取 | `SkillPane.tsx`、`src/shared/*`（skillFile） |
 
@@ -174,7 +174,7 @@ EVDIR/<用例编号>/
 
 > 目的：验证“保存并设为生效后，宿主上下文真的被 CSMM 改变了没有”。**当前 v1 的预期是「不变」**，因为 `src/host/index.ts:96` 仍传 `sections: []`，且 host 没有注册 systemPrompt/skills/mcp 注入；这不是缺陷，是未 materialize。**不要把它写成已生效，也不要为了让它通过而改 `src/`。**
 >
-> **判定口径（三文档一致）**：v1 下三行不变且无分组内容出现 = **PASS（负向通过）**；出现 `技能正文甲`/`示例服务器说明`/分组名等注入内容 = FAIL；无法排除无关宿主活动 = BLOCKED。**KNOWN-DEFECT 只在 `GRP-06`（materialize 缺口）记录，`CTX-01` 不记 KNOWN-DEFECT。**
+> **判定口径（三文档一致）**：v1 下三行不变且无分组内容出现 = **PASS（负向通过）**；出现 `技能正文甲`/`示例服务器说明`/分组名等注入内容 = FAIL；无法排除无关宿主活动 = BLOCKED。**`CTX-01` 不记 KNOWN-DEFECT；materialize 缺口由 `CTX-02` 以 BLOCKED 跟踪。**
 >
 > **可执行性前提**：`GroupEditor.tsx:245` 只在 `effId !== g.id` 时渲染 `[data-effective]`；夹具基线 `activeGroup=g-base`，所以不能直接对 `基础组` 点“设为生效”。CTX-01 先激活 `空组` 解锁按钮，再回到 `基础组` 执行真正的“把带内容的组设为生效”。
 
@@ -185,11 +185,10 @@ EVDIR/<用例编号>/
 
 ### 3.10 后续实现断言（当前 BLOCKED，不计入 P0 统计）
 
-> 这两条描述“实现修好之后应有的磁盘/UI 契约”，用于跟踪 SKL-15 / MCP-13 的后续工作；v1 执行时一律 BLOCKED，不得记 PASS/FAIL，也不要用它们替代当前行为断言。
+> 这条描述“实现修好之后应有的磁盘/UI 契约”，用于跟踪 MCP-13 的后续工作；执行时一律 BLOCKED，不得记 PASS/FAIL，也不要用它替代当前行为断言。
 
 | 编号 | 场景 | 前置 | 步骤 | 预期（实现后） | 证据 | 关联实现文件 |
 |---|---|---|---|---|---|---|
-| SKL-22 | 迁移应落盘（后续契约） | `runMigrate` 已改为发 `skill.copy`/`skill.save` 并 `sync()` | 同 SKL-15 | `[RPC]` 至少一条写命令；`[REV] +1`；`[DISK]` 目标工作区 skills 含 alpha（同名跳过时无重复）；刷新/切作用域后仍可见；全局定义保留 | 两个 store + snapshot | `modals.ts`（`runMigrate` 待改）、`service.ts`（skill.copy） |
 | MCP-23 | 重命名应删旧并改组引用（后续契约） | 宿主 `mcp.save` 支持 rename，或客户端补发删除/改写 | 同 MCP-13 | `[DISK]` 旧 `alpha-mcp` 消失、`alpha2` 存在、`g-base.items` 引用 `alpha2`；若实现选择保留旧名作别名，必须写进实现说明，不能默认两条都算通过 | 两个 store + snapshot | `modals.ts`（`saveServer`）、`service.ts:179-197`（`mcp.save`） |
 
 ## 4. P1 用例（回归轮次）
@@ -210,8 +209,8 @@ EVDIR/<用例编号>/
 | UX-04 | 弹窗焦点陷阱 | 打开任意弹窗 | 连续 Tab/Shift+Tab；按 Escape | 焦点在弹窗首尾循环；Escape 关闭并返回焦点；背景 `aria-modal=true` | a11y 输出 | `Modals.tsx` |
 | SKL-23 | DSH 技能注册表自动加载、来源分组与按需正文 | DSH 全局与受信任工作区各有已注册技能；另有未信任工作区 | 不点技能 tab 先看顶部技能计数；再打开技能页（自动加载）；看 `[data-dshgroup]` 与 `[data-dshitem]`；点 `[data-sktool=refresh]`；点 DSH 行；等 `[data-dshpreview]`；点 `[data-dshview=raw]`；切未信任工作区 | 顶部技能计数在未进入技能页时已更新；「DSH 技能」段按来源分多个组并带数量（具体 source 优先，通用 source 回退 provider）；行显示描述（来源由组标题承担）；刷新可用；`[data-dsh-pane]` 详情含来源、作用域策略启停、调用策略、说明、路径，无删除按钮；正文按需加载并能在预览/原文间切换，原文含 `---`、`name:` 与正文；未信任工作区只显示全局项 + `[data-dsh-restricted]`；`[REV]`/`[DISK]` 不变 | 截图 + store | `ItemList.tsx`、`SkillPane.tsx`、`selectors.ts`、`service.ts`、`hostPort.ts` |
 | SKL-24 | 配置集页用开关/组头启停 DSH 策略 | SKL-23 数据；选中任一配置集；切到工作区 | 展开 DSH 来源组；点组头「清空」；看行与保存按钮；点「保存草稿」；再切换一行开关并保存；点详情 → `[data-dsh-policy="inherit"]`；切全局切换开关并保存；选 project 技能；点详情 | 出现 `[data-gdshcount]`；成员组只读（`[data-readonly]`），组头显示启用数/总数与「全选/清空」；行 `[data-gdshitem]` 无 ◆、无配置集成员勾选框，名称右侧紧邻调用策略（仅模型/仅用户/仅人工），行尾只保留策略来源/状态/详情；DSH 行有 `input[role="switch"]`、`[data-gdsh-policy-state/from]`；清空后组内可停用项在 UI 上关闭并显示 `tag off`「已停用」，计数下降（全组可停用时为 0/N），行出现 `[data-gdsh-pending]`「未保存」，保存按钮可用，但 store 的 `skillPolicy` 与 revision 不变；点「保存草稿」后才发 N 条 `skill.policy`、revision +N，`[DISK]` 更新、「未保存」消失；行内单条切换同样先 pending，保存后 revision +1；工作区停用后显示继承/本层覆盖；本层覆盖时详情有「继承全局」；全局默认开关打开；project 行开关禁用 + `[data-gdsh-policy-locked]`；详情跳技能页；只写策略不写 group item；勾选插件技能不影响 DSH 行；切换配置集/作用域会丢弃未保存的技能草稿 | 截图 + 两个 store + snapshot | `GroupEditor.tsx`、`useAppViewModel.tsx`、`service.ts` |
-| SKL-25 | 插件技能编辑与导入 | 受信任工作区；选中插件技能；准备 .md 与目录 | 切 `[data-skill-edit]` → 改 label/desc/正文/调用策略 → 保存；刷新后重选；添加 .md、同名 .md、目录 | 字段锚点齐全、name 只读、dirty 后保存可用；toast `已保存技能 <name>`；`skill.save`、revision +1、刷新仍在；导入真实正文与 UTF-8 bytes、同名跳过、zip 被拒；不自动加组 | 截图 + store + snapshot | `SkillPane.tsx`、`SkillEditor.tsx`、`resources.ts`、`skillMarkdown.ts` |
-| SKL-26 | DSH 复制与工作区源编辑 | 全局 DSH 技能；工作区 project 技能；本层配置集 | 点 `[data-dsh-copy]`；切 `[data-dshsource-edit]` 改正文保存；外部改源文件后再保存；重载 | 复制生成同名工作区插件技能且全局不变；本层组追加、继承组只提示；源保存发 `skillSourceSave`、更新字节、备份旧字节、提示重开会话；冲突显示 SHA 且保留文本、禁用保存；DSH 分支无启停/删除 | 截图 + 两个 store + 备份目录 | `SkillPane.tsx`、`SkillSourceEditor.tsx`、`resources.ts`、`service.ts`（saveDshSkillSource） |
+| SKL-25 | 插件技能编辑与导入 | 受信任工作区；选中插件技能；准备 .md 与目录 | 切 `[data-skill-edit]` → 改 label/desc/正文/调用策略 → 保存；刷新后重选；添加 .md、同名 .md、目录 | 字段锚点齐全、name 只读、dirty 后保存可用；toast `已保存技能 <name>`；`skill.save`、revision +1、刷新仍在；导入真实正文与 UTF-8 bytes、同名跳过、zip 被拒；有本层组自动加组，继承/无组时 toast 提供“新建配置集并加入” | 截图 + store + snapshot | `SkillPane.tsx`、`SkillEditor.tsx`、`resources.ts`、`skillMarkdown.ts` |
+| SKL-26 | DSH 复制与工作区源编辑 | 全局 DSH 技能；工作区 project 技能；本层配置集 | 点 `[data-dsh-copy]`；切 `[data-dshsource-edit]` 改正文保存；外部改源文件后再保存；重载 | 复制生成同名工作区插件技能且全局不变；本层组追加、继承组只提示；源保存发 `skillSourceSave`、更新字节、备份旧字节、提示当前会话已加载正文不自动刷新、重开会话读取新正文；详情「历史版本」可列出该技能备份并恢复（恢复前当前内容先写成新备份）；冲突显示 SHA 且保留文本、禁用保存；DSH 分支无启停/删除 | 截图 + 两个 store + 备份目录 | `SkillPane.tsx`、`SkillSourceEditor.tsx`、`resources.ts`、`service.ts`（saveDshSkillSource） |
 | SKL-27 | DSH 作用域策略与根优先级 | 全局 user/bundled 技能；工作区 project `.dsh`/`.agents` 技能；新开会话 | 看 `[data-dsh-priority]`；工作区点停用；全局点停用；工作区点继承；选 project 技能；`.agents` 看编辑入口；新开会话 | 根优先级 1~6 与标签正确；`data-dsh-policy-state/from` 显示 on/off 与 default/global/workspace；工作区 off 只写工作区 store；全局 off 被继承、工作区 on 可重开；project 显示 `data-dsh-policy-locked` 且无启停；`.agents` 无 `data-dshsource-edit`，`.dsh` 可编辑；停用项在已有会话的模型侧下一轮即不可调用，输入框技能菜单写入后自动失效（无需刷新，下一次打开重取目录）；新会话直接不可调用；revision +1 | 截图 + 两个 store + 新会话 | `SkillPane.tsx`、`useAppViewModel.tsx`、`service.ts`、`materialize.ts`、`skillPolicy.ts` |
 
 ## 5. P2 用例（抽查）
@@ -221,15 +220,15 @@ EVDIR/<用例编号>/
 | SKL-03 | 插件技能显示开关 | 全局技能页 | 取消 `#pluginToggle` | `Plug Skill` 消失；再勾选恢复（仅 UI 过滤） | 截图 | `ItemList.tsx` |
 | GRP-22 | Ctrl+S 保存草稿 | 选中 `基础组`，改名 | 按 `Ctrl+S` | toast `分组已保存`；store 名称更新；弹窗打开时无效 | toast + store | `GroupEditor.tsx:74-84` |
 | SUM-09 | 预算警戒/超限 | 另建夹具：`alpha-mcp.tokens=185000`，`g-base` 生效 | 看预算卡 | `185010 / 200K tok`；class `danger`；状态 `超过 90%，建议拆分`；诊断 `上下文预算偏紧`（error） | 截图 | `Preview.tsx` |
-| DAT-08 | 锁冲突 | 手工创建 `store.lock` | 页面保存 | toast `保存失败：store is locked: <path>`；无写入；删锁后重试成功 | toast + `ls` | `store.ts`（acquireLock） |
+| DAT-08 | 存储锁诊断与受控清理 | 全局 store；准备 3 份锁：活 pid（当前 shell/进程）、已退出 pid、内容非 JSON | ① 活 pid 锁存在时页面保存；② 换成已退出 pid 的锁后保存；③ 写入损坏锁（mtime <30s）后保存；④ 把损坏锁 mtime 改到 >30s，点顶部「存储锁」→ `[data-store-lock-clear]` → `[data-store-lock-confirm]`；⑤ 再保存并刷新锁面板 | ①中文 toast「保存失败：存储锁被占用或残留…（E_LOCKED）」，无写入、锁保留；②自动清理残留锁并重试成功；③E_LOCKED 且锁保留；④面板显示可清理，确认后提示「已清理残留存储锁」，锁文件消失；⑤列表显示无锁文件且不再 E_LOCKED；全程不出现旧的英文锁文案 | toast + `ls` + `storeLocks` RPC 只读结果 | `src/host/store.ts`（inspectStoreLock/clearStoreLock）、`src/host/service.ts`、`src/UI/view/components/TopBar.tsx`、`src/UI/view/components/Modals.tsx` |
 | UX-06 | 响应式断点 | 桌面窗口 | 缩窄窗口到 <1180/<960/<640 | 1180 以下列宽收紧；960 以下单列；640 以下 MCP 表单单列；无横向溢出（当前浏览器工具无 viewport 接口，人工拖拽 + LIM-12） | 截图（人工） | `src/UI/styles.css` |
 | SKL-21 | 批量选择与迁移预选 | 全局技能页 | 勾选 2 个技能 → 批量 `复制` | 底部 `已选 2`；迁移弹窗中已预选；`清空` 生效 | 截图 | `ItemList.tsx`、`Modals.tsx` |
 
 ## 6. 与 t2 矩阵的覆盖关系
 
-- **P0**：矩阵标为 P0 的 60 条全部进入 §3；其中 `GRP-06` 的“预期”按已知限制写成负向断言，执行时记 `KNOWN-DEFECT`。新增的 `CTX-01` 是“当前实现负向通过”用例：三行不变即记 `PASS`，**不是 KNOWN-DEFECT**；materialize 缺口只由 `GRP-06` 记录。§3 另含 `CTX-02`（未来正向，v1 BLOCKED）。
+- **P0**：矩阵标为 P0 的 60 条全部进入 §3；`GRP-06` 已按当前两步写入断言，执行时记 PASS/FAIL，不再记 `KNOWN-DEFECT`。新增的 `CTX-01` 是“当前实现负向通过”用例：三行不变即记 `PASS`，**不是 KNOWN-DEFECT**；materialize 缺口只由 `CTX-02` 以 BLOCKED 跟踪。§3 另含 `CTX-02`（未来正向，v1 BLOCKED）。
 - **P1/P2**：§4/§5 是子集；其余条目在扩展轮次直接打开 `docs/BROWSER-TEST-MATRIX.md` 对应行执行，编号相同。矩阵中未详列的 P1：`ENV-04/05`、`SCOPE-04/05/06/07`、`TRUST-08`、`GRP-04/10/14/16/20`、`SKL-06/08/14/16`、`MCP-02/05/11/14/16/19/20`、`CUS-03/05/06`、`SUM-05/07/08/10/11/12`、`DAT-10`、`UX-03/07`；P2：`ENV-07`、`GRP-17/21`、`SKL-17/20`、`MCP-06/08/21/22`、`DAT-02/04/07/09`、`UX-02/05`。
-- 矩阵 §4 的 17 条已知限制（LIM-01…LIM-17；LIM-16/17 为 t5 依据实现补充）在本清单中以 `关联实现文件`/`预期` 的形式就地引用；SOP §7 有汇总与取证口径。§3.10 的 `SKL-22`/`MCP-23` 是后续契约，不计入矩阵 60 条 P0。
+- 矩阵 §4 的 17 条已知限制（LIM-01…LIM-17；LIM-16/17 为 t5 依据实现补充）在本清单中以 `关联实现文件`/`预期` 的形式就地引用；SOP §7 有汇总与取证口径。§3.10 的 `MCP-23` 是后续契约，不计入矩阵 60 条 P0。
 
 ## 7. 维护规则
 

@@ -15,7 +15,7 @@ DSH 插件：在「全局 / 工作区」两个作用域里管理提示词段、�
 - **配置集管理**：在「配置集与生效」页为每作用域建多个配置集，每层一个生效配置集；顶部下拉可直接切换，也支持继承下层、显式不使用（阻断继承）。编辑器按提示词段 / 工具 / MCP / 技能分栏，支持搜索与只看未包含。勾选只写草稿，点保存才提交；生效配置集的工具勾选就是白名单，一个都不勾选会拒绝所有工具。
 - **提示词目录**：插件自有段（`sections/**/*.md`）+ 宿主注册段（`DSH 注册提示词`）+ 运行上下文 + 工具定义统一列在「提示词」页；点击行在中栏看只读全文，行尾显示成员状态（已包含 / 未包含 / 另 N 个配置集），成员写入统一在「配置集与生效」页完成；运行上下文始终注入。
 - **自定义提示词**：跟随生效配置集所在作用域，可逐条启用/停用。
-- **技能**：作用域感知定义，工作区可覆盖全局；生效组的技能按 agent 注册进宿主（`source/provider: dsh-csmm`）。技能页打开即自动读取 DSH 技能注册表（`ctx.skills`），按来源分组列出全局可见与当前工作区可见的技能（已知 `source`（如 `oh-my-dsh`）用可读标签，未知 `source` 原样显示，`source` 为空才回退 `provider`），显示来源、描述、调用策略与路径；顶部只有一个「刷新」按钮。标签页计数随自动加载更新，不需要先点开技能页。插件技能可编辑 label、描述、正文与调用策略（name 只读），Ctrl+S 保存；DSH 技能在中栏按需加载 SKILL.md 全文（预览/原文，frontmatter 按注册字段重建）。DSH 工作区 project 技能可直接编辑源文件；全局/用户技能只读，可一键复制到当前工作区后再编辑（复制前后校验源 SHA-256，源在复制期间变化则回滚副本）。导入支持 `.md` / `.markdown` 与包含 `SKILL.md` 的目录，读取真实正文；同名同作用域跳过。保存后提示重开会话生效，不自动重载注册表。「配置集与生效」页同步显示同一批 DSH 技能来源组；组头显示启用计数与「全选/清空」（只作用于该组内可停用的技能）；组头操作与行内开关先记入本页草稿（行显示「未保存」），点「保存草稿」或「保存并设为生效」后才写入当前作用域策略；名称右侧显示调用策略，行右侧只保留策略来源与「详情」，继承/恢复默认与详细策略在详情中调整，但 DSH 技能仍不参与配置集勾选。DSH 技能另有作用域策略：按 `source` 记录根优先级（project .dsh > project .agents > custom > user .dsh > user .agents > bundled），工作区策略覆盖全局、缺失继承；非 project、非插件运行时技能可启用/停用，停用后注册不可调用的同名遮蔽（提交后宿主即时重注册存活 agent，并广播失效通知让浏览器端重取输入框技能菜单目录，无需刷新页面）。项目 `.agents` 源只读，项目 `.dsh` 源可编辑；中栏显示根优先级与策略来源。
+- **技能**：作用域感知定义，工作区可覆盖全局；生效组的技能按 agent 注册进宿主（`source/provider: dsh-csmm`）。技能页打开即自动读取 DSH 技能注册表（`ctx.skills`），按来源分组列出全局可见与当前工作区可见的技能（已知 `source`（如 `oh-my-dsh`）用可读标签，未知 `source` 原样显示，`source` 为空才回退 `provider`），显示来源、描述、调用策略与路径；顶部提供刷新、技能/DSH 来源筛选、+ 添加与复制路径入口，DSH 行可勾选后批量复制到当前工作区。标签页计数随自动加载更新，不需要先点开技能页。插件技能可编辑 label、描述、正文与调用策略（name 只读），Ctrl+S 保存；DSH 技能在中栏按需加载 SKILL.md 全文（预览/原文，frontmatter 按注册字段重建）。DSH 工作区 project 技能可直接编辑源文件；全局/用户技能只读，可一键复制到当前工作区后再编辑（复制前后校验源 SHA-256，源在复制期间变化则回滚副本）。导入支持 `.md` / `.markdown` 与包含 `SKILL.md` 的目录，读取真实正文；同名同作用域跳过。保存后提示宿主即时重注册存活 agent、模型下一轮生效，已装配进当前轮次的提示词不会中途重写。「配置集与生效」页同步显示同一批 DSH 技能来源组；组头显示启用计数与「全选/清空」（只作用于该组内可停用的技能）；组头操作与行内开关先记入本页草稿（行显示「未保存」），点「保存草稿」或「保存并设为生效」后才写入当前作用域策略；名称右侧显示调用策略，行右侧只保留策略来源与「详情」，继承/恢复默认与详细策略在详情中调整，但 DSH 技能仍不参与配置集勾选。DSH 技能另有作用域策略：按 `source` 记录根优先级（project .dsh > project .agents > custom > user .dsh > user .agents > bundled），工作区策略覆盖全局、缺失继承；非 project、非插件运行时技能可启用/停用，停用后注册不可调用的同名遮蔽（提交后宿主即时重注册存活 agent，并广播失效通知让浏览器端重取输入框技能菜单目录，无需刷新页面）。项目 `.agents` 源只读，项目 `.dsh` 源可编辑；中栏显示根优先级与策略来源。
 - **MCP 服务器**：按作用域单独定义，工作区继承全局、同名覆盖；工具开关、连接测试（无探针时如实报错）、密钥与配置分离存储。
 - **陌生工作区信任**：未信任工作区进入受限模式，只加载全局配置；信任后才读取该工作区定义。
 - **上下文预览**：右侧显示当前生效内容，或正在编辑的配置集草稿（按未保存的成员预览）、诊断、token 预算（200K），以及复制生效内容。
@@ -35,31 +35,31 @@ $DSH_HOME/dsh-csmm/
   store.json        # 全局：配置集/自定义/技能/MCP/信任/activeGroup/disabledPrompts/skillPolicy/revision
   secrets.json      # 全局密钥（0600，只有宿主可读）
   backups/          # 覆盖前备份，保留最近 10 份
-  store.lock        # 写锁
+  store.lock        # 写锁（pid + 时间；残留/损坏可在顶部「存储锁」诊断）
   sections/**/*.md  # 插件自有提示词段（name = 相对路径去 .md）
 
 <workspace-root>/.dsh/<workspace-id>/
   store.json / secrets.json / backups / store.lock   # 同上，工作区作用域
-  skill-backups/    # DSH 工作区源技能保存前的旧字节（0600，保留最近 20 份）
+  skill-backups/    # DSH 工作区源技能保存/恢复前的旧字节（0600，按技能名前缀隔离，保留最近 20 份；详情「历史版本」可列出/恢复）
 ```
 
 - `workspace-id` 来自 `workspaceRegistry.resolveByPath(root)`，不是目录名。
 - 写操作：`expectedRevision` 乐观并发 → 临时文件 → 落盘 → 原子改名；冲突报 `E_REVISION`。
 - 快照永不含密钥明文；客户端只见 `envKeys/headerKeys`，写回用 `null` 删、`""` 保留。
-- 源技能备份不自动恢复：需要回滚时，先确认没有并发写，把 `skill-backups/` 中对应旧文件复制回原 `SKILL.md`，再重开会话。
+- 源技能备份可在技能详情的「历史版本」里列出并恢复：恢复前按当前正文 SHA-256 做 CAS，当前内容与预期不符返回 409；恢复前会先把当前字节写成新的历史备份。备份不自动回滚；恢复只影响当前工作区源文件。没有 UI 时，可在确认没有并发写后把 `skill-backups/` 中对应旧文件复制回原 `SKILL.md`，再重开会话。
 
 ## 架构
 
 ```
 src/shared/   类型 + 作用域解析（resolve.ts：winningLayer/visible*/budget/tokenEstimate）
-src/host/     宿主：store ｜ service（snapshot/dispatch/listDshSkills/getDshSkill） ｜ http（RPC） ｜
+src/host/     宿主：store ｜ service（snapshot/dispatch/listDshSkills/getSkillTexts/getDshSkill） ｜ http（RPC） ｜
               materialize（按 agent 注入/过滤） ｜ sections ｜ prompts ｜ paths
-src/client/   浏览器侧：hostPort.ts（RemoteHost：load/send/snapshot/dispatch/listPrompts/listDshSkills/getDshSkill/saveDshSkillSource）
+src/client/   浏览器侧：hostPort.ts（RemoteHost：load/send/snapshot/dispatch/listPrompts/listDshSkills/getSkillTexts/getDshSkill/saveDshSkillSource）
 src/UI/       面板 MVVM（contracts ｜ model ｜ viewmodel ｜ view）
 ```
 
-- RPC：`POST /dsh-csmm/rpc`，`{ method: 'snapshot' | 'dispatch' | 'testConnection' | 'promptList' | 'skillCatalog' | 'skillDetail' | 'skillSourceSave' }`。
-- `snapshot(scope, workspaceRoot?)` 返回 `{ revision, bootstrap, diagnostics }`。
+- RPC：`POST /dsh-csmm/rpc`，`{ method: 'snapshot' | 'dispatch' | 'testConnection' | 'promptList' | 'skillCatalog' | 'skillDetail' | 'skillTexts' | 'skillSourceSave' | 'skillSourceBackups' | 'skillSourceRestore' | 'storeLocks' | 'storeLockClear' }`。
+- `snapshot(scope, workspaceRoot?)` 返回 `{ revision, bootstrap, diagnostics }`；`bootstrap.skills` 只含技能元数据与 `tokens`，不含正文；正文由 `skillTexts` 按需读取。
 - `dispatch` 是唯一写通道，共 20 条命令（`src/shared/types.ts` 的 `Command` 联合类型）：
   `group.save/activate/effective/inherit/none/delete`、`custom.save/toggle/delete`、
   `skill.save/toggle/delete/copy/policy`、`mcp.save/toggle/delete/tools`、`prompt.toggle`、`trust.set`。
@@ -70,6 +70,11 @@ src/UI/       面板 MVVM（contracts ｜ model ｜ viewmodel ｜ view）
 - `skillCatalog(scope, workspaceRoot?)`：经宿主 `ctx.skills.list()` 读取当前作用域可见的技能；全局不带 `cwd`，受信任工作区带工作区根；未信任工作区回落全局并带 `restricted: true`。返回 `scannedAt / skills / errors`；每条带 `rootPriority / rootLabel / canDisable / policy / policyFrom / disabled`。被策略停用但当前目录已不可见的条目会合成 `provider: dsh-csmm:policy` 的停用项；不写 store、不导入技能。
 - `skillDetail(skillName, scope, workspaceRoot?)`：经宿主 `ctx.skills.get()` 按需读取单个技能，返回 `{ skill, errors, restricted? }`；缺 `skillName` 返回 400。可读的工作区 `.dsh` project 源文件会额外返回 `raw`（磁盘原文）与 `sha256`；读取失败时降级为 `content` 与其 UTF-8 SHA-256，并把原因写进 `errors`。不写 store。
 - `skillSourceSave(skillName, scope, text, expectedSha256)`：只接受 `workspace` 作用域。校验当前工作区绑定、技能 origin 为 `workspace`、源文件为工作区内真实的 `SKILL.md`；按 `expectedSha256` 做乐观并发（不匹配返回 409 `E_SKILL_CONFLICT`），保存前把旧字节备份到工作区 `skill-backups/`，再用同目录临时文件 + 原子改名写入。文本限制 800000 UTF-8 字节；不写全局/用户源，也不写项目 `.agents` 源；不改 store/revision。错误码：400（载荷/编码/超限）、403（未信任/只读/越界）、404（技能或源缺失）、409（SHA 冲突）、423（写锁）。
+- `skillTexts(names, scope?, workspaceRoot?)`：只读。`names` 为 1…500 个非空技能名；按 `snapshot` 同一作用域解析返回可见技能的正文，未信任工作区回落全局；返回 `{ texts, missing }`，缺失名进 `missing`。不写 store/文件。按需下发只减小 `snapshot` 体积，正文仍以明文存在 store 中，不做加密/脱敏。
+- `skillSourceBackups(skillName, scope, workspaceRoot?)`：只读。只接受受信任工作区；列出 `<workspace>/.dsh/<workspace-id>/skill-backups/` 中按该技能名前缀隔离的 `.md` 备份，按修改时间倒序返回 `{ file, bytes, modifiedAt, contentSha256Prefix }`；不写文件。
+- `skillSourceRestore(skillName, scope, workspaceRoot?, file, expectedSha256)`：受控写。只接受受信任工作区；`file` 必须是该技能前缀的单个 `.md` 备份名；按当前源文件的 `expectedSha256` 做 CAS（不匹配 409 `E_SKILL_CONFLICT`），恢复前先把当前字节写成新的历史备份，再原子写回；不改 store/revision。
+- `storeLocks(scope?, workspaceRoot?)`：只读。始终列出全局 `store.lock`；存在当前工作区绑定时再列出工作区锁（`scope` 为 workspace 时 id 必须匹配）。每项含 `status`（`absent`/`held`/`stale`/`corrupt`）、路径、pid/时间（可得时）、`mtimeMs`、`size`、`fingerprint`、`removable`、`reason`。不写文件。
+- `storeLockClear(kind, id?, expectedFingerprint)`：受控写。只允许全局或当前绑定工作区的锁；删除前重新读取并用 `mtimeMs:size:ino` 指纹做 CAS。活 pid、无法判断归属、非普通文件、损坏但不足 30 秒、指纹已变化一律拒绝（423 `E_LOCKED`），绝不删活锁；UI 顶部「存储锁」负责二次确认。
 - 面板：提示词页的提示词段 / 工具定义 / 运行上下文行在中栏显示只读全文（读取 `promptList` 结果）；成员状态与写入集中在「配置集与生效」页，提示词页只显示状态与跳转；运行上下文始终注入且不参与配置集，同时计入预算与「生效内容」摘要。
 
 ## 安装与运行
@@ -87,7 +92,7 @@ src/UI/       面板 MVVM（contracts ｜ model ｜ viewmodel ｜ view）
 ```bash
 npm install
 npm run build        # 宿主 + 客户端打包到 dist/
-npm test             # tsx --test tests/shared + host + client + UI（当前 136 条）
+npm test             # tsx --test tests/shared + host + client + UI（当前 334 条）
 npm run preview:ui   # Vite 预览面板，经代理走真实宿主 RPC
 ```
 
@@ -107,8 +112,12 @@ npm run preview:ui   # Vite 预览面板，经代理走真实宿主 RPC
 - 提示词开关只过滤 `sections`；工具 schema（约 107 项，含 MCP 工具）由工具注册表单独下发，不受段开关影响。工具白名单通过 `tools.restrict` 按生效配置集执行：勾选的才放行，空名单会拒绝所有工具；改动只对之后新建的 agent（新会话、子代理）生效。
 - MCP 服务器只做配置管理（增删改、工具开关、密钥分离），不做宿主启停与真实连接探测；`testConnection` 在无探针时返回明确错误。
 - `sections/` 为空且配置集无内容时，面板列表为空是正常状态（无内置演示数据）；`DSH 注册提示词` 列表仍可从宿主读取。
-- 插件技能编辑只写插件 store，导入只读所选文件并解析正文，不执行脚本；导入不支持 zip，超过 800000 字节拒绝。保存后不自动重载宿主技能注册表，需重开会话生效；导入的技能不会自动加入生效配置集。
-- DSH 技能目录与正文来自宿主 `ctx.skills`（含 bundled / 用户级 / 项目级等注册来源）；目录走 `list()`，点击某条技能时才用 `get()` 加载正文。技能页与配置集页按来源分组显示（已知来源用可读标签，未知 `source` 原样显示，`source` 为空才回退 `provider`）；目录按默认 agent preset 的 view scope 读取，因此包含 filesystem 的 user-agents / project-agents 来源，只传 `cwd` 会退化为全局层。配置集页可用组头的「全选/清空」与行内开关调整该组内可停用技能；调整先记入本页草稿（行显示「未保存」），点「保存草稿」或「保存并设为生效」后才写入当前作用域策略，写入失败时草稿保留；名称右侧显示调用策略，行右侧只显示策略来源，继承/恢复默认在详情中调整；不能通过配置集成员勾选/拦截（DSH 注册表技能由宿主提供）。全局/用户来源不写回；仅工作区 project 来源的 `.dsh/skills/**/SKILL.md` 可直接保存，项目 `.agents` 源归 Git 管理、插件只读；保存只能写当前工作区内的真实文件（拒绝符号链接/越界路径），每次校验 SHA-256、备份旧字节（最多 20 份）并原子写。未信任工作区只显示全局可见项。策略写入插件 store，不改 DSH 源；停用靠在该 agent 自己的作用域注册同名不可调用遮蔽，不写 global 层、不影响其他工作区。提交后宿主即时重注册存活 agent，模型侧下一轮即按新策略；并借 DSH 转发的 `plugin-manager/changed` 事件让浏览器端技能菜单缓存失效，已打开会话下一次打开菜单即重取目录，无需刷新页面（副作用：插件管理面板会随之刷新一次；DSH 未提供技能专用的失效事件）。
+- 插件技能编辑只写插件 store，导入只读所选文件并解析正文，不执行脚本；导入不支持 zip，超过 800000 字节拒绝。每次 store 写入成功后宿主侧的 SkillsRefresher（src/host/skillsRefresh.ts）会 dispose 旧注册并重注册所有 tracked 存活 agent，模型下一轮按新定义生效，已装配进当前轮次的提示词不会中途重写；源文件正文读取仍按会话缓存，保存 DSH 源文件后需重新打开/读取正文。导入成功时，若当前作用域有本层生效配置集，技能会自动追加到该组；若生效组继承自全局或没有生效组，导入结果提供“新建配置集并加入”入口，由用户确认后写入本层配置集。
+- bootstrap 只下发插件技能元数据与 token 估算；正文在打开详情或复制生效内容时通过 `skillTexts` 按需拉取。仍不要把密钥/内部凭据写进技能正文。插件技能保存、复制与导入同一上限 800000 字节（宿主拒绝并返回 `E_SKILL_TOO_LARGE`）。
+- 从全局 DSH 技能复制到工作区时，副本记录复制来源、复制时间与复制时的上游 SHA-256；副本是复制时的快照，不随上游更新，也不保留后续校验链。
+- 继承全局技能的详情提供「改为全局保存」：直接用当前草稿写全局定义；普通保存仍在当前工作区创建覆盖。
+- store 与 skill-source 写锁记录 pid 和创建时间；获取锁时若记录的 pid 已退出会自动清理残留锁，pid 仍存活或锁内容不可解析时返回 `E_LOCKED`（HTTP 423），不会强删。顶部「存储锁」可只读诊断并二次确认清理已退出 pid 或损坏超过 30 秒的锁，清理前用指纹 CAS，活锁不删。
+- DSH 技能目录与正文来自宿主 `ctx.skills`（含 bundled / 用户级 / 项目级等注册来源）；目录走 `list()`，点击某条技能时才用 `get()` 加载正文。技能页与配置集页按来源分组显示（已知来源用可读标签，未知 `source` 原样显示，`source` 为空才回退 `provider`）；目录按默认 agent preset 的 view scope 读取，因此包含 filesystem 的 user-agents / project-agents 来源，只传 `cwd` 会退化为全局层。配置集页可用组头的「全选/清空」与行内开关调整该组内可停用技能；调整先记入本页草稿（行显示「未保存」），点「保存草稿」或「保存并设为生效」后才写入当前作用域策略，写入失败时草稿保留；名称右侧显示调用策略，行右侧只显示策略来源，继承/恢复默认在详情中调整；不能通过配置集成员勾选/拦截（DSH 注册表技能由宿主提供）。全局/用户来源不写回；仅工作区 project 来源的 `.dsh/skills/**/SKILL.md` 可直接保存，项目 `.agents` 源归 Git 管理、插件只读；保存只能写当前工作区内的真实文件（拒绝符号链接/越界路径），每次校验 SHA-256、备份旧字节（最多 20 份）并原子写。本插件技能与注册表同名技能会同时显示并互相标注遮蔽关系，可分别查看；注入时本插件定义优先，注册表条目仍保留。未信任工作区只显示全局可见项。策略写入插件 store，不改 DSH 源；停用靠在该 agent 自己的作用域注册同名不可调用遮蔽，不写 global 层、不影响其他工作区。提交后宿主即时重注册存活 agent，模型侧下一轮即按新策略；并借 DSH 转发的 `plugin-manager/changed` 事件让浏览器端技能菜单缓存失效，已打开会话下一次打开菜单即重取目录，无需刷新页面（副作用：插件管理面板会随之刷新一次；DSH 未提供技能专用的失效事件）。
 - `.dsh/` 已加入 `.gitignore`，工作区 store 不入库。
 
 ## 文档地图

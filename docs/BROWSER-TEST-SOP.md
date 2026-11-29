@@ -109,8 +109,11 @@ grep -m1 -o 'http://127.0.0.1:3080/?token=[A-Za-z0-9_-]*' /d/Temp/dsh-web-3080.l
 |---|---|
 | 全局 store | `$DSH_HOME/dsh-csmm/store.json`（写入时创建；读不创建） |
 | 全局 secrets | `$DSH_HOME/dsh-csmm/secrets.json`（0o600） |
-| 备份/锁 | `$DSH_HOME/dsh-csmm/backups/`、`store.lock` |
+| 备份/锁 | `$DSH_HOME/dsh-csmm/backups/`、`store.lock`（pid + 时间；残留/损坏用顶部「存储锁」诊断） |
 | 工作区 store | `<WSROOT>/.dsh/<WS_ID>/store.json` |
+| 工作区 secrets | `<WSROOT>/.dsh/<WS_ID>/secrets.json`（0o600） |
+| 工作区备份/锁 | `<WSROOT>/.dsh/<WS_ID>/backups/`、`store.lock` |
+| 工作区技能备份 | `<WSROOT>/.dsh/<WS_ID>/skill-backups/`（按技能名前缀隔离；详情「历史版本」可列出/恢复） |
 
 `<WS_ID>` **只能**从 UI 作用域栏 `button[data-scope=workspace][data-id]` 或 `snapshot.bootstrap.workspaces[].id` 读取（由宿主 `workspaceRegistry` 提供，是 `randomUUID`，不是路径哈希）。仓库当前 id 为 `23848871-523a-4385-a2e3-561ead7e1904`，但每台机器/每次注册可能不同——**禁止硬编码、禁止手写 `<WS_ID>`、禁止手改 `storages/workspace.json` 来伪造工作区**。
 
@@ -120,6 +123,10 @@ grep -m1 -o 'http://127.0.0.1:3080/?token=[A-Za-z0-9_-]*' /d/Temp/dsh-web-3080.l
 - **备选**：临时目录（如 `D:\Temp\csmm-ws`）必须先作为工作区在 DSH 里打开/注册，然后从作用域栏读新 id；不能只建目录就当工作区（host 的 `resolveByPath` 解析不到会退化为无绑定，写操作报 `E_APPLY no workspace binding`）。
 - 全局 store 是共享的：本 SOP 用备份/还原保证可逆（不提供“独立全局目录”的假路径，因为换 `DSH_HOME` 会同时丢掉 workspace registry 与 sessions）。
 - 不允许伪造：没有夹具替身能提供 `sections`（host 恒传 `sections: []`）；没有 `probe` 能提供 MCP 探测；信任状态在 store 的 `workspaces[].trusted`，不是 `$DSH_HOME/trust.json`。这些只能在报告里标为 LIM，不能造假数据绕过。
+
+- **锁诊断**：出现 `E_LOCKED` 或怀疑残留锁时，先打开顶部「存储锁」只读查看全局/当前工作区锁：`held` 是活 pid（不要删）、`stale` 是已退出 pid（可清理）、`corrupt` 需超过 30 秒才可清理、`absent` 表示无锁。清理必须点行内清理再二次确认，走 `mtimeMs:size:ino` 指纹 CAS；不要把手删 `store.lock` 当首选；清理后仍失败按宿主重启/并发写排查。
+- **工作区技能备份**：`<WSROOT>/.dsh/<WS_ID>/skill-backups/` 保存 `skillSourceSave`/`skillSourceRestore` 前的旧字节（0600，按技能名前缀隔离，最多 20 份）。技能详情「历史版本」可列出并恢复；恢复要求当前源文件 SHA 与页面读取时一致，当前内容会先写成新的历史备份。备份不会自动回滚；恢复只影响当前工作区源文件。
+- **技能正文按需**：`snapshot` 的 `bootstrap.skills` 只有元数据与 `tokens`，不包含正文；打开技能详情或复制生效内容时才经 `skillTexts` 拉取。正文仍以明文保存在插件 store，不做加密/脱敏，不要把密钥或内部凭据写进技能正文。
 
 ### 2.3 备份与播种夹具
 
@@ -280,7 +287,7 @@ a11y（定位）
 4. **DOM 被替换后重取**：React 重渲染会让旧节点失效；每次交互前重新 `a11y` 或重新用 selector 查询，不复用旧索引。
 5. **点击无效三连查**：`dsh_browser_console`（看错误/异常）→ `dsh_browser_network`（看是否发了 `/dsh-csmm/rpc`、状态码）→ `dsh_browser_state`（URL/加载态是否卡住）。若 RPC 已发但 UI 未变，按 RPC 结果与 `snapshot` 为准并记 UI 偏差。
 6. **面板加载卡住**：错误块文本 `CSMM 后端未连接：…`；点 `重试`；仍失败则检查 host 路由（§7）。
-7. **写入后刷新语义**：保存成功后 `sync()` 会重新拉 bootstrap，**磁盘覆盖本地草稿**（`GRP-06` 的缺陷来源）；涉及“先看本地、再看落库”的用例必须刷新前后各取证一次。
+7. **写入后刷新语义**：保存成功后 `sync()` 会重新拉 bootstrap，**磁盘覆盖本地草稿**；`GRP-06` 的“保存并设为生效”会先 `group.save` 再 `group.activate`，涉及“先看本地、再看落库”的用例仍要刷新前后各取证一次。
 
 ### 3.5 截图
 
@@ -362,7 +369,6 @@ await (await fetch('/dsh-csmm/rpc',{method:'POST',headers:{'content-type':'appli
 | DAT-01 | 读 store.json/secrets.json/snapshot 对比 | store 含明文 env/headers → **FAIL（安全）** |
 | DAT-03 | 页面内 fetch dispatch 用 `R0` 保存 → 页面 `click 保存草稿` → 读 toast | 未出现 `revision conflict` → FAIL |
 | DAT-11 | 全局写后 `ls` 工作区目录 → 工作区写后 `ls` 其他工作区 | 出现跨域文件变化 → FAIL（I4 类） |
-| SKL-22 | 同 SKL-15；`runMigrate` 改为发写命令并 `sync()` 后再执行 | v1 **BLOCKED**（前置不成立）；不得记 PASS/FAIL |
 | MCP-23 | 同 MCP-13；`mcp.save` 支持 rename（删旧/改组引用）后再执行 | v1 **BLOCKED**（前置不成立）；不得记 PASS/FAIL |
 
 > ServerForm 没有 `id`/`name`/`data-*`：R2 的 MCP 表单步骤一律用 placeholder/可见文本定位（见 MCP-09），字段文案或占位符一变就会失效；定位失败时改人工填写并截图为证据，不要硬点坐标。
@@ -387,7 +393,7 @@ await (await fetch('/dsh-csmm/rpc',{method:'POST',headers:{'content-type':'appli
 | SKL-07 | 工作区 → `click Beta` → `停用` → 两 store 对比 | 全局 beta 被改/工作区无覆盖 → FAIL |
 | SKL-10 | 工作区 → `click Beta` → `删除` → `确认停用` → 两 store | 全局 beta 消失 → FAIL |
 | SKL-11 | 工作区 → `click Alpha（工作区覆盖）` → 删除确认 → 两 store | 全局 alpha 消失或 `g-ws` 引用残留 → FAIL |
-| SKL-15 | 切全局 → `click Alpha` → `click 复制到…` → `select #migTarget` → `click 执行复制` → 读 toast/rev/store → 切到目标工作区再读 | **v1 预期**：toast `已复制 1 项到 <title>`、rev 不变、目标 store 无 alpha、切作用域后列表无 alpha（LIM-16）→ 记 KNOWN-DEFECT；若目标 store 真出现 alpha → 已修复。全程未发写命令才算符合 v1 |
+| SKL-15 | 切全局 → `click Alpha` → `click 复制到…` → `select #migTarget` → `click 执行复制` → 读 toast/rev/store → 切到目标工作区再读 | toast `已复制 1 项到 <title>`；应逐条发 `skill.copy`，目标 store 出现 alpha、全局保留，切作用域后可见；目标 store 无 alpha 或已信任却零命令 → FAIL。目标组不自动变化属预期（LIM-16） |
 | DAT-05 | 工作区保存自定义 → 两 store revision | 仅工作区 +1 或全局未 +1 → FAIL |
 
 ### 轮次 R4：上下文黑盒（v1 负向）
@@ -400,11 +406,11 @@ await (await fetch('/dsh-csmm/rpc',{method:'POST',headers:{'content-type':'appli
 |---|---|---|
 | CTX-01 | ① 会话页 → `click text=上下文`（精确匹配，避免 `上下文洞察`）→ 读三行 `系统提示词/技能注入/工具定义` 的项数/tok → 截图；② `click text=CSMM` → 断言 `[data-scope=global][aria-current=true]` → `click 空组` → `click [data-effective]`（`设为生效`）→ toast `已保存并设为生效：空组` → snapshot 断言 `activeGroup["global:"]="g-empty"`；③ `click 基础组` → 断言 `[data-effective]` 存在（`设为生效`）→ `click [data-effective]` → toast `已保存并设为生效：基础组` → snapshot 断言 `activeGroup["global:"]="g-base"`；④ 回会话页 → 切走再切回 `上下文` → 读同三行 → 截图 | **v1 负向通过（PASS）**：④ 三行与①一致、无注入内容 → 记 PASS，**不是 KNOWN-DEFECT**；面板出现 `技能正文甲`/`示例服务器说明`/`基础组` → FAIL（v1 不应注入）；三行因无关宿主活动变化 → BLOCKED；②③ 的 `[data-effective]` 不存在 → 前置失败，BLOCKED（`GroupEditor.tsx:245` 只在 `effId!==g.id` 渲染，不能对生效组本身点“设为生效”） |
 
-### 轮次 R5：缺陷复现（最后跑，跑完恢复夹具）
+### 轮次 R5：历史缺陷回归（最后跑，跑完恢复夹具）
 
 | 编号 | 脚本化序列 | 失败判定 |
 |---|---|---|
-| GRP-06 | **前置**：`基础组` 当前不能是生效组（夹具基线/R4 结束后 `activeGroup=g-base`，按钮不渲染）。先 `click 空组` → `click [data-effective]`（`设为生效`）→ toast，使 `基础组` 变成非生效组；若 `空组` 已被删则先重新播种 §2.3。然后 `click 基础组` → 断言 `[data-effective]` 出现 → `uncheck alpha-mcp` → 断言按钮变 `保存并设为生效` → `click [data-effective]` → 记录预览 → 读 store → `refresh` → 再看勾选 | 按钮始终不出现 → 前置失败，BLOCKED；若 store 的 `g-base.items` 真被更新且刷新后保留 → 缺陷已修复（需更新清单/矩阵），否则按 KNOWN-DEFECT/LIM-05 记录 |
+| GRP-06 | **前置**：`基础组` 当前不能是生效组（夹具基线/R4 结束后 `activeGroup=g-base`，按钮不渲染）。先 `click 空组` → `click [data-effective]`（`设为生效`）→ toast，使 `基础组` 变成非生效组；若 `空组` 已被删则先重新播种 §2.3。然后 `click 基础组` → 断言 `[data-effective]` 出现 → `uncheck alpha-mcp` → 断言按钮变 `保存并设为生效` → `click [data-effective]` → 记录预览 → 读 store → `refresh` → 再看勾选 | 按钮始终不出现 → 前置失败，BLOCKED；点击后应发 `group.save` 再发 `group.activate`，`[REV] R0+2`，store 的 `g-base.items` 已更新且刷新后保留；store 未更新或刷新丢失 → FAIL（LIM-05） |
 
 失败判定通用规则：**先判环境（四连/基线/revision），再判断言**；环境问题记 BLOCKED，不记 FAIL。任何“UI 说成功但磁盘没变”都按 FAIL 或 KNOWN-DEFECT 记录，并附 store 证据，绝不写成 PASS。
 
@@ -439,7 +445,7 @@ EVDIR/
 | 编号 | 状态 | 预期 vs 实际 | 证据 |
 |---|---|---|---|
 | ENV-02 | PASS | 四栏齐全 | shots/ENV-02-…png, rpc/ENV-02.json |
-| GRP-06 | KNOWN-DEFECT(LIM-05) | 预览立即变化；store 仍含 alpha-mcp；刷新丢失 | disk/GRP-06-*.json |
+| GRP-06 | PASS | 预览变化；store 的 g-base.items 已更新；刷新保留 | disk/GRP-06-*.json |
 …
 
 统计：PASS n / KNOWN-DEFECT n / FAIL n / BLOCKED n / SKIP n
@@ -472,7 +478,7 @@ else
   rm -rf "$WSROOT/.dsh"
 fi
 
-# 3) 临时工作区（若用过）与残留
+# 3) 临时工作区（若用过）与残留；正常遇锁先用顶部「存储锁」，下面只发现测试残留
 rm -rf /d/Temp/csmm-ws
 ls "$DSH_HOME/dsh-csmm" 2>/dev/null || echo "no global csmm dir"
 find "$DSH_HOME/dsh-csmm" "$WSROOT/.dsh" \( -name '*.tmp' -o -name 'store.lock' \) 2>/dev/null
@@ -494,19 +500,19 @@ cd /e/Code/_dev_skill_mcp/dsh-csmm && git status --short
 | LIM-01 | 宿主恒传 `sections: []`（`src/host/index.ts:96`） | 提示词段相关断言只能证明“空即不计入”；`CTX-01` 三行不变即记 **PASS（负向通过），不是 KNOWN-DEFECT**；`GRP-18/SUM-13` 记 KNOWN-DEFECT；不得声称 section 端到端可用 |
 | LIM-02 | 未注入 MCP `probe` | `MCP-07` 断言诚实错误 `宿主未提供 MCP 探测接口`；不得伪造 connected/工具清单 |
 | LIM-03 | 全局页不展示工作区资源 | 同名覆盖只断言“单条记录 + 覆盖文案” |
-| LIM-04 | `trustDeclined` 仅 UI 内存 | 拒绝态刷新即失效；不得测“重启后仍拒绝” |
-| LIM-05 | `保存并设为生效` 不保存脏 items（`navigation.ts:20-43`） | `GRP-06` 记 KNOWN-DEFECT，并给出“先保存草稿再设为生效”的规避 |
+| LIM-04 | 拒绝信任不写 store；只在当前会话保持受限 | 拒绝后左栏/横幅可重新打开信任确认；刷新回全局，重进工作区仍会弹；只有 `trust.set` 成功才写 `trusted=true` |
+| LIM-05 | 保存并设为生效是两步写入（`group.save` 后 `group.activate`，后者也写组），非原子 | `GRP-06` 断言两条 RPC、REV +2、刷新保留；两步之间失败时组已落盘但不生效，不回滚 |
 | LIM-06 | 工作区写双写工作区+全局（记帐 revision） | 断言两个 revision 都 +1，不误判跨域违规 |
-| LIM-07 | 删除 undo 仅本地 | “撤销后持久化”不可测；测本地恢复 + 刷新消失 |
-| LIM-08 | 加入分组/资源面板无草稿时仅本地 | 刷新即丢；不得写成已持久化 |
+| LIM-07 | 删除撤销只在 6 秒 toast 内，且按删除前快照写回 | 断言 group.save/custom.save/skill.save/mcp.save 落盘恢复；失败只提示不恢复本地；撤销可能覆盖期间其他修改 |
+| LIM-08 | 没有独立“加入分组”入口；复制/导入只追加本层生效组 | 继承组时断言“不能追加”提示；不得声称会自动 fork 全局组 |
 | LIM-09 | 全局“复制到当前工作区”取 `meta.workspaces[0]` | 固定单工作区执行；多工作区时标 BLOCKED |
-| LIM-10 | 技能导入只改本地、目录上传难驱动 | 只测 `.md` 上传本地效果 + 刷新丢失；目录上传标 SKIP(人工) |
+| LIM-10 | 技能导入走 skill.save + 本层 group.save；目录上传难驱动 | 断言 `.md` 导入落盘与组追加；目录上传标 SKIP(人工)；zip 不支持 |
 | LIM-11 | 剪贴板依赖权限 | 只断言 toast；不把剪贴板内容当唯一证据 |
 | LIM-12 | 无 viewport/媒体特性接口 | 响应式标 P2 人工；不得声称自动化验证 |
-| LIM-13 | `npm test` 不含 UI/viewmodel | 浏览器矩阵是 UI 唯一证据；不得用单测通过代替 |
+| LIM-13 | 单测已含 UI，但没有浏览器端到端；`tsc -p .` 因旧夹具报错 | 浏览器矩阵仍是 UI 证据；类型检查用三份分配置，不以单测代替 E2E |
 | LIM-14 | 未注册工作区 → 无绑定 | 先确认作用域栏 `<WS_ID>`；否则写操作全部 `E_APPLY` |
 | LIM-15 | 信任在 store `workspaces[].trusted`，非 `trust.json` | 不要按旧 SPEC 找 `trust.json` |
-| LIM-16 | 技能迁移 `runMigrate` 只改本地 state，不发 RPC（`src/UI/viewmodel/actions/modals.ts:17-40`） | `SKL-15` 记 KNOWN-DEFECT；不要断言“刷新后磁盘有副本”；后续契约见 `SKL-22` |
+| LIM-16 | 跨工作区迁移只复制定义，不自动加入目标工作区生效配置集 | `SKL-15` 断言目标 store 有副本；不要断言目标组自动追加；目标未信任时零命令 |
 | LIM-17 | MCP 重命名只本地改组引用且只发 `mcp.save`；host 按新名 upsert、不删旧、不改组引用（`modals.ts:105-125`、`src/host/service.ts:179-197`） | `MCP-13` 记 KNOWN-DEFECT（磁盘出现新旧两条）；后续契约见 `MCP-23` |
 
 补充不可测项：

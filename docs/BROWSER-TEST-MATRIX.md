@@ -13,7 +13,7 @@
 | 面板 | 左侧边栏 `CSMM` 入口 → 主区 `dsh-csmm` 面板 |
 | RPC | 同源 `POST <GUI_ORIGIN>/dsh-csmm/rpc`，方法 `snapshot` / `dispatch` / `testConnection` |
 | 全局数据 | `$DSH_HOME/dsh-csmm/{store.json,secrets.json,backups/,store.lock}`（Windows 一般为 `%USERPROFILE%\.dsh`） |
-| 工作区数据 | `<WSROOT>/.dsh/<WS_ID>/store.json` |
+| 工作区数据 | `<WSROOT>/.dsh/<WS_ID>/{store.json,secrets.json,backups/,store.lock,skill-backups/}`；技能备份按技能名前缀隔离 |
 | 测试工作区 | 建议用临时目录（如 `%TEMP%\csmm-ws`）由 `dsh web` 打开，避免把 `.dsh/` 写进本仓；`<WSROOT>` 即该目录，`<WS_ID>` 从 UI 作用域栏读取 |
 
 **测试前必须备份** `$DSH_HOME/dsh-csmm/` 与 `<WSROOT>/.dsh/`，测试后恢复；不要在真实用户配置上执行删除类用例。
@@ -167,7 +167,7 @@ curl -s -X POST "$GUI_ORIGIN/dsh-csmm/rpc" -H 'content-type: application/json' \
 | SCOPE-02 | 工作区行信息 | 宿主注册了工作区 | 看作用域栏 | `[DOM]` `div.rail-sec` 文本 `工作区 N`；工作区按钮 `data-id=<WS_ID>`、`title=<path>`、显示 title 与路径；当前工作区带 tag `当前` | P0 | 工作区标题/路径来自 workspaceRegistry，不是 fixture |
 | SCOPE-03 | 切到已信任工作区 | Fixture G trusted=true | 点工作区按钮 | `[DOM]` 面包屑 `工作区 · <title>`；页签 `2 / 5 / 2`；技能列表出现 `Alpha（工作区覆盖）`、`Gamma` | P0 | 无 |
 | TRUST-01 | 首开未信任弹窗 | 改 G：`workspaces[0].trusted=false`，`revision=20`，工作区 store 保留 | 刷新后点工作区 | `[DOM]` 弹窗 `#modalTitle` = `信任此工作区？`；正文含 `首次打开这个工作区…`；显示工作区 title 与路径；按钮 `暂不信任`、`信任并加载` | P0 | 弹窗只在 UI 首次 setScope 时出现；刷新页面后 scope 回到全局，不会自动弹 |
-| TRUST-02 | 暂不信任进入受限 | TRUST-01 后 | 点 `暂不信任` | `[DOM]` 弹窗关闭；`[TOAST]` `已保持受限访问（可随时在左栏重新信任）`；`[DOM]` 列表头出现 `div.note.trust-banner[data-restricted]`，文本含 `受限模式` 与 `信任后才会读取…`；页签计数 `0 / 4 / 2`；作用域行 tag `未信任` | P0 | `trustDeclined` 仅 UI 内存，刷新即失效（LIM-04） |
+| TRUST-02 | 暂不信任进入受限 | TRUST-01 后 | 点 `暂不信任` | `[DOM]` 弹窗关闭；`[TOAST]` `已保持受限访问；可随时点击左栏该工作区重新打开信任确认`；`[DOM]` 列表头出现 `div.note.trust-banner[data-restricted]`，文本含 `受限模式` 与 `信任后才会读取…`；页签计数 `0 / 4 / 2`；作用域行 tag `未信任` | P0 | 拒绝不写 store；左栏/横幅可重新打开信任确认；成功 `trust.set` 才写 `trusted=true` |
 | TRUST-03 | 拒绝后写入被服务端拒绝 | TRUST-02 状态 | 点 `+ 新分组`，再点 `保存草稿` | `[TOAST]` `保存失败：workspace is not trusted`；`[RPC] revision` 不变；`[DISK]` 工作区 store 未创建/未修改 | P0 | 服务端 `E_TRUST` 是权威防线；UI 仍允许本地编辑 |
 | TRUST-04 | 横幅重新信任 | TRUST-02 状态 | 点 `信任并加载` | `[TOAST]` `已信任工作区 <title>`；横幅消失；页签 `2 / 5 / 2`；`[RPC]` 全局 store `workspaces[].trusted=true`、`revision=R0+1`；`[DISK]` 全局 store 已写 | P0 | 无 |
 | TRUST-05 | 弹窗接受信任 | TRUST-01 状态 | 点 `信任并加载` | 同 TRUST-04；`[DOM]` 不再出现弹窗 | P0 | 无 |
@@ -189,7 +189,7 @@ curl -s -X POST "$GUI_ORIGIN/dsh-csmm/rpc" -H 'content-type: application/json' \
 | GRP-03 | 保存草稿 | 选中 `基础组` | 改名 `基础组改`，点 `保存草稿` | `[DOM]` `#saveBtn` 变 disabled；`[TOAST]` `分组已保存`；`[REV] R0+1`；`[DISK]` `groups.find(id=g-base).name` 变更；页签 prompt 计数不变 | P0 | 无 |
 | GRP-04 | 还原草稿 | 选中 `基础组` | 改名后点 `还原` | `[DOM]` 名称恢复；`未保存更改` 消失；`保存草稿` disabled；`[REV]` 不变 | P1 | 无 |
 | GRP-05 | 设为生效（无未保存改动） | 选中 `空组` | 点 `设为生效` | `[DOM]` 状态 chip `生效中`；`[TOAST]` `已保存并设为生效：空组` + `撤销`；`[RPC] activeGroup["global:"]="g-empty"`；`[REV] R0+1`；预览切到 `✓ 空组` 且诊断出现 `生效分组是空组` | P0 | 空组会写入 `activeGroup`，不会写入 items |
-| GRP-06 | 保存并设为生效（脏草稿） | 选中 `基础组` 且其非生效组（先让 `空组` 生效，否则无 `[data-effective]`）；勾掉 `alpha-mcp`（不保存） | 点 `保存并设为生效` | `[DOM]` 预览立即只显示 `alpha`（本次会话内）；`[TOAST]` 同上；`[REV] R0+1`；**`[DISK]` `g-base.items` 仍是旧值（含 alpha-mcp）**；刷新后勾选丢失 | P0 | **已知缺陷**：`setEffectiveGroup` 只发 `group.effective`，不发 `group.save`（LIM-05）；按钮不渲染时先按 GRP-05 解锁，记 BLOCKED 而非 FAIL |
+| GRP-06 | 保存并设为生效（脏草稿） | 选中 `基础组` 且其非生效组（先让 `空组` 生效，否则无 `[data-effective]`）；勾掉 `alpha-mcp`（不保存） | 点 `保存并设为生效` | `[DOM]` 预览立即只显示 `alpha`；`[TOAST]` `已保存并设为生效：基础组`；`[RPC]` `group.save` 后 `group.activate`；`[REV] R0+2`；`[DISK]` `g-base.items` 已更新（不含 alpha-mcp）；刷新后仍保留 | P0 | 两阶段非原子：`group.save` 成功后若 `group.activate` 失败，组内容已落盘但不生效、不回滚；按钮不渲染时先按 GRP-05 解锁，记 BLOCKED 而非 FAIL |
 | GRP-07 | 继承下层（工作区） | 工作区 A，`activeGroup` 无键 | 点 `继承下层` | `[DOM]` `[TOAST]` `已恢复继承（沿用下层分组）`；预览出现 `当前作用域没有自己的生效分组，沿用 全局 的「基础组」。`；`[RPC]` 工作区 `activeGroup` 无该键；`[DISK]` 工作区 store 已写、全局 revision 也 +1 | P0 | 工作区写会双写两个文件（LIM-06） |
 | GRP-08 | 显式不使用分组（阻断继承） | 工作区 A，当前继承全局 | 点 `不使用分组` | `[TOAST]` `本层已声明不使用分组（阻断继承）`；`[RPC] activeGroup["workspace:<WS_ID>"]=""`；预览 `当前作用域链上还没有生效分组…`；预算 0（显式 none 时上层自定义也不进入） | P0 | UI 的 `winningLayer` 把 `""` 当显式空；服务端同语义 |
 | GRP-09 | 从空恢复继承 | GRP-08 状态 | 点 `继承下层` | `[TOAST]` 恢复继承；`[RPC]` 键被删除；预览重新显示全局 `基础组` | P1 | 无 |
@@ -203,10 +203,10 @@ curl -s -X POST "$GUI_ORIGIN/dsh-csmm/rpc" -H 'content-type: application/json' \
 | GRP-17 | 组内搜索与过滤 | 选中 `基础组` | 搜索 `alp`；再点 `已选` | `[DOM]` 仅显示匹配项；`已选` 只显示勾选；`未选` 只显示未勾选；无匹配时空文本 | P2 | 过滤只影响显示，不影响保存内容 |
 | GRP-18 | 提示词段白名单（生产为空） | 生产宿主 | 展开 `提示词段` details | `[DOM]` 显示 `没有匹配的提示词段。`；`全选/清空` 无实际项可操作；`[RPC] snapshot.bootstrap.sections = []` | P1 | **无法端到端测试**：宿主恒传 `sections: []`（LIM-01）；需夹具替身才能覆盖 |
 | GRP-19 | 删除分组两步 | 选中 `空组` | 点 `删除分组` → 点 `取消` → 再点 `删除分组` → 点 `确认删除` | `[DOM]` 第一击出现 `确认删除`/`取消`（**无定时器**）；`取消` 回到初始且分组仍在；确认后行消失、编辑器空；`[TOAST]` `已删除分组` + `撤销`；`[DISK]` 分组消失；若删的是生效组，`[RPC] activeGroup` 键被删 | P0 | 删除生效组后预览回到无组/继承 |
-| GRP-20 | 撤销删除（本地） | GRP-19 后 | 点 toast `撤销` | `[DOM]` 列表行恢复、选中恢复；**`[DISK]` 仍是已删除**；刷新后行再次消失 | P1 | **已知缺陷**：撤销闭包只改本地 state，不发 `group.save`（LIM-07） |
+| GRP-20 | 撤销删除（落盘） | GRP-19 后 | 点 toast `撤销` | `[DOM]` 列表行恢复、选中恢复；`[RPC]` `group.save`，原本生效时再发 `group.effective`；`[DISK]` 分组恢复；刷新后仍存在 | P1 | 撤销只在 6 秒 toast 内；失败只提示 `撤销失败：…` 且不恢复本地列表；按删除前快照整组写回，可能覆盖期间其他修改（LIM-07） |
 | GRP-21 | 名称清空保存回退 | 选中 `基础组` | 清空 `#itemName`，保存 | `[DISK]` 名称变 `未命名分组`；`[DOM]` 输入框显示该名；`[REV] +1` | P2 | 无 |
 | GRP-22 | Ctrl+S 保存草稿 | 选中 `基础组`，改名 | 按 `Ctrl+S` | `[TOAST]` `分组已保存`；`[DISK]` 名称更新；弹窗打开时 Ctrl+S 不生效 | P2 | 无 |
-| GRP-23 | 加入分组（资源面板） | 工作区 A 有生效组 `g-ws`，选中技能 `Gamma` | 点详情 `加入分组` | `[TOAST]` `已加入当前分组`；编辑器技能区出现 Gamma；`[REV]` 不变（若不经过保存草稿） | P2 | **已知缺陷**：`setGroupItem/addSkillsToGroup` 直接改本地 items，不发 RPC（LIM-08） |
+| GRP-23 | 继承全局组时复制/导入不 fork | 工作区 A 的生效组继承全局（`activeGroup` 无工作区键），选中全局 DSH 技能 | 点 `[data-dsh-copy]`；点 toast `新建配置集并加入`；再点 `设为生效` | `[TOAST]` `已保存；当前生效组继承自全局，未自动加入` + 按钮；`[RPC]` `skill.copy`；`[DISK]` 工作区 skills 新增同名插件技能；全局组 items 不变；点按钮后 `[RPC]` `group.save`，工作区 groups 新增含该技能的本层组，`activeGroup` 仍无键（尚未生效）；再点 `设为生效` 才发 `group.activate` | P2 | 复制/导入有本层生效组时自动追加；继承/无组时提供“新建配置集并加入”，不 fork 继承组（LIM-08） |
 
 ### 3.4 自定义提示词（CUS）
 
@@ -217,7 +217,7 @@ curl -s -X POST "$GUI_ORIGIN/dsh-csmm/rpc" -H 'content-type: application/json' \
 | CUS-03 | 还原自定义 | 选中 `回答风格` | 改正文后点 `还原` | `[DOM]` 正文恢复；`未保存` 消失；`[REV]` 不变 | P1 | 无 |
 | CUS-04 | 逐条停用/启用 | 选中 `回答风格` | 点行首复选框 | `[DOM]` 复选框 `aria-label` 在 `停用/启用自定义提示词 回答风格` 间切换；行出现 `已停用`；预览该条消失、预算减少 5；`[REV] +1`；`[DISK] enabled=false` | P0 | 停用后仍保留定义，不删除 |
 | CUS-05 | 停用项不进入预算 | Fixture `c-off` | 看预览与预算 | `[DOM]` `自定义提示词 1`（只有 c-style）；`c-off` 不出现在预览；预算不含其 4 tok | P1 | 无 |
-| CUS-06 | 删除自定义两步 + 撤销 | 选中 `禁用示例` | 删除 → 确认 → 点 `撤销` | `[DOM]` 行消失再恢复；`[TOAST]` `已删除自定义`；`[DISK]` 删除后刷新不恢复 | P1 | 撤销不落库（同 LIM-07） |
+| CUS-06 | 删除自定义两步 + 撤销 | 选中 `禁用示例` | 删除 → 确认 → 点 `撤销` | `[DOM]` 行消失再恢复；`[TOAST]` `已删除自定义`；`[RPC]` 删除发 `custom.save`，撤销再发 `custom.save`；`[DISK]` 撤销后刷新仍存在 | P1 | 撤销只在 6 秒 toast 内；失败只提示且不恢复本地；按删除前快照恢复可能覆盖期间修改（LIM-07） |
 
 ### 3.5 技能（SKL）
 
@@ -231,14 +231,14 @@ curl -s -X POST "$GUI_ORIGIN/dsh-csmm/rpc" -H 'content-type: application/json' \
 | SKL-06 | bundled 技能不可启停 | 选中 `Plug Skill` | 观察 `[data-sktoggle]` | `[DOM]` 按钮 `disabled`；点击无 toast、无 RPC | P1 | 删除是否允许另测（SKL-16） |
 | SKL-07 | 工作区 copy-on-write 启停 | 切工作区 A，选中全局技能 `Beta` | 点 `停用` | `[TOAST]` `已停用 beta（当前工作区）`；`[DISK]` 工作区 store 新增 beta 覆盖且 `enabled=false`；全局 store `beta` 不变；全局 revision +1；面板 tag `本层覆盖`/`已停用` | P0 | 服务端 `skill.save` 走 upsert，不修改全局记录 |
 | SKL-08 | 工作区再次启用 | SKL-07 后 | 点 `启用` | `[DISK]` 工作区覆盖 `enabled=true`；dot on；全局不变 | P1 | 覆盖记录保留，不会删除回退 |
-| SKL-09 | 删除全局定义 | 全局选中 `Beta` | `删除` → `确认删除` | `[TOAST]` `已删除 beta（全局定义）`；`[DISK]` 全局 skills 无 beta；引用它的 group items 被清除；`撤销` 仅本地恢复 | P0 | 删除会清组引用（`removeGroupRefs`）；撤销不落库 |
+| SKL-09 | 删除全局定义 | 全局选中 `Beta` | `删除` → `确认删除` | `[TOAST]` `已删除 beta（全局定义）`；`[DISK]` 全局 skills 无 beta；引用它的 group items 被清除；`[RPC]` 撤销发 `skill.save` + 受影响 `group.save`；刷新后恢复 | P0 | 删除会清组引用（`removeGroupRefs`）；撤销只在 6 秒 toast 内，失败只提示且不恢复本地（LIM-07） |
 | SKL-10 | 工作区删除=本层停用 | 工作区 A 选中 `Beta`（无本地覆盖） | `删除` → `确认停用` | `[TOAST]` `已在本工作区停用 beta（全局定义仍保留）`；`[DISK]` 工作区 store 新增 `enabled=false` 覆盖；全局 beta 仍在 | P0 | 按钮文案 `在本层停用`，不是删除 |
 | SKL-11 | 删除工作区覆盖 | 工作区 A 选中 `Alpha（工作区覆盖）` | 删除并确认 | `[TOAST]` `已删除 alpha（当前工作区覆盖）`；`[DISK]` 工作区 alpha 消失，`g-ws` 引用清除；全局 alpha 恢复可见（继承） | P0 | 删除本地覆盖后自动回退全局定义 |
 | SKL-12 | 复制到全局（纯复制） | 工作区 A 选中 `Gamma` | 点 `复制到全局` | `[TOAST]` `已复制到全局：gamma`；`[DISK]` 全局 skills 新增 gamma（scope global、无 wsId）；工作区 gamma 保留；`[REV] +1` | P0 | 纯复制，不是移动；同名在目标存在时覆盖（服务端 upsert） |
 | SKL-13 | 复制到当前工作区 | 全局选中 `Beta`（目标默认第一个工作区） | 点 `复制到当前工作区` | `[TOAST]` `已复制到当前工作区：beta`；`[DISK]` 工作区 store 新增 beta；全局保留 | P1 | 在全局作用域时目标取 `meta.workspaces[0]`，多工作区时不稳定（LIM-09） |
 | SKL-14 | 迁移弹窗校验 | 全局，选中 1 个技能 | 点 `复制到…` → 不选目标直接 `执行复制` | `[DOM]` `#migTarget` 默认 `— 选择 —`；提示 `请选择目标工作区`；弹窗不关闭；`[REV]` 不变 | P1 | 目标列表排除当前工作区 |
-| SKL-15 | 迁移执行（v1 仅本地） | 全局，选中 `Alpha`，目标工作区 A | 选目标 → 勾选技能 → `执行复制` | `[TOAST]` `已复制 1 项到 <title>`；**v1：`[RPC]` 无写命令、`[DISK]` 工作区 skills 不含 alpha**（`runMigrate` 只改内存）→ LIM-16；弹窗关闭、选择清空 | P0 | 目标已有同名时内存里跳过，toast 追加 `，跳过 M 项同名定义`；后续契约见清单 `SKL-22` |
-| SKL-16 | 添加技能（.md 文件） | 在工作区文件系统准备 `import-test.md`（含 frontmatter） | `+ 添加` → `选择 .md / .markdown 文件`，用浏览器上传该文件 | `[TOAST]` `已添加 1 个技能到<当前作用域>`；列表出现 slug 化名字；`[RPC]` 发 `skill.save`，`[REV] +1`；`[DISK]` 写入解析后的正文与 UTF-8 bytes；刷新/切作用域后仍在；同名同作用域跳过 | P1 | 导入只读 .md/.markdown 与目录，zip 不支持，>800000 字节拒绝；不自动加入生效配置集 |
+| SKL-15 | 迁移执行（逐条 skill.copy 落盘） | 全局，选中 `Alpha`，目标工作区 A 已信任 | 选目标 → 勾选技能 → `执行复制` | `[TOAST]` `已复制 1 项到 <title>`；`[RPC]` 逐条 `skill.copy`；`[REV]` 增加；`[DISK]` 工作区 skills 含 alpha、全局定义保留；弹窗关闭、选择清空；切到目标工作区或刷新后仍在 | P0 | 目标未信任时零命令并提示；目标已有同名时跳过并追加 `，跳过 M 项同名定义`；只复制定义，不自动加入目标生效配置集（LIM-16） |
+| SKL-16 | 添加技能（.md 文件） | 在工作区文件系统准备 `import-test.md`（含 frontmatter）；分别准备有本层生效组、继承全局组、无生效组三种状态 | `+ 添加` → `选择 .md / .markdown 文件`，用浏览器上传该文件 | `[TOAST]` `已添加 1 个技能到<当前作用域>`；列表出现 slug 化名字；`[RPC]` 发 `skill.save`，`[REV] +1`；`[DISK]` 写入解析后的正文与 UTF-8 bytes；刷新/切作用域后仍在；同名同作用域跳过；有本层生效组时自动发 `group.save` 追加；继承/无组时 toast 带 `新建配置集并加入` 按钮，点后发 `group.save` | P1 | 导入只读 .md/.markdown 与目录，zip 不支持，>800000 字节拒绝；自动加入仅限本层生效组，继承/无组需用户确认新建 |
 | SKL-17 | 添加重名跳过 | 已有 `alpha` | 上传同名 `alpha.md` | `[TOAST]` `没有可添加的技能（当前作用域已有同名定义）` 或追加 `跳过 1 个`；列表不重复 | P2 | 无 |
 | SKL-18 | SKILL.md 预览 | 选中 `Alpha` | 点 `预览` | `[DOM]` 预览区出现 frontmatter（`name:`/`description:`/`invocation:` + `# Alpha`）与正文 `技能正文甲`；`aria-selected=true`；`[REV]` 不变 | P0 | 预览是渲染后的 Markdown，不是原文 |
 | SKL-19 | SKILL.md 原文精确 | 选中 `Alpha` | 点 `原文` | `[DOM]` `pre.md-raw[data-skillraw]` 文本与 store `skill.text` 经 `skillFile()` 拼接一致（含 frontmatter）；只读、无保存按钮 | P0 | 原文由 `skillFile()` 生成，不是磁盘字节 |
@@ -246,8 +246,8 @@ curl -s -X POST "$GUI_ORIGIN/dsh-csmm/rpc" -H 'content-type: application/json' \
 | SKL-21 | 批量选择与迁移预选 | 全局技能页 | 勾选 2 个技能 → 点批量 `复制` | `[DOM]` 底部 `已选 2`；迁移弹窗中这 2 个已勾选；`清空` 清空选择 | P2 | 无 |
 | SKL-23 | DSH 技能注册表自动加载、按来源分组与按需正文 | DSH 全局至少注册 2 个不同 provider 的技能；受信任工作区注册 1 个项目技能；另有未信任工作区 | 打开面板但不点技能 tab，先看顶部「技能」计数；再点技能 tab（应已自动加载，无需点扫描）；看来源组标题 `[data-dshgroup]` 与行 `[data-dshitem]`；点顶部 `[data-sktool=refresh]`；点一个 DSH 技能行；等 `[data-dshpreview]`；点 `[data-dshview=raw]`；切到未信任工作区技能页 | `[DOM]` 未进入技能页时顶部「技能」计数已大于 0；无「扫描 DSH」按钮，只有刷新；「DSH 技能」段按来源分成多个 `[data-dshgroup]`，组标题为具体来源（如 `oh-my-dsh`；通用 source 回退 provider）并带数量；行显示 name/description（来源由组标题承担），行尾只保留工作区/仅用户标签，无 checkbox；刷新按钮在加载中显示「刷新中…」；点行后 `[data-dsh-pane]` 显示来源、作用域、调用策略、说明与路径，且有作用域启停开关与复制入口，没有删除按钮；正文先出现 `[data-dsh-doc-loading]`，随后 `[data-dshpreview]` 出现正文；切换原文后 `[data-dshraw]` 含 `---`、`name:` 与技能正文；未信任工作区只显示全局项并出现 `[data-dsh-restricted]`；`[REV]`/`[DISK]` 不变 | P1 | DSH 目录与正文只读：目录来自 `ctx.skills.list()`，正文在选中时经 `ctx.skills.get()` 按需加载；frontmatter 按注册字段重建，正文来自 `content`；DSH 目录本身不启停（作用域策略见 SKL-27），不写 DSH 技能目录、不进入 store；复制到工作区会另建同名插件技能（见 SKL-26）；工作区项目技能依赖 `cwd`，未信任时不读取 |
 | SKL-24 | 配置集页同步展示并用草稿保存 DSH 策略 | SKL-23 的数据；「配置集与生效」页已选中任一配置集；工作区作用域 | 打开技能区；展开一个 DSH 来源组；点组头「清空」；看行与保存按钮；点「保存草稿」；再切换一行开关并保存；点「详情」；在详情点 `[data-dsh-policy="inherit"]`；切全局作用域切换开关并保存；选一个 project 技能；点「详情」 | `[DOM]` 技能区出现 `[data-gdshcount]`；每个来源一个只读成员组（`[data-readonly]`），组头显示启用数/总数与「全选/清空」；组内 `[data-gdshitem]` 行无 ◆，名称右侧紧邻调用策略（仅模型/仅用户/仅人工），行尾只保留策略来源/状态/详情，无配置集成员勾选框（`[data-check]`）；DSH 行有 `input[role="switch"]`、`[data-gdsh-policy-state]`、`[data-gdsh-policy-from]`；组头「清空」后组内可停用项在 UI 上关闭并显示 `tag off`「已停用」，计数下降（全组可停用时为 0/N），行出现 `[data-gdsh-pending]` 与「未保存」tag，保存按钮可用，但 `[DISK]` 的 `skillPolicy` 与 `[REV]` 不变；点「保存草稿」后才按可停用项数发 N 条 `skill.policy`（`[REV] +N`），`[DISK]` 更新，「未保存」消失；行内单条切换同样先 pending，保存后 `[REV] +1`；工作区停用时显示继承/本层覆盖文案；本层覆盖时详情有 `[data-dsh-policy="inherit"]`「继承全局」；全局默认开关打开；project 行开关禁用并显示 `[data-gdsh-policy-locked]`「Git 管理 · 不可停用」；点「详情」跳到技能页并选中同名 DSH 技能；勾选/清空插件技能不影响这些行；工作区策略只写工作区 store，不新增 group item | P1 | 组头批量只作用于 `canDisable` 技能；DSH 注册表技能由宿主提供，不能写成 group item；策略只写插件 store，提交后重注册存活 agent；行内开关只调整作用域策略，不代表本配置集勾选；继承/恢复默认在详情中操作；切换配置集/作用域会丢弃未保存的技能草稿 |
-| SKL-25 | 插件技能编辑与 Markdown/目录导入 | 受信任工作区 A；选中插件技能 `Alpha`；准备含 frontmatter 的 `import-test.md` 与含 `SKILL.md` 的目录 | 选中 `Alpha` → 点 `[data-skill-edit]`；改 label/desc/正文、取消 model → 点 `[data-skill-save]`；刷新后重选；`+ 添加` 上传 .md；再上传同名；用目录导入 | `[DOM]` name 字段 `readonly`；`data-skill-field` 覆盖 label/desc/text/model/user；修改后 `data-skill-dirty="true"`，保存可用；保存后 `[TOAST]` `已保存技能 alpha`；`[RPC] skill.save`；`[REV] +1`；`[DISK]` text/desc/model 落库且刷新后仍在；`[TOAST]` 导入为 `已添加 N 个技能到<当前作用域>`，正文与 UTF-8 bytes 来自文件而非占位；同名同作用域跳过且列表不重复；导入后不自动加组；zip 不在 accept | P1 | 保存不自动重载注册表，需重开会话；导入不支持 zip；>800000 字节拒绝 |
-| SKL-26 | DSH 技能复制到工作区与工作区源编辑 | 受信任工作区 A；DSH 全局技能 `global-demo`；工作区 project 技能 `ws-demo` 有真实 SKILL.md；工作区有本层生效配置集；另备继承全局配置集场景 | 选中 `global-demo` → 点 `[data-dsh-copy]`；看工作区 store 与本层组；选中 `ws-demo` → 点 `[data-dshsource-edit]`；改正文 → `[data-dshsource-save]`；再从磁盘外部改源文件后保存一次；点 `[data-dshsource-reload]` | `[DOM]` 复制按钮只在全局来源出现；复制后工作区出现同名插件技能，全局定义不变；有本层组则 `[TOAST]` 已复制并加入配置集，继承组只提示不追加；工作区源编辑器有 `data-dshsource-status/save/reload/note`；保存发 `[RPC] skillSourceSave`，源文件字节更新，旧字节进 `skill-backups/`，提示重开会话；外部改动后保存进入 `status=conflict`，显示 `data-dshsource-conflict`，文本保留且保存禁用；重载后恢复 ready；DSH 分支无启停/删除 | P1 | 全局/用户源不可编辑；仅工作区 project 的 SKILL.md；保存不自动重载注册表；备份保留 20 份 |
+| SKL-25 | 插件技能编辑与 Markdown/目录导入 | 受信任工作区 A；选中插件技能 `Alpha`；准备含 frontmatter 的 `import-test.md` 与含 `SKILL.md` 的目录 | 选中 `Alpha` → 点 `[data-skill-edit]`；改 label/desc/正文、取消 model → 点 `[data-skill-save]`；刷新后重选；`+ 添加` 上传 .md；再上传同名；用目录导入 | `[DOM]` name 字段 `readonly`；`data-skill-field` 覆盖 label/desc/text/model/user；修改后 `data-skill-dirty="true"`，保存可用；保存后 `[TOAST]` `已保存技能 alpha`；`[RPC] skill.save`；`[REV] +1`；`[DISK]` text/desc/model 落库且刷新后仍在；`[TOAST]` 导入为 `已添加 N 个技能到<当前作用域>`，正文与 UTF-8 bytes 来自文件而非占位；同名同作用域跳过且列表不重复；有本层生效组时导入后自动加组，继承/无组时 toast 带 `新建配置集并加入`；zip 不在 accept | P1 | 保存后宿主即时重注册存活 agent，模型下一轮生效；当前轮已装配提示词不中途重写；导入不支持 zip；>800000 字节拒绝 |
+| SKL-26 | DSH 技能复制到工作区与工作区源编辑 | 受信任工作区 A；DSH 全局技能 `global-demo`；工作区 project 技能 `ws-demo` 有真实 SKILL.md；工作区有本层生效配置集；另备继承全局配置集场景 | 选中 `global-demo` → 点 `[data-dsh-copy]`；看工作区 store 与本层组；选中 `ws-demo` → 点 `[data-dshsource-edit]`；改正文 → `[data-dshsource-save]`；再从磁盘外部改源文件后保存一次；点 `[data-dshsource-reload]` | `[DOM]` 复制按钮只在全局来源出现；复制后工作区出现同名插件技能，全局定义不变；有本层组则 `[TOAST]` 已复制并加入配置集，继承组只提示不追加；工作区源编辑器有 `data-dshsource-status/save/reload/note`；保存发 `[RPC] skillSourceSave`，源文件字节更新，旧字节进 `skill-backups/`，提示当前会话已加载正文不自动刷新、重开会话读取新正文；详情「历史版本」可列出该技能备份并恢复（恢复前当前内容先写成新备份）；外部改动后保存进入 `status=conflict`，显示 `data-dshsource-conflict`，文本保留且保存禁用；重载后恢复 ready；DSH 分支无启停/删除 | P1 | 全局/用户源不可编辑；仅工作区 project 的 SKILL.md；保存不自动刷新当前会话已加载正文；备份保留 20 份 |
 | SKL-27 | DSH 技能作用域策略与根优先级 | 受信任工作区 A；DSH 全局/user/bundled 技能各一个；工作区 project `.dsh` 与 `.agents` 技能各一个；准备新开会话 | 选中全局技能看根优先级 → 切工作区 → 点 `[data-dsh-policy="off"]` → 切全局页点 `[data-dsh-policy="off"]` → 回工作区点 `[data-dsh-policy="inherit"]` → 选中 project `.dsh` 与 `.agents` 技能；随后新开一个会话再注册 | `[DOM]` `[data-dsh-priority]` 显示 1~6 与标签（project .dsh > project .agents > custom > user .dsh > user .agents > bundled）；`[data-dsh-policy-state]` 显示 on/off，`[data-dsh-policy-from]` 显示 default/global/workspace；工作区 off 写入 `skillPolicy` 且 `[DISK]` 全局不变；全局 off 在工作区显示继承、工作区 on 可重开；project 技能显示 `[data-dsh-policy-locked]`，无启停按钮；project `.agents` 不出现 `[data-dshsource-edit]`，project `.dsh` 可编辑；停用项在当前会话仍可见但新会话注册为不可调用遮蔽；`[REV] +1` | P1 | 策略只写插件 store；提交后即时重注册存活 agent（模型侧下一轮生效），输入框技能菜单在写入后自动失效（无需刷新）；project 技能不可运行时停用；`.agents` 归 Git、插件只读 |
 
 ### 3.6 MCP 服务器（MCP）
@@ -273,9 +273,9 @@ curl -s -X POST "$GUI_ORIGIN/dsh-csmm/rpc" -H 'content-type: application/json' \
 | MCP-17 | 原文只读 | 选中 `alpha-mcp` | 点 `查看原文` | `[DOM]` `textarea#fRaw` 有 `readonly`；文本含 `kind: mcp-server`、`serverName: alpha-mcp`、`transport: stdio`；关闭弹窗后 `[REV]` 不变、`[DISK]` 不变 | P0 | 弹窗只读，不写回；修改必须走“编辑配置” |
 | MCP-18 | 停用服务器 | 选中 `alpha-mcp` | 点 `停用` | `[TOAST]` `已停用 alpha-mcp（全局）`；`testMsg` `已停用：全部 mcp__alpha-mcp__* 工具从这份定义里消失。`；`[DISK] enabled=false`；预览 MCP 行 `已停用`；预算不再含 120；按钮变 `启用` | P0 | 停用服务器 ≠ deny 单工具 |
 | MCP-19 | 工作区停用（copy-on-write） | 工作区 A 选中无本地覆盖的服务器 | 删除 → `确认停用` | `[TOAST]` `已在本工作区停用 <name>（全局定义仍保留）`；`[DISK]` 工作区 store 新增覆盖 `enabled=false`；全局不变 | P1 | 无 |
-| MCP-20 | 删除全局服务器 | 全局选中 `Off MCP` | 删除 → 确认 | `[TOAST]` `已删除 off-mcp（全局定义）`；`[DISK]` store 无该服务器；`secrets.json` 对应键被删；组引用清除；撤销仅本地 | P1 | `deleteSecrets` 仅在存在 secrets 记录时写 |
+| MCP-20 | 删除全局服务器 | 全局选中 `Off MCP` | 删除 → 确认 | `[TOAST]` `已删除 off-mcp（全局定义）`；`[DISK]` store 无该服务器；`secrets.json` 对应键被删；组引用清除；无密钥时 toast 提供撤销，撤销发 `mcp.save` + 受影响 `group.save`，刷新后恢复；带密钥时明确无法撤销 | P1 | 带密钥删除不可撤销；`deleteSecrets` 仅在存在 secrets 记录时写（LIM-07） |
 | MCP-21 | OAuth 登录/断开 | 先添加 auth=oauth 的服务器 | 点 `OAuth 登录`，再点 `断开登录` | `[TOAST]` 分别 `copy.oauthOn`/`copy.oauthOff`；`[DISK] oauth` 翻转；按钮文案切换 | P2 | 无真实 OAuth 流程，仅状态位 |
-| MCP-22 | 重启连接 / 加入分组 | 选中 `alpha-mcp` | 点 `重启连接`；点 `加入分组` | `[TOAST]` `重启连接` 直接给 copy.restart 提示；加入分组后当前组出现该服务器（若未保存则仅本地） | P2 | 重启无宿主副作用（前端提示） |
+| MCP-22 | 重启连接 | 选中 `alpha-mcp` | 点 `重启连接` | `[TOAST]` 直接给 `copy.restart` 提示；`[REV]`/`[DISK]` 不变 | P2 | 重启无宿主副作用（前端提示）；没有“加入分组”入口，见 GRP-23/LIM-08 |
 
 ### 3.7 预算、诊断、预览与复制（SUM）
 
@@ -306,7 +306,7 @@ curl -s -X POST "$GUI_ORIGIN/dsh-csmm/rpc" -H 'content-type: application/json' \
 | DAT-05 | 工作区写双文件 revision | 工作区已信任 | 在工作区保存一个自定义 | `[DISK]` 工作区 store `revision+1` **且** 全局 store `revision+1`；其他工作区不受影响 | P0 | 服务端先写工作区、再写全局（LIM-06） |
 | DAT-06 | 重启后持久化 | 已做若干保存 | 重启 `dsh web`（或重启宿主进程），重开面板 | `[DOM]` 数据、生效组、信任状态与重启前一致；`[RPC] revision` 保持；`[DISK]` 无临时文件残留 | P1 | 需要按 t1 的启动命令重启；不做就无法声称持久化 |
 | DAT-07 | 备份保留 | 多次保存 | 看 `$DSH_HOME/dsh-csmm/backups/` | `[DISK]` 出现 `store-<rev>-<iso>.json`；数量 ≤10；每次写前生成 | P2 | 备份策略按实现，最多保留 10 份 |
-| DAT-08 | 锁冲突 | 手动创建 `store.lock`（内容 `{"pid":1,"at":...}`） | 页面保存 | `[TOAST]` `保存失败：store is locked: <path>`；`[DISK]` 无写入；删除锁后重试成功 | P2 | 手工制造锁；真实并发锁不易稳定复现 |
+| DAT-08 | 存储锁诊断与受控清理 | 全局 store；准备 3 份 `store.lock`：活 pid（当前 shell/进程）、已退出 pid、内容非 JSON | ① 活 pid 锁存在时页面保存；② 换成已退出 pid 的锁后保存；③ 写入损坏锁（mtime <30s）后保存；④ 把损坏锁 mtime 改到 >30s，点顶部「存储锁」→ `[data-store-lock-clear]` → `[data-store-lock-confirm]`；⑤ 再保存并刷新面板 | `[TOAST]` ①中文「保存失败：存储锁被占用或残留…（E_LOCKED）」，②自动清理残留锁并重试成功，③E_LOCKED 且锁保留，④提示「已清理残留存储锁」；`[DOM]` 面板状态依次为「持有中」/「无锁文件」/「损坏」/「损坏」且出现清理按钮（`data-lock-status=held/absent/corrupt`），清理后「无锁文件」；`[DISK]` ①③ 无 store 写入；②自动清理后重试成功、store 写入一次；④仅删锁、store 不变；⑤ store 再写入；`[RPC] storeLocks` 只读返回状态与指纹；全程不出现旧的英文锁文案 | P2 | 手工制造锁；真实并发锁不易稳定复现；活 pid/无法判断/损坏 <30s 不可清，清理走 `mtimeMs:size:ino` 指纹 CAS |
 | DAT-09 | 原子写/无残留 tmp | 多次保存 | `ls $DSH_HOME/dsh-csmm/` | `[DISK]` 无 `*.tmp` 残留；store 文件可被 JSON.parse | P2 | 无法注入崩溃，只能事后检查 |
 | DAT-10 | 空 store revision=0 | 删除全局 store | 刷新 | `[RPC] revision=0`；`[DOM]` 空态（同 SCOPE-05）；首次保存后 revision=1 | P1 | 删除前必须备份 |
 | DAT-11 | 全局/工作区域写隔离 | 两台工作区或一个工作区 | 全局保存分组；工作区保存自定义 | `[DISK]` 全局写不创建/修改工作区文件；工作区写不改其他工作区文件；对应 store 各自 revision +1 | P0 | 全局写只写 `$DSH_HOME/**`；工作区写只写 `<root>/.dsh/**` 加全局 revision 记帐 |
@@ -328,22 +328,22 @@ curl -s -X POST "$GUI_ORIGIN/dsh-csmm/rpc" -H 'content-type: application/json' \
 
 | 编号 | 限制 | 证据/位置 | 对测试的影响 |
 |---|---|---|---|
-| LIM-01 | 生产宿主永远 `sections: []`：没有提示词段/运行上下文数据 | `src/host/index.ts:96`（`new CsmmService({ ..., sections: [] })`）；`GroupEditor.tsx:245`（按钮渲染条件） | 提示词段白名单、`全选/清空`、context 预算、`分组引用了不存在的提示词段` 以外的 section 场景都无法端到端覆盖；夹具也无法注入（服务从 options 读，不读 store）。清单 `CTX-01` 的 v1 口径是**负向通过（PASS）**，不是 KNOWN-DEFECT；materialize 缺口只在 `GRP-06` 记 KNOWN-DEFECT |
+| LIM-01 | 生产宿主永远 `sections: []`：没有提示词段/运行上下文数据 | `src/host/index.ts:96`（`new CsmmService({ ..., sections: [] })`）；`GroupEditor.tsx:245`（按钮渲染条件） | 提示词段白名单、`全选/清空`、context 预算、`分组引用了不存在的提示词段` 以外的 section 场景都无法端到端覆盖；夹具也无法注入（服务从 options 读，不读 store）。清单 `CTX-01` 的 v1 口径是**负向通过（PASS）**，不是 KNOWN-DEFECT；materialize 缺口由 `CTX-02` 以 BLOCKED 跟踪 |
 | LIM-02 | 生产从不注入 `probe`：测试连接恒为诚实错误 | `src/host/index.ts:96`；`src/host/http.ts` 的 `if (!deps.probe)` 分支 | 无法验证 connected/工具拉取成功路径；只能验证“未接入 MCP 探测”这条正确失败路径 |
 | LIM-03 | 全局页不展示工作区技能/服务器；工作区页展示覆盖后的单条记录 | `src/UI/model/selectors.ts` 的 `visibleSkills/visibleServers` | 同名覆盖只能用“单条记录 + 覆盖文案”断言，不能看到两个作用域并排 |
-| LIM-04 | 暂不信任只记在 UI 内存 `trustDeclined`，不落库 | `src/UI/viewmodel/state.ts`、`useAppViewModel.tsx` | 刷新会再次弹信任弹窗；不能测试“重启后仍拒绝” |
-| LIM-05 | `保存并设为生效` 只发 `group.effective`，不保存草稿 items | `src/UI/viewmodel/actions/navigation.ts:20-43`；`GroupEditor.tsx:245` | 脏草稿 + 设为生效会丢 items；必须用“先保存草稿，再设为生效”规避，矩阵把该行为当已知缺陷断言 |
+| LIM-04 | 暂不信任不写 store，只在当前会话保持受限 | `src/UI/viewmodel/actions/modals.ts` 的 `declineTrust`；`ScopeRail`/受限横幅的 `data-trust-open` | 刷新回全局，重进工作区仍会弹；左栏/横幅可重新打开信任确认；只有 `trust.set` 成功才写 `trusted=true` |
+| LIM-05 | `保存并设为生效` 是非原子两步：先 `group.save`，再 `group.activate`（后者也会写组），各自 revision +1 | `src/UI/viewmodel/actions/navigation.ts:32-112`；`src/host/service.ts` 的 `group.activate` | 两步之间失败时组内容已落盘但不生效、不回滚；GRP-06 按两条 RPC 与 R0+2 断言，不得再写“丢 items” |
 | LIM-06 | 工作区写会同时写工作区 store 和全局 store（记帐 revision） | `src/host/service.ts` 的 workspace 分支 | 断言工作区写必须同时检查两个 revision +1；不要误判为跨域写违规 |
-| LIM-07 | 删除的 undo 只恢复本地 state，不发 RPC | `src/UI/viewmodel/actions/library.ts:125-160` | “撤销后持久化”不可测（实际不持久化）；只能测本地恢复 + 刷新后消失 |
-| LIM-08 | `加入分组`/资源面板的成员变更在无草稿时直接改本地 items，不发 RPC | `src/UI/viewmodel/actions/library.ts` 的 `setGroupItem/addSkillsToGroup` | 这些操作刷新即丢；矩阵只断言本地效果与已知限制 |
+| LIM-07 | 删除撤销只在 6 秒 toast 内，并按删除前快照整组写回 | `library.ts:185-228`、`resources.ts:245-258/858-870`、`toasts.ts:9-17` | 撤销会落盘（group.save/custom.save/skill.save+group.save/mcp.save+group.save）；失败只提示、不恢复本地；可能覆盖期间其他修改；带密钥的 MCP 删除不可撤销 |
+| LIM-08 | 没有独立“加入分组”入口；复制/导入有本层生效组时自动追加，继承/无组时先提示“新建配置集并加入”，确认后才 `group.save`，不 fork 继承组 | `src/UI/viewmodel/actions/resources.ts` 的 `appendSkillsToLocalGroup`、`createGroupWithSkills`；成员勾选仍先落草稿 | 新建组动作必须真正发 `group.save`；失败 toast 保留“重试新建配置集”；创建后需点 `设为生效` 才 `group.activate` |
 | LIM-09 | 全局作用域“复制到当前工作区”取 `meta.workspaces[0]` | `src/UI/viewmodel/actions/resources.ts` 的 `moveSkill` | 多工作区时目标不确定；测试固定单工作区 |
-| LIM-10 | 技能导入（文件/目录）只改本地 state，不落库 | `src/UI/viewmodel/actions/resources.ts` 的 `addSkillsFromFiles` | 刷新丢失；目录上传（`webkitdirectory`）在浏览器自动化里也难以驱动，标 P2/人工 |
+| LIM-10 | 技能导入已落盘（`skill.save` + 本层 `group.save`），但仍有限制 | `resources.ts` 的 `addSkillsFromFiles` | 目录上传（`webkitdirectory`）难自动化；单文件失败不阻断但只存成功项；有本层生效组时自动追加，继承/无组时需确认新建；zip 不支持 |
 | LIM-11 | 复制生效内容依赖 `navigator.clipboard` 与权限 | `src/UI/view/components/Preview.tsx` 的 `copy()` | 非安全上下文/权限拒绝时只能断言错误 toast；不要把剪贴板内容当唯一证据 |
 | LIM-12 | 响应式断点与主题无法用当前浏览器工具设置 viewport/媒体特性 | `src/UI/styles.css` 的 `@media (max-width:1180/960/640)`、`prefers-color-scheme` | 只能人工拖窗或做静态检查；自动化标 P2 |
-| LIM-13 | `npm test` 只跑 `tests/shared` 与 `tests/host`，不含 UI/viewmodel 测试 | `package.json` 的 `scripts.test` | 声称“全部测试通过”不等于 UI 已验证；浏览器矩阵是 UI 的唯一证据 |
+| LIM-13 | `npm test` 已含 UI 单测，但没有浏览器端到端；`tsc -p .` 因 tests 旧夹具报错 | `package.json` 的 `scripts.test`；三份 tsconfig | UI 行为单测可回归，但浏览器矩阵仍是端到端唯一证据；类型检查用三份分配置 |
 | LIM-14 | 宿主启动时若 `workspaceRegistry` 解析不到工作区，`snapshot` 不绑定工作区 | `src/host/index.ts` 的 `resolveByPath`/fallback | 先确认作用域栏有 `<WS_ID>`；否则工作区写全部 `E_APPLY no workspace binding` |
 | LIM-15 | 信任状态存于全局 store 的 `workspaces[].trusted`，不是 `trust.json` | `.omd/specs/…`、`src/host/service.ts` | 不要按旧 SPEC 去找 `$DSH_HOME/trust.json`；矩阵按 store 断言 |
-| LIM-16 | 技能迁移 `runMigrate` 只改本地 state、不发 RPC（`src/UI/viewmodel/actions/modals.ts:17-40`） | 代码审读 + t4 评审 F1 | `SKL-15` 只能断言 toast 与“磁盘无变化”；刷新后副本消失；后续契约见清单 `SKL-22` |
+| LIM-16 | 跨工作区迁移只复制技能定义，不自动加入目标工作区的生效配置集 | `src/UI/viewmodel/actions/modals.ts:38-86` 的 `runMigrate` | 复制成功后目标组 items 不变，需手动勾选；目标未信任时零命令；部分失败逐条报告且成功项已落盘 |
 | LIM-17 | MCP 重命名只本地改组引用且只发 `mcp.save`；host 按新名 upsert、不删旧、不改组引用（`modals.ts:105-125`、`src/host/service.ts:179-197`） | 代码审读 + t4 评审 F2 | `MCP-13` 断言磁盘出现新旧两条、组引用仍是旧名；后续契约见清单 `MCP-23` |
 
 ## 5. P0 冒烟集（最少必跑 20 条）
@@ -359,7 +359,7 @@ curl -s -X POST "$GUI_ORIGIN/dsh-csmm/rpc" -H 'content-type: application/json' \
 7. GRP-01 默认生效预览（130 tok）
 8. GRP-03 保存草稿（revision +1 + 磁盘）
 9. GRP-05 设为生效（activeGroup）
-10. GRP-06 脏草稿“保存并设为生效”缺陷复现（依赖第 9 步 `activeGroup=g-empty`，否则无 `[data-effective]`）
+10. GRP-06 脏草稿“保存并设为生效”落盘回归（依赖第 9 步 `activeGroup=g-empty`，否则无 `[data-effective]`）
 11. GRP-07 工作区继承全局
 12. GRP-08 显式不使用分组
 13. GRP-11 覆盖提示
@@ -385,5 +385,5 @@ curl -s -X POST "$GUI_ORIGIN/dsh-csmm/rpc" -H 'content-type: application/json' \
 - **fixture 恢复**：每轮跑完用备份恢复 `$DSH_HOME/dsh-csmm/` 与 `<WSROOT>/.dsh/`；`backups/` 可保留供取证。
 - **浏览器操作**：优先用语义定位（`dsh_browser_a11y`/`dsh_browser_click` 的 text/css target），不要依赖像素坐标；弹窗打开时先断言 `#modalTitle` 再点按钮。
 - **两阶段删除**：删除分组/技能/MCP 都需要第二次确认；每次确认后断言 `[DISK]` 与 `[REV]`，避免“点击了但没落库”被当成成功。
-- **诚实失败**：测试连接、无探测、剪贴板失败都按“预期错误文案”断言，不要把它当功能缺失；反之，`保存并设为生效`/撤销/导入这类本地-only 行为要按已知缺陷记录，不要写成通过。
+- **诚实失败**：测试连接、无探测、剪贴板失败都按“预期错误文案”断言，不要把它当功能缺失；反之，已登记 LIM 的行为（如 MCP-13 重命名、GRP-18 sections 为空）要按已知限制记录，不要写成通过。
 - 若宿主重启后 `<WS_ID>` 变化（不同工作区/不同 registry），需要重新写 fixture 的 `wsId` 与 `id` 字段并重跑；矩阵中的 `<WS_ID>` 始终以当前 UI 读到的为准。
