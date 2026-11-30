@@ -736,6 +736,25 @@ test('GroupEditor 在已包含/未包含筛选下仍显示 DSH 行并解释筛�
   }
 })
 
+test('GroupEditor 区分插件技能计数与 DSH 启用计数', () => {
+  const g: Group = {
+    id: 'g-count', name: '计数组', scope: { kind: 'workspace', id: 'ws-1' },
+    enabled: true, items: [],
+  }
+  const dshSkills: DshSkill[] = [
+    dshSkill({ name: 'alpha', source: 'user-dsh', policy: 'on', disabled: false }),
+    dshSkill({ name: 'beta', source: 'user-dsh', policy: 'off', disabled: true }),
+    dshSkill({ name: 'gamma', source: 'oh-my-dsh', provider: 'runtime', policy: 'on', disabled: false }),
+  ]
+  const html = renderGroupEditorWithFilter('selected', g, dshSkills)
+  assert.match(html, /插件技能/)
+  assert.match(html, /class="count"[^>]*data-gdshcount[^>]*>DSH 2\/3 启用/)
+  assert.match(html, /class="muted"[^>]*data-gdsh-tokens[^>]*>\s*\d+ t/)
+  assert.match(html, /各组相加等于上方 DSH 总数/)
+  assert.match(html, /1\/2 启用/)
+  assert.match(html, /1\/1 启用/)
+})
+
 function skillListState(catalog: AppState['catalog']): AppState {
   const bootstrap: Bootstrap = {
     workspaces: [{ id: 'ws-1', title: 'repo', path: 'E:/repo', trusted: true, current: true }],

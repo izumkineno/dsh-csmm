@@ -241,6 +241,9 @@ export default function GroupEditor({ g }: { g: Group }) {
     return haystack.includes(needle)
   })
   const dshSkillGroups = selectors.groupDshSkills(dshSkillList)
+  const dshSkillEnabled = dshSkillList.filter((sk) => policyDraftState(policyDraft, sk) === 'on').length
+  const dshSkillTokens = dshSkillList.reduce((sum, sk) =>
+    sum + selectors.tokenEstimate([sk.name, sk.description, sk.whenToUse].filter(Boolean).join(' ')), 0)
   const dshSkillForDisplay = (sk: DshSkill): DshSkill => {
     const policy = policyDraftState(policyDraft, sk)
     return policy === sk.policy ? sk : { ...sk, policy, disabled: policy === 'off' }
@@ -327,7 +330,7 @@ export default function GroupEditor({ g }: { g: Group }) {
           <span className="pill" id="sumSection">提示词段 {fmt(sectionCount)}</span>
           <span className="pill" id="sumTool">工具 {fmt(toolCount)}</span>
           <span className="pill" id="sumMcp">MCP {fmt(counts.mcp)}</span>
-          <span className="pill" id="sumSkill">技能 {fmt(counts.skill)}</span>
+          <span className="pill" id="sumSkill">插件技能 {fmt(counts.skill)}</span>
           <span className="grow"></span>
           <span className="muted" id="sumChars" title="仅统计本组列出的提示词段、工具、技能与 MCP，不含自定义提示词与运行上下文">组内资源 ≈ {fmt(selectors.groupTokens({ items: draft }, state))} t</span>
           <span className="muted" data-gdsh-summary title="DSH 目录 token 仅按名称/描述/何时使用估算，不含正文">DSH {fmt(dshSummary.enabled)}/{fmt(dshSummary.total)} 已启用 · DSH 目录 ≈ {fmt(dshSummary.tokens)} t（仅名称/描述元数据，不含正文）</span>
@@ -436,11 +439,17 @@ export default function GroupEditor({ g }: { g: Group }) {
         {(lane === 'all' || lane === 'skill') && (
         <details className="res" open>
           <summary className="res-head">
-            <span>技能</span>
-            <span className="count" id="skillCount">{fmt(counts.skill)}/{fmt(visibleSkills.length)}</span>
-            <span className="muted">{fmt(selectors.groupTokens({ items: draft.filter((it) => it.kind === 'skill') }, state))} t</span>
-            <span className="tag">按可见性</span>
-            {dshSkillList.length > 0 && <span className="tag" data-gdshcount>DSH {dshSkillList.length}</span>}
+            <span>插件技能</span>
+            {dshSkillList.length > 0 && (
+              <span className="count" data-gdshcount title="DSH 技能由宿主注册并按来源分组；这里的计数是已启用/总数，不进入配置集勾选，也不计入左侧插件技能计数">
+                DSH {fmt(dshSkillEnabled)}/{fmt(dshSkillList.length)} 启用
+              </span>
+            )}
+            {dshSkillList.length > 0 && (
+              <span className="muted" data-gdsh-tokens title="按名称、描述与何时使用估算，不含正文">
+                {fmt(dshSkillTokens)} t
+              </span>
+            )}
             <span className="spacer"></span>
             <span className="muted group-impact" data-group-impact>将影响 {fmt(skillList.length)}/{fmt(skillList.length)} 项</span>
             <button className="btn tiny" onClick={(e) => { e.preventDefault(); toggleMany('skill', skillList.map((s) => s.name), true) }}>全选</button>
@@ -462,7 +471,7 @@ export default function GroupEditor({ g }: { g: Group }) {
             </div>
           )}
           {dshSkillGroups.length > 0 && (
-            <div className="note gdsh-note" data-gdsh-note>以下 DSH 注册表技能由宿主提供；开关与组头全选/清空先记为草稿，点「保存草稿」或「保存并设为生效」后写入当前作用域策略，不属于本配置集勾选。</div>
+            <div className="note gdsh-note" data-gdsh-note>以下 DSH 注册表技能由宿主提供；组头计数为「已启用/总数」，各组相加等于上方 DSH 总数。开关与组头全选/清空先记为草稿，点「保存草稿」或「保存并设为生效」后写入当前作用域策略，不属于本配置集勾选。</div>
           )}
           {crossScope && (
             <div className="note" data-gdsh-cross-scope>
@@ -477,7 +486,7 @@ export default function GroupEditor({ g }: { g: Group }) {
             return (
               <SectionGroup key={'gdsh:' + group.key} title={group.label}
                 selected={enabled} total={group.skills.length} readonly
-                countText={fmt(enabled) + '/' + fmt(group.skills.length)}
+                countText={fmt(enabled) + '/' + fmt(group.skills.length) + ' 启用'}
                 showActions
                 actionsDisabled={!manageable.length || crossScope}
                 actionsTitle={crossScope ? 'DSH 技能策略必须写回配置集所属作用域' : manageable.length ? '仅作用于可停用的技能' : '本组没有可停用的技能'}
