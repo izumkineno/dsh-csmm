@@ -8,7 +8,7 @@ dsh-csmm 是 DSH 插件：在全局 / 工作区两个作用域里管理提示词
 
 - 迁移进行中：生产入口仍是旧 MVVM UI（`src/UI`），迁移期只读；新 React UI 在 `src/UI-next`，使用 Ant Design 6，通过 `index.next.html` 与旧 UI 对比，尚未切换。
 - 已完成 Phase 0 的 WP0.1–WP0.6：基线、host-wire golden、`src/client/rpc.ts` 与 `PanelHost`、ESLint/Prettier/Vitest/RTL/build minify/包体预算、AI 索引 A 层、host 差分/契约测试。
-- Phase 1 的 WP1.0 已落地九切片状态层、slice-scoped selectors 与四页占位；WP1.0.1 已完成单例写队列、`CommandInput` 与作用域/迟到响应测试；WP1.1 已完成 antd 6 ConfigProvider、`prefixCls="csmm"`、弹层挂载与浅/深主题 token；WP1.2 已完成 Shell（AppShell/PanelRoot/Bootstrap、四页签、作用域栏、刷新、跳转主内容与窄宽容器查询）；WP1.3 已完成共享 UI/hook（PanelDrawer、ResourceListShell、确认/Toast/本地存储、复制/媒体/快捷键/脏数据守卫与共享原语）；WP1.4 已完成 MarkdownView 与 frontmatter 解析（GFM 表格/任务列表/嵌套列表/围栏语言/外链白名单）；WP1.5 已完成 AppShell/PageTabs/ScopeRail 三篇组件文档，下一步 WP1.6 共享层冻结评审。
+- Phase 1 的 WP1.0 已落地九切片状态层、slice-scoped selectors 与四页占位；WP1.0.1 已完成单例写队列、`CommandInput` 与作用域/迟到响应测试；WP1.1 已完成 antd 6 ConfigProvider、`prefixCls="csmm"`、弹层挂载与浅/深主题 token；WP1.2 已完成 Shell（AppShell/PanelRoot/Bootstrap、四页签、作用域栏、刷新、跳转主内容与窄宽容器查询）；WP1.3 已完成共享 UI/hook（PanelDrawer、ResourceListShell、确认/Toast/本地存储、复制/媒体/快捷键/脏数据守卫与共享原语）；WP1.4 已完成 MarkdownView 与 frontmatter 解析（GFM 表格/任务列表/嵌套列表/围栏语言/外链白名单）；WP1.5 已完成 AppShell/PageTabs/ScopeRail 三篇组件文档；WP1.6 已建立 `.omd/specs/ui-migration-freeze.md` 并签字，下一步 Phase 1 G2（共享组件测试、a11y 键盘走查与冻结记录复核）。
 - `npm test` = 旧 `test:legacy` 357 条 + 新 `test:next` 79 条；旧 `src/UI` 的 336 条测试已逐条登记在 `.omd/specs/ui-migration-test-ledger.md`，随页面迁移更新为 done/waived。
 - [README.md](README.md) 是当前实现的权威说明（安装、存储、RPC、开发、限制）。
 - [docs/ai/INDEX.md](docs/ai/INDEX.md) 是 UI/功能路由的 AI 索引入口；新增或修改界面前先读它。
