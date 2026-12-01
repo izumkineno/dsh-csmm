@@ -175,6 +175,120 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case 'ui/errorRaised':
       return { ...state, ui: { ...state.ui, lastError: action.error } }
 
+    case 'mcp/queryChanged':
+      if (state.mcp.query === action.query) return state
+      return { ...state, mcp: { ...state.mcp, query: action.query } }
+
+    case 'mcp/selected':
+      if (state.mcp.selectedName === action.name) return state
+      return { ...state, mcp: { ...state.mcp, selectedName: action.name } }
+
+    case 'mcp/formOpened':
+      return {
+        ...state,
+        mcp: {
+          ...state.mcp,
+          selectedName: action.mode === 'edit' ? action.name : state.mcp.selectedName,
+          form: { mode: action.mode, name: action.name },
+        },
+      }
+
+    case 'mcp/formClosed':
+      if (!state.mcp.form) return state
+      return { ...state, mcp: { ...state.mcp, form: null } }
+
+    case 'mcp/toolQueryChanged':
+      return {
+        ...state,
+        mcp: {
+          ...state.mcp,
+          toolQueries: { ...state.mcp.toolQueries, [action.name]: action.query },
+        },
+      }
+
+    case 'mcp/toolToggled': {
+      const server = state.catalog.servers.find((item) => item.name === action.name)
+      if (!server) return state
+      const current = state.mcp.toolDrafts[action.name] ?? server.tools
+      const tools = current.map((tool) =>
+        tool.name === action.tool ? { ...tool, on: action.on } : tool,
+      )
+      return {
+        ...state,
+        mcp: {
+          ...state.mcp,
+          toolDrafts: { ...state.mcp.toolDrafts, [action.name]: tools },
+          filterDirty: { ...state.mcp.filterDirty, [action.name]: true },
+        },
+      }
+    }
+
+    case 'mcp/toolDraftLoaded':
+      return {
+        ...state,
+        mcp: {
+          ...state.mcp,
+          toolDrafts: { ...state.mcp.toolDrafts, [action.name]: action.tools },
+          filterDirty: { ...state.mcp.filterDirty, [action.name]: false },
+        },
+      }
+
+    case 'mcp/toolDraftChanged':
+      return {
+        ...state,
+        mcp: {
+          ...state.mcp,
+          toolDrafts: { ...state.mcp.toolDrafts, [action.name]: action.tools },
+          filterDirty: { ...state.mcp.filterDirty, [action.name]: true },
+        },
+      }
+
+    case 'mcp/toolsSaved': {
+      const toolDrafts = { ...state.mcp.toolDrafts }
+      delete toolDrafts[action.name]
+      return {
+        ...state,
+        mcp: {
+          ...state.mcp,
+          toolDrafts,
+          filterDirty: { ...state.mcp.filterDirty, [action.name]: false },
+        },
+      }
+    }
+
+    case 'mcp/testingStarted':
+      return {
+        ...state,
+        mcp: { ...state.mcp, testing: { ...state.mcp.testing, [action.name]: true } },
+      }
+
+    case 'mcp/tested': {
+      const testing = { ...state.mcp.testing }
+      delete testing[action.name]
+      const servers = action.updateServer
+        ? state.catalog.servers.map((server) =>
+            server.name === action.name ? { ...server, status: action.status } : server,
+          )
+        : state.catalog.servers
+      const toolDrafts = action.tools.length
+        ? { ...state.mcp.toolDrafts, [action.name]: action.tools }
+        : state.mcp.toolDrafts
+      return {
+        ...state,
+        catalog: { ...state.catalog, servers },
+        mcp: {
+          ...state.mcp,
+          testing,
+          toolDrafts,
+          filterDirty: action.tools.length
+            ? { ...state.mcp.filterDirty, [action.name]: false }
+            : state.mcp.filterDirty,
+          testStatuses: { ...state.mcp.testStatuses, [action.name]: action.status },
+          testMessages: { ...state.mcp.testMessages, [action.name]: action.message },
+        },
+      }
+    }
+
     case 'write/started':
       return { ...state, write: { ...state.write, pending: state.write.pending + 1 } }
 

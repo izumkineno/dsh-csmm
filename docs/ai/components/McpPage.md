@@ -1,0 +1,100 @@
+# McpPage
+
+## 路径与导出
+
+- 页面：`src/UI-next/features/mcp/McpPage.tsx`，具名导出 `McpPage`，无 props。
+- 列表行：`src/UI-next/features/mcp/McpList.tsx`，具名导出 `McpRow`、类型 `McpRowProps`。
+- 详情：`src/UI-next/features/mcp/McpDetail.tsx`，具名导出 `McpDetail`、类型 `McpDetailProps`。
+- 表单：`src/UI-next/features/mcp/ServerFormModal.tsx`，具名导出 `ServerFormModal`、类型 `ServerFormProps`。
+- 工具选择：`src/UI-next/features/mcp/ToolPicker.tsx`，具名导出 `ToolPicker`、类型 `ToolPickerProps`。
+- 纯函数：`serverForm.ts`（表单模型与校验）、`selectors.ts`（分组/工具/状态）、`commands.ts`（CommandInput 构造）。
+- 页面状态：`src/UI-next/features/mcp/state.ts` 的 `McpState` 与 `createInitialMcpState`；action 在 `src/UI-next/app/state/types.ts`，reducer 分支在 `src/UI-next/app/state/reducer.ts`。
+
+## 职责
+
+把 MCP 服务器从列表到详情的完整操作流接进新 UI：本层/继承分组、搜索、新建/编辑、启停、测试连接、删除确认、工具白名单选择与保存。页面只编排状态与命令，表单校验、地址回退、状态文案都放在可单测的纯函数里。
+
+## Props
+
+`McpPage` 无 props，从 Provider 读取 host、dispatch、作用域与 catalog。
+
+| 组件              | 名称                                       | 类型                                        | 必填 | 语义                              |
+| ----------------- | ------------------------------------------ | ------------------------------------------- | ---- | --------------------------------- |
+| `McpRow`          | server                                     | McpServerRecord                             | 是   | 当前行服务器                      |
+| `McpRow`          | scope                                      | Scope                                       | 是   | 用于标记“继承全局”                |
+| `McpRow`          | selected                                   | boolean                                     | 是   | 当前选中态                        |
+| `McpRow`          | onSelect                                   | (name: string) => void                      | 是   | 选中服务器                        |
+| `McpRow`          | actions                                    | ReactNode                                   | 是   | 测试/编辑图标动作，放在主按钮之外 |
+| `McpDetail`       | server                                     | McpServerRecord                             | 是   | 详情主体                          |
+| `McpDetail`       | scope                                      | Scope                                       | 是   | 判断本层/继承                     |
+| `McpDetail`       | tools                                      | ToolRecord[]                                | 是   | 当前工具草稿或已保存工具          |
+| `McpDetail`       | status                                     | ServerStatus                                | 是   | 测试后的覆盖状态                  |
+| `McpDetail`       | testing                                    | boolean                                     | 是   | 测试按钮 loading                  |
+| `McpDetail`       | testMessage                                | string                                      | 是   | 测试结果说明                      |
+| `McpDetail`       | onEdit/onToggle/onDelete/onTools/onTest    | () => void                                  | 是   | 详情动作                          |
+| `ServerFormModal` | open                                       | boolean                                     | 是   | 是否显示                          |
+| `ServerFormModal` | base                                       | McpServerRecord \| null                     | 是   | null 为新建，否则编辑             |
+| `ServerFormModal` | existingNames                              | string[]                                    | 是   | 名称重复校验                      |
+| `ServerFormModal` | onCancel                                   | () => void                                  | 是   | 关闭                              |
+| `ServerFormModal` | onSubmit                                   | (values: ServerFormValues) => Promise<void> | 是   | 校验通过后保存                    |
+| `ToolPicker`      | open                                       | boolean                                     | 是   | 是否显示                          |
+| `ToolPicker`      | server                                     | McpServerRecord                             | 是   | 标题与工具归属                    |
+| `ToolPicker`      | tools                                      | ToolRecord[]                                | 是   | 当前草稿                          |
+| `ToolPicker`      | query                                      | string                                      | 是   | 工具搜索词                        |
+| `ToolPicker`      | dirty                                      | boolean                                     | 是   | 未保存提示                        |
+| `ToolPicker`      | saving                                     | boolean                                     | 是   | 保存按钮 loading                  |
+| `ToolPicker`      | onQueryChange/onToolsChange/onClose/onSave | 函数                                        | 是   | 搜索、勾选、关闭、保存            |
+
+## State / 副作用
+
+- 页面只保留 UI 局部状态：列表折叠键 `activeKeys`、工具保存中 `toolSaving`、工具弹窗 `toolOpen`；业务状态全部进 `AppState.mcp`。
+- `useNarrowPanel` 用 `ResizeObserver` 观察页面根宽度；宽度小于 768 时详情改用 `PanelDrawer`，否则右侧内联详情。窗口没有 `ResizeObserver` 时退回 `window.resize`。
+- `reload` 由刷新/重试事件调用：先 dispatch `bootstrap/loading`，再 `host.load(scope, root)` 与 `host.snapshot()`，最后 dispatch `bootstrap/loaded`；没有渲染期 RPC。
+- 写操作全部走 `useCommandQueue().run([...])`：保存、启停、删除、工具保存各发一条 `CommandInput`；队列成功后自动 reload 快照。
+- 测试连接走 `host.testConnection(server)`，只把结果写入 `mcp.testStatuses/testMessages` 与工具草稿，不自动修改 catalog 的 `status`（`updateServer: false`）。
+- 删除继承的全局服务器时，文案改为“停用”，仍发 `mcp.delete`；宿主把它解释为当前工作区的停用覆盖。
+
+## 依赖
+
+- antd 6：`Button`、`Space`、`Typography`、`Alert`、`Descriptions`、`Switch`、`Modal`、`Form`、`Input`、`Select`、`Collapse`、`Checkbox`、`Empty`、`Tag`。
+- 共享：`ResourceListShell`、`PanelDrawer`、`EntityRow`、`DetailHeader`、`StatusTag`、`EmptyState`、`ErrorState`、`IconButton`、`KeyValueEditor`、`useCommandQueue`、`useConfirm`、`useToast`。
+- 传输：`src/UI-next/data/host.ts` 的 `PanelHost.load/snapshot/testConnection`；不直接 `fetch`。
+- 类型：`src/shared/types.ts` 的 `McpServerRecord`、`ToolRecord`、`ConnectionOutcome`、`CommandInput`。
+
+## 用法
+
+```tsx
+<AppProviders host={host}>
+  <McpPage />
+</AppProviders>
+```
+
+表单校验与命令构造可独立使用：
+
+```ts
+const issues = validateServerForm(values, existingNames, base?.name ?? null)
+const command = saveServerCommand(values, base, { kind: 'workspace', id })
+```
+
+## 禁忌
+
+- 不把密钥值写进 `McpServerRecord`：表单只保留键名，值走 `secrets.env`/`secrets.headers` 补丁；空值不覆盖已有密钥，`null` 表示删除。
+- 不在页面里直接拼 RPC 或绕过 `useCommandQueue`；所有写都必须经过单例队列。
+- 不用自研 Modal/Drawer/Confirm/Table；表单用 antd Form，窄宽详情复用 `PanelDrawer`，确认用 `useConfirm`。
+- 不把测试连接结果直接写 catalog；只在用户保存后由快照刷新。
+- 名称保存后锁定（编辑态 `Input disabled`）；名称规则固定为 `/^[A-Za-z0-9_-]{1,32}$/`，不要放宽到空格或中文。
+- 工具搜索不改变工具集合；`全选当前结果`/`全部不选`只作用于当前搜索结果。
+
+## 测试
+
+- `tests/UI-next/features/mcp/serverForm.test.ts`（9 条）：默认值/名称规则、编辑回填不回显密钥、oauth 优先、名称重复与改名、stdio/http 必填、键重复与重连窗口、stdio trim 与 secret 删除、bearer 去重 Authorization、空密钥保留。
+- `tests/UI-next/features/mcp/commands.test.ts`（4 条）：`mcp.save` 的 secrets 不进入 server、toggle/delete 的 scope、`mcp.tools` 全量工具、stdio/http 地址回退。
+- `tests/UI-next/features/mcp/selectors.test.ts`（5 条）：本层/继承分组、global 无继承组、按名选中、工具搜索与计数、状态/测试覆盖。
+- `tests/UI-next/features/mcp/McpPage.test.tsx`（6 条）：列表搜索与详情、编辑保存、测试连接、继承服务器停用确认、窄宽 PanelDrawer、工具选择保存。
+- `tests/UI-next/shared/ui/ResourceListShell.test.tsx` 新增 1 条：未保存折叠状态时搜索再清空仍显示全部分组。
+- WP2.1 合计 25 条；`npm run test:next` 为 31 files / 119 tests。
+- 深色真实入口证据：`.omd/baseline/next-wp21-list-dark.png`、`next-wp21-form-errors-dark.png`、`next-wp21-detail-dark.png`、`next-wp21-delete-confirm-dark.png`、`next-wp21-narrow-empty.png`。窄宽截图只证明列表/工具栏切换，Drawer 证据由 RTL 测试提供，因为强制 420px 容器时 antd Drawer 仍按全视口定位。
+
+## 变更记录
+
+- WP2.1：新增 MCP 页、表单纯函数、命令构造、页面 selectors 与 25 条测试；复用 `PanelDrawer` 处理窄宽详情；`ResourceListShell` 修复“无已保存折叠状态时清空搜索导致全部折叠”的共享层缺陷。

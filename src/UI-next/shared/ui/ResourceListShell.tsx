@@ -81,7 +81,10 @@ export function ResourceListShell<T>({
   const handleQueryChange = (value: string) => {
     const wasSearching = searching
     onQueryChange(value)
-    if (wasSearching && value.trim() === '') onActiveKeyChange(storedKeys)
+    if (wasSearching && value.trim() === '') {
+      const restore = storedKeys.length ? storedKeys : groups.map((group) => group.key)
+      onActiveKeyChange(restore)
+    }
   }
 
   const handleActiveKeyChange = (keys: string[]) => {

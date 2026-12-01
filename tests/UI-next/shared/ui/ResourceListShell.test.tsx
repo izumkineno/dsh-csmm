@@ -84,6 +84,19 @@ describe('ResourceListShell', () => {
     expect(screen.getByText('A1')).toBeVisible()
   })
 
+  it('restores all groups when clearing search before any collapse state was saved', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    const search = screen.getByRole('searchbox')
+
+    await user.type(search, 'A')
+    expect(screen.getByText('A1')).toBeVisible()
+    await user.clear(search)
+
+    expect(screen.getByText('A1')).toBeVisible()
+    expect(screen.getByText('B1')).toBeVisible()
+  })
+
   it('shows loading, error and empty states without rendering an empty list', async () => {
     const user = userEvent.setup()
     const retry = vi.fn()

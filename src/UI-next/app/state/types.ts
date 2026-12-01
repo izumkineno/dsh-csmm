@@ -6,6 +6,8 @@ import type {
   GroupRecord,
   McpServerRecord,
   PromptSectionView,
+  ServerStatus,
+  ToolRecord,
   Scope,
   SectionRecord,
   SkillSummary,
@@ -138,6 +140,24 @@ export type AppAction =
   | { type: 'ui/focusRequested' }
   | { type: 'ui/drawerChanged'; open: boolean }
   | { type: 'ui/errorRaised'; error: string }
+  | { type: 'mcp/queryChanged'; query: string }
+  | { type: 'mcp/selected'; name: string | null }
+  | { type: 'mcp/formOpened'; mode: 'create' | 'edit'; name: string | null }
+  | { type: 'mcp/formClosed' }
+  | { type: 'mcp/toolQueryChanged'; name: string; query: string }
+  | { type: 'mcp/toolToggled'; name: string; tool: string; on: boolean }
+  | { type: 'mcp/toolDraftLoaded'; name: string; tools: ToolRecord[] }
+  | { type: 'mcp/toolDraftChanged'; name: string; tools: ToolRecord[] }
+  | { type: 'mcp/toolsSaved'; name: string }
+  | { type: 'mcp/testingStarted'; name: string }
+  | {
+      type: 'mcp/tested'
+      name: string
+      status: ServerStatus
+      message: string
+      tools: ToolRecord[]
+      updateServer: boolean
+    }
   | { type: 'write/started' }
   | { type: 'write/succeeded'; result: CommandResult }
   | { type: 'write/failed'; error: string }

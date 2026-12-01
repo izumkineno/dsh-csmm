@@ -564,3 +564,228 @@ button.csmm-entity-row-main:focus-visible {
 .csmm-markdown .csmm-md-meta-error {
   margin-bottom: 12px;
 }
+
+/* MCP 页：列表/详情两栏，窄宽由 PanelDrawer 承载详情。 */
+.csmm-mcp-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.csmm-mcp-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.csmm-mcp-heading {
+  margin: 0 !important;
+}
+
+.csmm-mcp-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+
+.csmm-mcp-list-pane,
+.csmm-mcp-detail-pane {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--csmm-line);
+  border-radius: var(--csmm-radius);
+  background: var(--csmm-panel);
+}
+
+.csmm-mcp-list-pane {
+  position: sticky;
+  top: 0;
+  max-height: calc(100vh - 220px);
+  overflow: auto;
+}
+
+.csmm-mcp-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.csmm-mcp-row-meta {
+  font-variant-numeric: tabular-nums;
+}
+
+.csmm-mcp-facts {
+  margin-top: 2px;
+}
+
+.csmm-mcp-facts .csmm-descriptions-item-label {
+  width: 96px;
+  color: var(--csmm-muted);
+  font-size: 12px;
+}
+
+.csmm-mcp-instructions {
+  margin-bottom: 0 !important;
+}
+
+.csmm-mcp-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--csmm-line);
+}
+
+.csmm-mcp-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.csmm-mcp-section-heading h5 {
+  margin: 0 !important;
+}
+
+.csmm-mcp-tool-names {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.csmm-mcp-tool-names li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-family: var(--csmm-mono);
+  font-size: 12px;
+}
+
+.csmm-mcp-tool-names li[data-on='true']::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--csmm-ok);
+  content: '';
+}
+
+.csmm-mcp-tool-off {
+  color: var(--csmm-faint);
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+}
+
+.csmm-mcp-tool-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.csmm-mcp-tool-picker-toolbar {
+  width: 100%;
+}
+
+.csmm-mcp-tool-picker-toolbar .csmm-input-search {
+  min-width: 220px;
+}
+
+.csmm-mcp-tool-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 46vh;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--csmm-line);
+  border-radius: var(--csmm-radius);
+}
+
+.csmm-mcp-tool-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-family: var(--csmm-mono);
+  font-size: 12px;
+}
+
+.csmm-mcp-tool-row:hover {
+  background: var(--csmm-panel-2);
+}
+
+.csmm-mcp-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+
+@container csmm-shell (max-width: 1023px) {
+  .csmm-mcp-layout {
+    grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+@container csmm-shell (max-width: 767px) {
+  .csmm-mcp-toolbar {
+    flex-direction: column;
+  }
+
+  .csmm-mcp-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .csmm-mcp-list-pane {
+    position: static;
+    max-height: none;
+  }
+
+  .csmm-mcp-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .csmm-panel-drawer .csmm-drawer-content-wrapper {
+    max-width: 100vw;
+  }
+}
+
+/* 资源列表壳：折叠、搜索与计数。 */
+.csmm-resource-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.csmm-resource-list-title {
+  font-size: 13px;
+}
+
+.csmm-resource-list-group-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.csmm-resource-list .csmm-collapse {
+  border: 0;
+  background: transparent;
+}
+
+.csmm-resource-list .csmm-collapse-item {
+  border-bottom: 1px solid var(--csmm-line);
+}
+
+.csmm-resource-list-item {
+  padding: 2px 0;
+}
