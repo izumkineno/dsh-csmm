@@ -35,6 +35,9 @@
 | EntityRow                | [EntityRow.md](EntityRow.md)                 | done    |
 | KeyValueEditor           | [KeyValueEditor.md](KeyValueEditor.md)       | done    |
 | MarkdownView             | [MarkdownView.md](MarkdownView.md)           | done    |
+| AppShell                 | [AppShell.md](AppShell.md)                   | done    |
+| PageTabs                 | [PageTabs.md](PageTabs.md)                   | done    |
+| ScopeRail                | [ScopeRail.md](ScopeRail.md)                 | done    |
 | MCP 试点（WP2.1）        | 待建                                         | pending |
 | 提示词页（WP3.1）        | 待建                                         | pending |
 | 技能页（WP4.1–4.3）      | 待建                                         | pending |
