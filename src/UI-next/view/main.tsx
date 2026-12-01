@@ -1,10 +1,11 @@
 import { StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CommandQueueProvider } from '../app/CommandQueueProvider'
-import { AppStateProvider } from '../app/state/AppStateProvider'
+import '../styles/index.css'
+import { AppProviders } from '../app/AppProviders'
 import { createAppStateFromSnapshot } from '../app/state/reducer'
 import { NextApp } from '../app/NextApp'
 import { createPanelHost } from '../data/host'
+import { ThemeBridge } from '../theme/ThemeBridge'
 import { formatHostError } from '../../shared/lib/errors'
 import { BootScreen } from './BootScreen'
 
@@ -19,19 +20,23 @@ function render(node: ReactNode): void {
 }
 
 async function boot(): Promise<void> {
-  render(<BootScreen status="loading" />)
+  render(
+    <ThemeBridge>
+      <BootScreen status="loading" />
+    </ThemeBridge>,
+  )
   try {
     const snapshot = await host.snapshot({ kind: 'global' })
     render(
-      <AppStateProvider initialState={createAppStateFromSnapshot(snapshot)}>
-        <CommandQueueProvider host={host}>
-          <NextApp />
-        </CommandQueueProvider>
-      </AppStateProvider>,
+      <AppProviders host={host} initialState={createAppStateFromSnapshot(snapshot)}>
+        <NextApp />
+      </AppProviders>,
     )
   } catch (error) {
     render(
-      <BootScreen status="error" message={formatHostError(error)} onRetry={() => void boot()} />,
+      <ThemeBridge>
+        <BootScreen status="error" message={formatHostError(error)} onRetry={() => void boot()} />
+      </ThemeBridge>,
     )
   }
 }

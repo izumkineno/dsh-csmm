@@ -23,13 +23,13 @@ export function NextApp() {
   const ui = useUi()
   const dispatch = useDispatch()
   return (
-    <Layout style={{ minHeight: '100vh' }}>
+    <Layout style={{ height: '100%' }}>
       <Layout.Header style={{ display: 'flex', alignItems: 'center' }}>
         <Typography.Title level={4} style={{ margin: 0, color: 'inherit' }}>
           CSMM
         </Typography.Title>
       </Layout.Header>
-      <Layout.Content style={{ padding: 24 }}>
+      <Layout.Content style={{ padding: 24, overflow: 'auto' }}>
         <Tabs
           activeKey={ui.tab}
           items={TABS}

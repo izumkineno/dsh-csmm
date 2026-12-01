@@ -8,8 +8,8 @@ dsh-csmm 是 DSH 插件：在全局 / 工作区两个作用域里管理提示词
 
 - 迁移进行中：生产入口仍是旧 MVVM UI（`src/UI`），迁移期只读；新 React UI 在 `src/UI-next`，使用 Ant Design 6，通过 `index.next.html` 与旧 UI 对比，尚未切换。
 - 已完成 Phase 0 的 WP0.1–WP0.6：基线、host-wire golden、`src/client/rpc.ts` 与 `PanelHost`、ESLint/Prettier/Vitest/RTL/build minify/包体预算、AI 索引 A 层、host 差分/契约测试。
-- Phase 1 的 WP1.0 已落地九切片状态层、slice-scoped selectors 与四页占位；WP1.0.1 已完成单例写队列、`CommandInput` 与作用域/迟到响应测试，下一步 WP1.1 主题。
-- `npm test` = 旧 `test:legacy` 357 条 + 新 `test:next` 24 条；旧 `src/UI` 的 336 条测试已逐条登记在 `.omd/specs/ui-migration-test-ledger.md`，随页面迁移更新为 done/waived。
+- Phase 1 的 WP1.0 已落地九切片状态层、slice-scoped selectors 与四页占位；WP1.0.1 已完成单例写队列、`CommandInput` 与作用域/迟到响应测试；WP1.1 已完成 antd 6 ConfigProvider、`prefixCls="csmm"`、弹层挂载与浅/深主题 token，下一步 WP1.2 Shell。
+- `npm test` = 旧 `test:legacy` 357 条 + 新 `test:next` 30 条；旧 `src/UI` 的 336 条测试已逐条登记在 `.omd/specs/ui-migration-test-ledger.md`，随页面迁移更新为 done/waived。
 - [README.md](README.md) 是当前实现的权威说明（安装、存储、RPC、开发、限制）。
 - [docs/ai/INDEX.md](docs/ai/INDEX.md) 是 UI/功能路由的 AI 索引入口；新增或修改界面前先读它。
 - [SPEC.md](SPEC.md) 是早期规范草案，仅作设计参考，不再是实现契约。
@@ -20,7 +20,7 @@ dsh-csmm 是 DSH 插件：在全局 / 工作区两个作用域里管理提示词
 
 ```bash
 npm install
-npm test                 # 旧 357 + 新 24
+npm test                 # 旧 357 + 新 30
 npm run test:legacy      # 旧 tsx --test，迁移期保留
 npm run test:next        # Vitest + RTL（jsdom）
 npm run typecheck        # 三份 tsc：host / ui / client

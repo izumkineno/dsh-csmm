@@ -2,7 +2,7 @@
 
 > 面向 agent 的仓库地图。**A 层**（本文件）按“我要改什么”路由到实现、契约、测试与约束；**B 层**在 [components/README.md](components/README.md)，每个组件一篇；**C 层** `symbols.json` 由 WP7.1 生成。
 >
-> 迁移状态：生产入口仍是旧 MVVM UI（`src/UI`），迁移期只读；新 UI（`src/UI-next`，antd 6）通过 `index.next.html` 对比，尚未切换。Phase 0 已完成，Phase 1 的 WP1.0 状态骨架与四页占位、WP1.0.1 单例写队列/作用域契约已落地；下一步 WP1.1 主题。路线以“旧 UI 当前实现 + 新 UI 目标落点”并列给出；新 UI 目录尚未创建的路径用行内代码标注。
+> 迁移状态：生产入口仍是旧 MVVM UI（`src/UI`），迁移期只读；新 UI（`src/UI-next`，antd 6）通过 `index.next.html` 对比，尚未切换。Phase 0 已完成，Phase 1 的 WP1.0 状态骨架与四页占位、WP1.0.1 单例写队列/作用域契约、WP1.1 主题与 ConfigProvider 已落地；下一步 WP1.2 Shell。路线以“旧 UI 当前实现 + 新 UI 目标落点”并列给出；新 UI 目录尚未创建的路径用行内代码标注。
 >
 > 维护：新增/修改页面、组件、RPC、`Command`，必须更新本文件与组件文档，并跑 `npm run index:check`。
 
@@ -82,9 +82,9 @@
 
 ### 改 Shell / 主题 / 共享组件
 
-- 新 UI：`src/UI-next/app/`、`src/UI-next/theme/`、`src/UI-next/shared/ui/`。
+- 新 UI 主题（WP1.1 已落地）：[tokens.ts](../../src/UI-next/theme/tokens.ts)、[ThemeBridge.tsx](../../src/UI-next/theme/ThemeBridge.tsx)、[AppProviders.tsx](../../src/UI-next/app/AppProviders.tsx)、[styles/index.css](../../src/UI-next/styles/index.css)。
 - 旧 UI 参考：[App.tsx](../../src/UI/view/App.tsx)、[styles.css](../../src/UI/styles.css)、[Modals.tsx](../../src/UI/view/components/Modals.tsx)、[Toast.tsx](../../src/UI/view/components/Toast.tsx)。
-- 测试：新 `tests/UI-next/shared/ui/*.test.tsx`、`tests/UI-next/app/*.test.tsx`。
+- 测试：[tokens.test.ts](../../tests/UI-next/theme/tokens.test.ts)、[ThemeBridge.test.tsx](../../tests/UI-next/theme/ThemeBridge.test.tsx)；共享 UI 与 Shell 测试在 `tests/UI-next/shared/ui/*.test.tsx`、`tests/UI-next/app/*.test.tsx`。
 - 约束：`prefixCls="csmm"`；`getPopupContainer` 挂回面板；共享层无业务语义；Modal/Drawer 焦点与滚动锁走查。
 
 ### 改构建 / 测试 / 规范
