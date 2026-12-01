@@ -2,7 +2,7 @@
 
 > 面向 agent 的仓库地图。**A 层**（本文件）按“我要改什么”路由到实现、契约、测试与约束；**B 层**在 [components/README.md](components/README.md)，每个组件一篇；**C 层** `symbols.json` 由 WP7.1 生成。
 >
-> 迁移状态：生产入口仍是旧 MVVM UI（`src/UI`），迁移期只读；新 UI（`src/UI-next`，antd 6）通过 `index.next.html` 对比，尚未切换。Phase 0 已完成，Phase 1 的 WP1.0 状态骨架与四页占位、WP1.0.1 单例写队列/作用域契约、WP1.1 主题与 ConfigProvider、WP1.2 Shell、WP1.3 共享 UI/hook 已落地；下一步 WP1.4 Markdown。路线以“旧 UI 当前实现 + 新 UI 目标落点”并列给出；新 UI 目录尚未创建的路径用行内代码标注。
+> 迁移状态：生产入口仍是旧 MVVM UI（`src/UI`），迁移期只读；新 UI（`src/UI-next`，antd 6）通过 `index.next.html` 对比，尚未切换。Phase 0 已完成，Phase 1 的 WP1.0 状态骨架与四页占位、WP1.0.1 单例写队列/作用域契约、WP1.1 主题与 ConfigProvider、WP1.2 Shell、WP1.3 共享 UI/hook、WP1.4 Markdown/frontmatter 已落地；下一步 WP1.5 共享层文档种子。路线以“旧 UI 当前实现 + 新 UI 目标落点”并列给出；新 UI 目录尚未创建的路径用行内代码标注。
 >
 > 维护：新增/修改页面、组件、RPC、`Command`，必须更新本文件与组件文档，并跑 `npm run index:check`。
 
@@ -96,6 +96,12 @@
 - 组件文档：[components/README.md](components/README.md) 与各组件页。
 - 测试：[useConfirm.test.tsx](../../tests/UI-next/shared/hooks/useConfirm.test.tsx)、[useToast.test.tsx](../../tests/UI-next/shared/hooks/useToast.test.tsx)、[useLocalStorage.test.tsx](../../tests/UI-next/shared/hooks/useLocalStorage.test.tsx)、[useChrome.test.tsx](../../tests/UI-next/shared/hooks/useChrome.test.tsx)、[format.test.ts](../../tests/UI-next/shared/lib/format.test.ts)、[errors.test.ts](../../tests/UI-next/shared/lib/errors.test.ts)、[primitives.test.tsx](../../tests/UI-next/shared/ui/primitives.test.tsx)、[KeyValueEditor.test.tsx](../../tests/UI-next/shared/ui/KeyValueEditor.test.tsx)、[PanelDrawer.test.tsx](../../tests/UI-next/shared/ui/PanelDrawer.test.tsx)、[ResourceListShell.test.tsx](../../tests/UI-next/shared/ui/ResourceListShell.test.tsx)、[PreviewDrawer.test.tsx](../../tests/UI-next/app/PreviewDrawer.test.tsx)。
 - 约束：共享层不读业务状态、不发 RPC；破坏性操作用 `useConfirm`；提示用 `useToast`；Drawer 焦点与面板滚动锁走 `PanelDrawer`；禁止裸 `Button icon`，用 `IconButton`。
+
+### 改 Markdown 展示 / frontmatter
+
+- 组件（WP1.4 已落地）：[MarkdownView.tsx](../../src/UI-next/shared/ui/MarkdownView.tsx)；解析 [frontmatter.ts](../../src/UI-next/shared/lib/frontmatter.ts)；样式在 [styles/index.css](../../src/UI-next/styles/index.css)。
+- 测试：[MarkdownView.test.tsx](../../tests/UI-next/shared/ui/MarkdownView.test.tsx)、[frontmatter.test.ts](../../tests/UI-next/shared/lib/frontmatter.test.ts)、夹具 [markdown.ts](../../tests/UI-next/fixtures/markdown.ts)。
+- 约束：`skipHtml`；URL 白名单仅 `http:`/`https:`/`mailto:`；外链 `noreferrer noopener`；禁止 `dangerouslySetInnerHTML`；frontmatter 只展示不写回；代码块不做语法高亮；旧 inline 正则的嵌套强调/代码星号 bug 由测试固定。
 
 ### 改构建 / 测试 / 规范
 

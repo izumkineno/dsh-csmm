@@ -418,3 +418,149 @@ button.csmm-entity-row-main:focus-visible {
 .csmm-loading-state {
   padding: 16px;
 }
+
+/* Markdown 展示：只用 token，不引入语法高亮。 */
+.csmm-markdown {
+  min-width: 0;
+  color: var(--csmm-text);
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.csmm-markdown > :first-child {
+  margin-top: 0;
+}
+
+.csmm-markdown .csmm-md-heading {
+  margin: 18px 0 8px;
+  font-weight: 600;
+}
+
+.csmm-markdown .csmm-md-h6 {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.csmm-markdown .csmm-md-paragraph {
+  margin-bottom: 8px;
+}
+
+.csmm-markdown .csmm-md-list {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+
+.csmm-markdown .csmm-md-list-item {
+  margin: 2px 0;
+}
+
+.csmm-markdown .contains-task-list {
+  padding-left: 0;
+  list-style: none;
+}
+
+.csmm-markdown .task-list-item {
+  list-style: none;
+}
+
+.csmm-markdown .csmm-md-task {
+  margin-right: 6px;
+}
+
+.csmm-markdown code {
+  font-family: var(--csmm-mono);
+  font-size: 12px;
+}
+
+.csmm-markdown .csmm-md-inline-code {
+  padding: 1px 4px;
+  border: 1px solid var(--csmm-line);
+  border-radius: 4px;
+  background: var(--csmm-panel-2);
+}
+
+.csmm-markdown .csmm-md-pre {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--csmm-line);
+  border-radius: 8px;
+  background: var(--csmm-panel-2);
+}
+
+.csmm-markdown .csmm-md-pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  white-space: pre;
+}
+
+.csmm-markdown .csmm-md-quote {
+  margin: 0 0 8px;
+  padding: 2px 12px;
+  border-left: 3px solid var(--csmm-accent);
+  color: var(--csmm-muted);
+}
+
+.csmm-markdown .csmm-md-hr {
+  margin: 16px 0;
+  border: 0;
+  border-top: 1px solid var(--csmm-line);
+}
+
+.csmm-markdown .csmm-md-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 8px 0;
+  border-radius: 8px;
+}
+
+.csmm-markdown .csmm-md-link-blocked {
+  color: var(--csmm-muted);
+  text-decoration: line-through;
+}
+
+.csmm-markdown .csmm-md-table-wrap {
+  max-width: 100%;
+  margin: 0 0 10px;
+  overflow-x: auto;
+}
+
+.csmm-markdown .csmm-md-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.csmm-markdown .csmm-md-table th,
+.csmm-markdown .csmm-md-table td {
+  padding: 6px 8px;
+  border: 1px solid var(--csmm-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.csmm-markdown .csmm-md-table th {
+  background: var(--csmm-panel-2);
+  font-weight: 600;
+}
+
+.csmm-markdown .csmm-md-table tbody tr:nth-child(even) {
+  background: var(--csmm-panel-2);
+}
+
+.csmm-markdown .csmm-md-meta {
+  margin-bottom: 16px;
+}
+
+.csmm-markdown .csmm-md-meta .csmm-descriptions-item-label {
+  width: 120px;
+  font-family: var(--csmm-mono);
+  font-size: 12px;
+}
+
+.csmm-markdown .csmm-md-meta-error {
+  margin-bottom: 12px;
+}
