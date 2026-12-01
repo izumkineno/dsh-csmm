@@ -17,24 +17,56 @@
   ],
   "scripts": {
     "dev": "vite",
+    "dev:next": "vite --open /index.next.html",
     "build": "node scripts/build.mjs",
-    "test": "tsx --test tests/shared/*.test.ts tests/host/*.test.ts tests/client/*.test.ts tests/UI/viewmodel/*.test.ts tests/UI/model/*.test.ts tests/UI/view/*.test.ts",
+    "test": "npm run test:legacy && npm run test:next",
+    "test:legacy": "tsx --test tests/shared/*.test.ts tests/host/*.test.ts tests/client/*.test.ts tests/UI/viewmodel/*.test.ts tests/UI/model/*.test.ts tests/UI/view/*.test.ts",
+    "test:next": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc -p tsconfig.host.json --noEmit && tsc -p tsconfig.ui.json --noEmit && tsc -p tsconfig.client.json --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write \"src/UI-next/**/*.{ts,tsx,css}\" \"tests/UI-next/**/*.{ts,tsx}\" \"tests/setup.ts\" \"vitest.config.ts\" \"vite.config.ts\" \"eslint.config.js\" \"scripts/build.mjs\" \"scripts/check-bundle.mjs\" \"scripts/check-ai-index.mjs\" \"docs/ai/**/*.md\" \"package.json\"",
+    "format:check": "prettier --check \"src/UI-next/**/*.{ts,tsx,css}\" \"tests/UI-next/**/*.{ts,tsx}\" \"tests/setup.ts\" \"vitest.config.ts\" \"vite.config.ts\" \"eslint.config.js\" \"scripts/build.mjs\" \"scripts/check-bundle.mjs\" \"scripts/check-ai-index.mjs\" \"docs/ai/**/*.md\" \"package.json\"",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "index:check": "node scripts/check-ai-index.mjs --require-links",
+    "check:ai": "npm run index:check",
+    "verify": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build && npm run check:bundle && npm run index:check",
     "preview": "vite preview",
-    "preview:ui": "vite"
+    "preview:ui": "vite",
+    "preview:next": "vite --open /index.next.html"
   },
   "dependencies": {
+    "@ant-design/icons": "^6.3.4",
+    "antd": "^6.7.2",
+    "dayjs": "^1.11.23",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13",
     "@types/node": "^22.10.0",
     "@types/react": "^18.3.0",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "@vitest/coverage-v8": "^3.2.4",
     "esbuild": "^0.25.0",
+    "eslint": "^9.39.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "globals": "^16.5.0",
+    "jsdom": "^26.1.0",
+    "prettier": "^3.6.2",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
-    "vite": "^5.4.11"
+    "typescript-eslint": "^8.46.0",
+    "vite": "^5.4.11",
+    "vitest": "^3.2.4"
   },
   "dsh": {
     "bundle": {

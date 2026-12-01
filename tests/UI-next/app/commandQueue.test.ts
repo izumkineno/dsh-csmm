@@ -1,0 +1,190 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { Bootstrap, CommandInput } from '../../../src/shared/types'
+import { createCommandQueue, type CommandQueueRuntime } from '../../../src/UI-next/app/commandQueue'
+import { createBootstrap, createSnapshot } from '../fixtures/snapshot'
+
+const GLOBAL = { kind: 'global' as const }
+const WORKSPACE = { kind: 'workspace' as const, id: 'w1' }
+
+function command(name: string): CommandInput {
+  return { type: 'mcp.toggle', scope: GLOBAL, name }
+}
+
+function deferred<T>() {
+  let resolve!: (value: T | PromiseLike<T>) => void
+  let reject!: (reason?: unknown) => void
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
+function runtime(patch: Partial<CommandQueueRuntime> = {}): CommandQueueRuntime {
+  return {
+    host: {
+      send: vi.fn(async () => undefined),
+      load: vi.fn(async () => createBootstrap()),
+      snapshot: vi.fn(async () => createSnapshot()),
+    },
+    initialScopeKey: 'global:',
+    ...patch,
+  }
+}
+
+describe('createCommandQueue', () => {
+  it('serializes concurrent runs so the second send waits for the first', async () => {
+    const gates = [deferred<void>(), deferred<void>()]
+    let active = 0
+    let maxActive = 0
+    const sent: string[] = []
+    const send = vi.fn(async (item: CommandInput) => {
+      active += 1
+      maxActive = Math.max(maxActive, active)
+      const index = item.type === 'mcp.toggle' && item.name === 'b' ? 1 : 0
+      await gates[index].promise
+      active -= 1
+      sent.push(item.type === 'mcp.toggle' ? item.name : '')
+    })
+    const queue = createCommandQueue(runtime({ host: { ...runtime().host, send } }))
+
+    const first = queue.run([command('a')], { scope: GLOBAL })
+    const second = queue.run([command('b')], { scope: GLOBAL })
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1))
+
+    gates[0].resolve()
+    await first
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2))
+    gates[1].resolve()
+    await second
+
+    expect(maxActive).toBe(1)
+    expect(sent).toEqual(['a', 'b'])
+  })
+
+  it('stops at the first failed command and keeps the HostError code', async () => {
+    const send = vi.fn(async (item: CommandInput) => {
+      if (item.type === 'mcp.toggle' && item.name === 'b') {
+        throw Object.assign(new Error('storage busy'), { code: 'E_LOCKED' })
+      }
+    })
+    const load = vi.fn(async () => createBootstrap())
+    const queue = createCommandQueue(runtime({ host: { ...runtime().host, send, load } }))
+
+    const result = await queue.run([command('a'), command('b'), command('c')], {
+      scope: GLOBAL,
+    })
+
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(result.applied).toBe(1)
+    expect(result.failed).toEqual([
+      { index: 1, command: command('b'), error: 'E_LOCKED: storage busy' },
+    ])
+    expect(load).toHaveBeenCalledTimes(1)
+  })
+
+  it('continues after failures when continueOnError is true', async () => {
+    const send = vi.fn(async (item: CommandInput) => {
+      if (item.type === 'mcp.toggle' && item.name === 'b') throw new Error('boom')
+    })
+    const queue = createCommandQueue(runtime({ host: { ...runtime().host, send } }))
+
+    const result = await queue.run(
+      [command('a'), command('b'), command('c')],
+      {
+        scope: GLOBAL,
+      },
+      { continueOnError: true },
+    )
+
+    expect(send).toHaveBeenCalledTimes(3)
+    expect(result.applied).toBe(2)
+    expect(result.failed).toHaveLength(1)
+  })
+
+  it('marks scopeChanged and skips the refresh when scope changed during sends', async () => {
+    const send = vi.fn()
+    const load = vi.fn(async () => createBootstrap())
+    const queue = createCommandQueue(
+      runtime({
+        host: { ...runtime().host, send, load },
+        initialScopeKey: 'global:',
+      }),
+    )
+    send.mockImplementation(async () => {
+      queue.setScopeKey('workspace:w1')
+    })
+
+    const result = await queue.run([command('a')], { scope: GLOBAL })
+
+    expect(result.scopeChanged).toBe(true)
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(load).not.toHaveBeenCalled()
+  })
+
+  it('drops a late snapshot when scope changes while loading', async () => {
+    let current = 'global:'
+    const gate = deferred<Bootstrap>()
+    const load = vi.fn(() => gate.promise)
+    const snapshot = vi.fn(async () => createSnapshot())
+    const onSnapshot = vi.fn()
+    const queue = createCommandQueue(
+      runtime({
+        host: { ...runtime().host, load, snapshot },
+        initialScopeKey: current,
+        onSnapshot,
+      }),
+    )
+
+    const pending = queue.run([command('a')], { scope: GLOBAL })
+    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(1))
+    current = 'workspace:w1'
+    queue.setScopeKey(current)
+    gate.resolve(createBootstrap())
+
+    const result = await pending
+    expect(result.scopeChanged).toBe(true)
+    expect(onSnapshot).not.toHaveBeenCalled()
+  })
+
+  it('reloads once and emits the new snapshot on success', async () => {
+    const next = createSnapshot({ revision: 9 })
+    const load = vi.fn(async () => createBootstrap())
+    const snapshot = vi.fn(async () => next)
+    const onSnapshot = vi.fn()
+    const onFinished = vi.fn()
+    const queue = createCommandQueue(
+      runtime({
+        host: { ...runtime().host, load, snapshot },
+        initialScopeKey: 'workspace:w1',
+        onSnapshot,
+        onFinished,
+      }),
+    )
+
+    const result = await queue.run([command('a')], {
+      scope: WORKSPACE,
+      workspaceRoot: 'E:/w1',
+    })
+
+    expect(result).toEqual({ applied: 1, failed: [], scopeChanged: false })
+    expect(load).toHaveBeenCalledWith(WORKSPACE, 'E:/w1')
+    expect(snapshot).toHaveBeenCalledTimes(1)
+    expect(onSnapshot).toHaveBeenCalledWith(next, WORKSPACE)
+    expect(onFinished).toHaveBeenCalledWith(result)
+  })
+
+  it('reports refresh failures without losing applied commands', async () => {
+    const onRefreshError = vi.fn()
+    const load = vi.fn(async () => {
+      throw Object.assign(new Error('read failed'), { code: 'E_STATE' })
+    })
+    const queue = createCommandQueue(runtime({ host: { ...runtime().host, load }, onRefreshError }))
+
+    const result = await queue.run([command('a')], { scope: GLOBAL })
+
+    expect(result.applied).toBe(1)
+    expect(result.failed).toEqual([])
+    expect(onRefreshError).toHaveBeenCalledWith('read failed（E_STATE）')
+  })
+})

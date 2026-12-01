@@ -1,0 +1,299 @@
+import type {
+  Bootstrap,
+  Command,
+  CommandInput,
+  ConnectionOutcome,
+  DshSkillDetailResult,
+  McpServerRecord,
+  PromptSectionView,
+  RpcError,
+  RpcRequest,
+  Scope,
+  SkillCatalogResult,
+  SkillSourceBackupsResult,
+  SkillSourceRestoreResult,
+  SkillSourceSaveResult,
+  SkillTextsResult,
+  Snapshot,
+  StoreLockClearResult,
+  StoreLockInspection,
+} from '../shared/types'
+
+const ROUTE = '/dsh-csmm/rpc'
+
+/** A failed host RPC with the host error code and HTTP status preserved. */
+export class HostError extends Error {
+  readonly code: string
+  readonly status: number | undefined
+
+  constructor(code: string, status: number | undefined, message: string) {
+    super(message)
+    this.name = 'HostError'
+    this.code = code
+    this.status = status
+  }
+}
+
+/** The JSON envelope returned by the host RPC endpoint. */
+export interface RpcResponse {
+  ok?: boolean
+  snapshot?: Snapshot
+  outcome?: ConnectionOutcome
+  prompts?: PromptSectionView[]
+  catalog?: SkillCatalogResult
+  texts?: Record<string, string>
+  missing?: string[]
+  detail?: DshSkillDetailResult
+  saved?: SkillSourceSaveResult
+  backups?: SkillSourceBackupsResult
+  restored?: SkillSourceRestoreResult
+  locks?: StoreLockInspection[]
+  cleared?: boolean
+  error?: RpcError
+}
+
+export async function requestRpc(
+  body: RpcRequest & { workspaceRoot?: string },
+): Promise<RpcResponse> {
+  const response = await fetch(ROUTE, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  const raw = await response.text()
+  let payload: RpcResponse = {}
+  try {
+    payload = raw ? (JSON.parse(raw) as RpcResponse) : {}
+  } catch {
+    payload = {}
+  }
+  if (!response.ok || payload.ok === false) {
+    if (payload.error?.code) {
+      throw new HostError(
+        payload.error.code,
+        response.status,
+        payload.error.message ?? 'RPC failed',
+      )
+    }
+    throw new HostError(
+      'E_HTTP',
+      response.status,
+      payload.error?.message ?? (raw || `RPC failed: ${response.status}`),
+    )
+  }
+  return payload
+}
+
+export function commandScope(command: CommandInput): Scope | undefined {
+  if (command.type === 'skill.copy') return command.to
+  return 'scope' in command ? command.scope : undefined
+}
+
+export interface RpcSession {
+  bootstrap(): Bootstrap
+  load(scope: Scope, workspaceRoot?: string): Promise<Bootstrap>
+  send(command: CommandInput, workspaceRoot?: string): Promise<void>
+  snapshot(scope?: Scope): Promise<Snapshot>
+  dispatch(command: CommandInput): Promise<Snapshot>
+  revision(): number
+  testConnection(server: McpServerRecord): Promise<ConnectionOutcome>
+  listPrompts(sessionId?: string, presetId?: string): Promise<PromptSectionView[]>
+  listDshSkills(scope?: Scope): Promise<SkillCatalogResult>
+  getSkillTexts(names: string[], scope?: Scope): Promise<SkillTextsResult>
+  getDshSkill(name: string, scope?: Scope): Promise<DshSkillDetailResult>
+  saveDshSkillSource(
+    name: string,
+    text: string,
+    expectedSha256: string,
+    scope: Scope,
+  ): Promise<SkillSourceSaveResult>
+  listDshSkillBackups(name: string, scope: Scope): Promise<SkillSourceBackupsResult>
+  restoreDshSkillBackup(
+    name: string,
+    file: string,
+    expectedSha256: string,
+    scope: Scope,
+  ): Promise<SkillSourceRestoreResult>
+  listStoreLocks(scope?: Scope): Promise<StoreLockInspection[]>
+  clearStoreLock(
+    kind: 'global' | 'workspace',
+    id: string | undefined,
+    expectedFingerprint: string,
+  ): Promise<StoreLockClearResult>
+}
+
+/**
+ * One client-side RPC session: keeps the latest snapshot, the requested
+ * workspace root, and stamps every write with the current revision.
+ */
+export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): RpcSession {
+  let current = initial
+  let root = workspaceRoot
+
+  const syncRoot = (nextRoot?: string): void => {
+    if (nextRoot !== undefined) root = nextRoot || undefined
+  }
+
+  const requireCurrent = (): Snapshot => {
+    if (!current) throw new HostError('E_STATE', undefined, '宿主快照尚未加载')
+    return current
+  }
+
+  const applySnapshot = (result: RpcResponse): Snapshot => {
+    if (!result.snapshot) throw new Error('snapshot missing from response')
+    current = result.snapshot
+    return result.snapshot
+  }
+
+  const dispatchCommand = async (command: CommandInput): Promise<Snapshot> => {
+    const typed = { ...command, expectedRevision: requireCurrent().revision } as Command
+    const result = await requestRpc({
+      method: 'dispatch',
+      command: typed,
+      scope: commandScope(typed),
+      workspaceRoot: root,
+    })
+    return applySnapshot(result)
+  }
+
+  return {
+    bootstrap(): Bootstrap {
+      return requireCurrent().bootstrap
+    },
+    async load(scope: Scope, nextRoot?: string): Promise<Bootstrap> {
+      syncRoot(nextRoot)
+      const result = await requestRpc({ method: 'snapshot', scope, workspaceRoot: root })
+      return applySnapshot(result).bootstrap
+    },
+    async send(command: CommandInput, nextRoot?: string): Promise<void> {
+      syncRoot(nextRoot)
+      await dispatchCommand(command)
+    },
+    async snapshot(scope?: Scope): Promise<Snapshot> {
+      if (!scope) return requireCurrent()
+      const result = await requestRpc({ method: 'snapshot', scope, workspaceRoot: root })
+      return applySnapshot(result)
+    },
+    async dispatch(command: CommandInput): Promise<Snapshot> {
+      return dispatchCommand(command)
+    },
+    revision(): number {
+      return requireCurrent().revision
+    },
+    async testConnection(server: McpServerRecord): Promise<ConnectionOutcome> {
+      const result = await requestRpc({ method: 'testConnection', server, workspaceRoot: root })
+      if (!result.outcome) throw new Error('outcome missing from response')
+      return result.outcome
+    },
+    async listPrompts(sessionId?: string, presetId?: string): Promise<PromptSectionView[]> {
+      const result = await requestRpc({
+        method: 'promptList',
+        sessionId,
+        presetId,
+        workspaceRoot: root,
+      })
+      return result.prompts ?? []
+    },
+    async listDshSkills(scope?: Scope): Promise<SkillCatalogResult> {
+      const result = await requestRpc({ method: 'skillCatalog', scope, workspaceRoot: root })
+      if (!result.catalog) throw new Error('catalog missing from response')
+      return result.catalog
+    },
+    async getSkillTexts(names: string[], scope?: Scope): Promise<SkillTextsResult> {
+      const result = await requestRpc({ method: 'skillTexts', names, scope, workspaceRoot: root })
+      if (!result.texts || !result.missing) {
+        throw new HostError('E_PROTOCOL', undefined, 'texts missing from response')
+      }
+      return { texts: result.texts, missing: result.missing }
+    },
+    async getDshSkill(name: string, scope?: Scope): Promise<DshSkillDetailResult> {
+      const result = await requestRpc({
+        method: 'skillDetail',
+        skillName: name,
+        scope,
+        workspaceRoot: root,
+      })
+      if (!result.detail) throw new Error('detail missing from response')
+      return result.detail
+    },
+    async saveDshSkillSource(
+      name: string,
+      text: string,
+      expectedSha256: string,
+      scope: Scope,
+    ): Promise<SkillSourceSaveResult> {
+      if (!scope || scope.kind !== 'workspace' || !scope.id) {
+        throw new HostError('E_PAYLOAD', undefined, '工作区技能源保存必须带 scope.id')
+      }
+      const result = await requestRpc({
+        method: 'skillSourceSave',
+        skillName: name,
+        scope,
+        workspaceRoot: root,
+        text,
+        expectedSha256,
+      })
+      if (!result.saved) throw new HostError('E_PROTOCOL', undefined, 'saved missing from response')
+      return result.saved
+    },
+    async listDshSkillBackups(name: string, scope: Scope): Promise<SkillSourceBackupsResult> {
+      if (!scope || scope.kind !== 'workspace' || !scope.id) {
+        throw new HostError('E_PAYLOAD', undefined, '工作区技能历史版本必须带 scope.id')
+      }
+      const result = await requestRpc({
+        method: 'skillSourceBackups',
+        skillName: name,
+        scope,
+        workspaceRoot: root,
+      })
+      if (!result.backups) {
+        throw new HostError('E_PROTOCOL', undefined, 'backups missing from response')
+      }
+      return result.backups
+    },
+    async restoreDshSkillBackup(
+      name: string,
+      file: string,
+      expectedSha256: string,
+      scope: Scope,
+    ): Promise<SkillSourceRestoreResult> {
+      if (!scope || scope.kind !== 'workspace' || !scope.id) {
+        throw new HostError('E_PAYLOAD', undefined, '工作区技能历史版本恢复必须带 scope.id')
+      }
+      const result = await requestRpc({
+        method: 'skillSourceRestore',
+        skillName: name,
+        scope,
+        workspaceRoot: root,
+        file,
+        expectedSha256,
+      })
+      if (!result.restored) {
+        throw new HostError('E_PROTOCOL', undefined, 'restored missing from response')
+      }
+      return result.restored
+    },
+    async listStoreLocks(scope?: Scope): Promise<StoreLockInspection[]> {
+      const result = await requestRpc({ method: 'storeLocks', scope, workspaceRoot: root })
+      if (!result.locks) throw new HostError('E_PROTOCOL', undefined, 'locks missing from response')
+      return result.locks
+    },
+    async clearStoreLock(
+      kind: 'global' | 'workspace',
+      id: string | undefined,
+      expectedFingerprint: string,
+    ): Promise<StoreLockClearResult> {
+      const result = await requestRpc({
+        method: 'storeLockClear',
+        kind,
+        id,
+        expectedFingerprint,
+        workspaceRoot: root,
+      })
+      if (result.cleared === undefined) {
+        throw new HostError('E_PROTOCOL', undefined, 'cleared missing from response')
+      }
+      return { cleared: result.cleared }
+    },
+  }
+}

@@ -396,12 +396,12 @@ test('custom, skill copy and mcp commands persist through dispatch', () => {
     name: 'omd',
     expectedRevision: rev,
   }).revision
-  rev = service.dispatch({
+  service.dispatch({
     type: 'mcp.delete',
     scope: { kind: 'global' },
     name: 'omd',
     expectedRevision: rev,
-  }).revision
+  })
 
   const workspace = service.snapshot({ kind: 'workspace', id: wsId })
   assert.equal(workspace.bootstrap.skills.find((s) => s.name === 'alpha')?.label, 'Alpha')

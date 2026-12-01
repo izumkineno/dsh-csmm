@@ -267,7 +267,7 @@ test('openSkillGlobalSave refuses a name without a global definition', () => {
 
 test('saveSkill failure keeps the draft and does not report success', async () => {
   const h = harness(makeState(WORKSPACE, [globalSkill()]), {
-    syncMany: async (list) => ({
+    syncMany: async (_list) => ({
       applied: 0,
       failed: [{ index: 0, command: 'skill.save', error: 'disk full' }],
       scopeChanged: false,
@@ -368,8 +368,7 @@ test('skillDirty ignores the body when the record text is not loaded', () => {
 })
 
 test('saveSkill surfaces the HostError code through commitCommands', async () => {
-  let hRef: ReturnType<typeof harness>
-  hRef = harness(makeState(WORKSPACE, [globalSkill()]), {
+  const hRef = harness(makeState(WORKSPACE, [globalSkill()]), {
     syncMany: (list, opts) => commitCommands({
       host: {
         ...hRef.ctx.host,

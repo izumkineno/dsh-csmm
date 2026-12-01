@@ -1,0 +1,498 @@
+{
+  "schemaVersion": 1,
+  "route": "/dsh-csmm/rpc",
+  "contentType": "application/json",
+  "synthetic": true,
+  "workspaceRoot": "E:/fixtures/dsh-csmm-workspace",
+  "initialSnapshot": {
+    "revision": 7,
+    "bootstrap": {
+      "workspaces": [
+        {
+          "id": "ws-demo",
+          "title": "Demo Workspace",
+          "path": "E:/fixtures/dsh-csmm-workspace",
+          "trusted": true,
+          "current": true
+        }
+      ],
+      "sections": [],
+      "skills": [],
+      "servers": [],
+      "groups": [
+        {
+          "id": "group-demo",
+          "name": "Demo Group",
+          "scope": {
+            "kind": "global"
+          },
+          "enabled": true,
+          "items": []
+        }
+      ],
+      "customs": [],
+      "activeGroup": {
+        "global": "group-demo"
+      },
+      "disabledPrompts": [],
+      "copy": {
+        "skillDir": "skills",
+        "refreshServers": "Refresh servers",
+        "newSkillText": "New skill text",
+        "newSkillDesc": "New skill description",
+        "oauthOn": "OAuth on",
+        "oauthOff": "OAuth off",
+        "serverSaved": "Server saved",
+        "rawSaved": "Raw text saved",
+        "formTesting": "Testing connection",
+        "restart": "Restart required",
+        "configEdit": "Edit config",
+        "toolSaved": "Tools saved",
+        "appTag": "dsh-csmm",
+        "scopeHint": "Current scope"
+      }
+    },
+    "diagnostics": []
+  },
+  "cases": [
+    {
+      "name": "load-global",
+      "operation": "load",
+      "input": {
+        "scope": {
+          "kind": "global"
+        }
+      },
+      "request": {
+        "method": "snapshot",
+        "scope": {
+          "kind": "global"
+        },
+        "workspaceRoot": "E:/fixtures/dsh-csmm-workspace"
+      },
+      "response": {
+        "ok": true,
+        "snapshot": {
+          "revision": 7,
+          "bootstrap": {
+            "workspaces": [
+              {
+                "id": "ws-demo",
+                "title": "Demo Workspace",
+                "path": "E:/fixtures/dsh-csmm-workspace",
+                "trusted": true,
+                "current": true
+              }
+            ],
+            "sections": [],
+            "skills": [],
+            "servers": [],
+            "groups": [
+              {
+                "id": "group-demo",
+                "name": "Demo Group",
+                "scope": {
+                  "kind": "global"
+                },
+                "enabled": true,
+                "items": []
+              }
+            ],
+            "customs": [],
+            "activeGroup": {
+              "global": "group-demo"
+            },
+            "disabledPrompts": [],
+            "copy": {
+              "skillDir": "skills",
+              "refreshServers": "Refresh servers",
+              "newSkillText": "New skill text",
+              "newSkillDesc": "New skill description",
+              "oauthOn": "OAuth on",
+              "oauthOff": "OAuth off",
+              "serverSaved": "Server saved",
+              "rawSaved": "Raw text saved",
+              "formTesting": "Testing connection",
+              "restart": "Restart required",
+              "configEdit": "Edit config",
+              "toolSaved": "Tools saved",
+              "appTag": "dsh-csmm",
+              "scopeHint": "Current scope"
+            }
+          },
+          "diagnostics": []
+        }
+      },
+      "httpStatus": 200,
+      "expect": {
+        "kind": "bootstrap",
+        "workspacePath": "E:/fixtures/dsh-csmm-workspace"
+      }
+    },
+    {
+      "name": "load-root-switch",
+      "operation": "load",
+      "input": {
+        "scope": {
+          "kind": "workspace",
+          "id": "ws-demo"
+        },
+        "nextRoot": "E:/fixtures/dsh-csmm-workspace-2"
+      },
+      "request": {
+        "method": "snapshot",
+        "scope": {
+          "kind": "workspace",
+          "id": "ws-demo"
+        },
+        "workspaceRoot": "E:/fixtures/dsh-csmm-workspace-2"
+      },
+      "response": {
+        "ok": true,
+        "snapshot": {
+          "revision": 9,
+          "bootstrap": {
+            "workspaces": [
+              {
+                "id": "ws-demo",
+                "title": "Demo Workspace",
+                "path": "E:/fixtures/dsh-csmm-workspace-2",
+                "trusted": true,
+                "current": true
+              }
+            ],
+            "sections": [],
+            "skills": [],
+            "servers": [],
+            "groups": [
+              {
+                "id": "group-demo",
+                "name": "Demo Group",
+                "scope": {
+                  "kind": "global"
+                },
+                "enabled": true,
+                "items": []
+              }
+            ],
+            "customs": [],
+            "activeGroup": {
+              "global": "group-demo"
+            },
+            "disabledPrompts": [],
+            "copy": {
+              "skillDir": "skills",
+              "refreshServers": "Refresh servers",
+              "newSkillText": "New skill text",
+              "newSkillDesc": "New skill description",
+              "oauthOn": "OAuth on",
+              "oauthOff": "OAuth off",
+              "serverSaved": "Server saved",
+              "rawSaved": "Raw text saved",
+              "formTesting": "Testing connection",
+              "restart": "Restart required",
+              "configEdit": "Edit config",
+              "toolSaved": "Tools saved",
+              "appTag": "dsh-csmm",
+              "scopeHint": "Current scope"
+            }
+          },
+          "diagnostics": []
+        }
+      },
+      "httpStatus": 200,
+      "expect": {
+        "kind": "bootstrap",
+        "workspacePath": "E:/fixtures/dsh-csmm-workspace-2"
+      }
+    },
+    {
+      "name": "send-skill-copy",
+      "operation": "send",
+      "input": {
+        "command": {
+          "type": "skill.copy",
+          "from": {
+            "kind": "global"
+          },
+          "to": {
+            "kind": "workspace",
+            "id": "ws-demo"
+          },
+          "names": [
+            "demo-skill"
+          ]
+        }
+      },
+      "request": {
+        "method": "dispatch",
+        "command": {
+          "type": "skill.copy",
+          "from": {
+            "kind": "global"
+          },
+          "to": {
+            "kind": "workspace",
+            "id": "ws-demo"
+          },
+          "names": [
+            "demo-skill"
+          ],
+          "expectedRevision": 7
+        },
+        "scope": {
+          "kind": "workspace",
+          "id": "ws-demo"
+        },
+        "workspaceRoot": "E:/fixtures/dsh-csmm-workspace"
+      },
+      "response": {
+        "ok": true,
+        "snapshot": {
+          "revision": 8,
+          "bootstrap": {
+            "workspaces": [
+              {
+                "id": "ws-demo",
+                "title": "Demo Workspace",
+                "path": "E:/fixtures/dsh-csmm-workspace",
+                "trusted": true,
+                "current": true
+              }
+            ],
+            "sections": [],
+            "skills": [],
+            "servers": [],
+            "groups": [
+              {
+                "id": "group-demo",
+                "name": "Demo Group",
+                "scope": {
+                  "kind": "global"
+                },
+                "enabled": true,
+                "items": []
+              }
+            ],
+            "customs": [],
+            "activeGroup": {
+              "global": "group-demo"
+            },
+            "disabledPrompts": [],
+            "copy": {
+              "skillDir": "skills",
+              "refreshServers": "Refresh servers",
+              "newSkillText": "New skill text",
+              "newSkillDesc": "New skill description",
+              "oauthOn": "OAuth on",
+              "oauthOff": "OAuth off",
+              "serverSaved": "Server saved",
+              "rawSaved": "Raw text saved",
+              "formTesting": "Testing connection",
+              "restart": "Restart required",
+              "configEdit": "Edit config",
+              "toolSaved": "Tools saved",
+              "appTag": "dsh-csmm",
+              "scopeHint": "Current scope"
+            }
+          },
+          "diagnostics": []
+        }
+      },
+      "httpStatus": 200,
+      "expect": {
+        "kind": "revision",
+        "revision": 8
+      }
+    },
+    {
+      "name": "send-mcp-toggle",
+      "operation": "send",
+      "input": {
+        "command": {
+          "type": "mcp.toggle",
+          "scope": {
+            "kind": "global"
+          },
+          "name": "demo-server"
+        }
+      },
+      "request": {
+        "method": "dispatch",
+        "command": {
+          "type": "mcp.toggle",
+          "scope": {
+            "kind": "global"
+          },
+          "name": "demo-server",
+          "expectedRevision": 7
+        },
+        "scope": {
+          "kind": "global"
+        },
+        "workspaceRoot": "E:/fixtures/dsh-csmm-workspace"
+      },
+      "response": {
+        "ok": true,
+        "snapshot": {
+          "revision": 8,
+          "bootstrap": {
+            "workspaces": [
+              {
+                "id": "ws-demo",
+                "title": "Demo Workspace",
+                "path": "E:/fixtures/dsh-csmm-workspace",
+                "trusted": true,
+                "current": true
+              }
+            ],
+            "sections": [],
+            "skills": [],
+            "servers": [],
+            "groups": [
+              {
+                "id": "group-demo",
+                "name": "Demo Group",
+                "scope": {
+                  "kind": "global"
+                },
+                "enabled": true,
+                "items": []
+              }
+            ],
+            "customs": [],
+            "activeGroup": {
+              "global": "group-demo"
+            },
+            "disabledPrompts": [],
+            "copy": {
+              "skillDir": "skills",
+              "refreshServers": "Refresh servers",
+              "newSkillText": "New skill text",
+              "newSkillDesc": "New skill description",
+              "oauthOn": "OAuth on",
+              "oauthOff": "OAuth off",
+              "serverSaved": "Server saved",
+              "rawSaved": "Raw text saved",
+              "formTesting": "Testing connection",
+              "restart": "Restart required",
+              "configEdit": "Edit config",
+              "toolSaved": "Tools saved",
+              "appTag": "dsh-csmm",
+              "scopeHint": "Current scope"
+            }
+          },
+          "diagnostics": []
+        }
+      },
+      "httpStatus": 200,
+      "expect": {
+        "kind": "revision",
+        "revision": 8
+      }
+    },
+    {
+      "name": "read-catalog-global",
+      "operation": "readDshSkills",
+      "input": {
+        "scope": {
+          "kind": "global"
+        }
+      },
+      "request": {
+        "method": "skillCatalog",
+        "scope": {
+          "kind": "global"
+        },
+        "workspaceRoot": "E:/fixtures/dsh-csmm-workspace"
+      },
+      "response": {
+        "ok": true,
+        "catalog": {
+          "scannedAt": "2026-01-01T00:00:00.000Z",
+          "skills": [],
+          "errors": [],
+          "shadows": [],
+          "restricted": false
+        }
+      },
+      "httpStatus": 200,
+      "expect": {
+        "kind": "catalog",
+        "skills": 0
+      }
+    },
+    {
+      "name": "read-catalog-untrusted",
+      "operation": "readDshSkills",
+      "input": {
+        "scope": {
+          "kind": "workspace",
+          "id": "ws-demo"
+        }
+      },
+      "request": {
+        "method": "skillCatalog",
+        "scope": {
+          "kind": "workspace",
+          "id": "ws-demo"
+        },
+        "workspaceRoot": "E:/fixtures/dsh-csmm-workspace"
+      },
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "E_WORKSPACE_UNTRUSTED",
+          "message": "workspace is not trusted"
+        }
+      },
+      "httpStatus": 403,
+      "expect": {
+        "kind": "error",
+        "code": "E_WORKSPACE_UNTRUSTED",
+        "status": 403
+      }
+    },
+    {
+      "name": "send-revision-conflict",
+      "operation": "send",
+      "input": {
+        "command": {
+          "type": "mcp.toggle",
+          "scope": {
+            "kind": "global"
+          },
+          "name": "demo-server"
+        }
+      },
+      "request": {
+        "method": "dispatch",
+        "command": {
+          "type": "mcp.toggle",
+          "scope": {
+            "kind": "global"
+          },
+          "name": "demo-server",
+          "expectedRevision": 7
+        },
+        "scope": {
+          "kind": "global"
+        },
+        "workspaceRoot": "E:/fixtures/dsh-csmm-workspace"
+      },
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "E_REVISION",
+          "message": "revision 7 does not match 8"
+        }
+      },
+      "httpStatus": 409,
+      "expect": {
+        "kind": "error",
+        "code": "E_REVISION",
+        "status": 409
+      }
+    }
+  ]
+}

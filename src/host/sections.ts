@@ -12,9 +12,8 @@ import { globalPaths } from './paths'
  */
 export function loadSections(home: string): SectionRecord[] {
   const root = path.join(globalPaths(home).root, 'sections')
-  let entries: fs.Dirent[]
   try {
-    entries = fs.readdirSync(root, { withFileTypes: true })
+    fs.readdirSync(root, { withFileTypes: true })
   } catch {
     return []
   }

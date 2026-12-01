@@ -33,7 +33,9 @@ export interface AgentLike {
   ctx?: {
     systemPrompt?: SystemPromptLike
     tools?: ToolsLike
-    on?: (event: string, listener: (...args: any[]) => unknown) => (() => void) | void
+    // The host invokes listeners with event-specific arguments; never[] keeps the
+    // structural contract assignable without an explicit any.
+    on?: (event: string, listener: (...args: never[]) => unknown) => (() => void) | void
     get?: (name: string) => unknown
     inject?: (
       deps: string[],

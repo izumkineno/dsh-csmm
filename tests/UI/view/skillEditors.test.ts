@@ -16,7 +16,7 @@ import { selectors } from '../../../src/UI/model/selectors'
 import { DSH_POLICY_NOTE, DshPolicyActions, DshShadowDiagnosis, SkillCopyMeta, SkillCopyNote, SkillForkNote, SkillSnapshotNote, SkillTextStatusNote } from '../../../src/UI/view/components/SkillPane'
 import { ItemRow, buildEffectiveText } from '../../../src/UI/view/components/preview/inspector'
 import { DshPolicyConfirmBody, SkillGlobalSaveBody, StoreLocksBody } from '../../../src/UI/view/components/Modals'
-import type { DshPolicyConfirmModal, DshSourceSaveModal, SkillGlobalSaveModal, StoreLockInspection, StoreLocksState } from '../../../src/UI/contracts'
+import type { DshPolicyConfirmModal, DshSourceSaveModal, SkillGlobalSaveModal, StoreLocksState } from '../../../src/UI/contracts'
 import { DshSourceSaveBody } from '../../../src/UI/view/components/Modals'
 
 const draft: SkillDraft = {

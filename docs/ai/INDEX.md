@@ -1,0 +1,101 @@
+# AI 索引
+
+> 面向 agent 的仓库地图。**A 层**（本文件）按“我要改什么”路由到实现、契约、测试与约束；**B 层**在 [components/README.md](components/README.md)，每个组件一篇；**C 层** `symbols.json` 由 WP7.1 生成。
+>
+> 迁移状态：生产入口仍是旧 MVVM UI（`src/UI`），迁移期只读；新 UI（`src/UI-next`，antd 6）通过 `index.next.html` 对比，尚未切换。Phase 0 已完成，Phase 1 的 WP1.0 状态骨架与四页占位、WP1.0.1 单例写队列/作用域契约已落地；下一步 WP1.1 主题。路线以“旧 UI 当前实现 + 新 UI 目标落点”并列给出；新 UI 目录尚未创建的路径用行内代码标注。
+>
+> 维护：新增/修改页面、组件、RPC、`Command`，必须更新本文件与组件文档，并跑 `npm run index:check`。
+
+## 先读
+
+- [AGENTS.md](../../AGENTS.md)：硬规则、命令、提交规范。
+- [README.md](../../README.md)：安装、存储布局、RPC、限制。
+- [components/README.md](components/README.md)：组件文档模板与清单。
+- [exceptions.json](exceptions.json)：索引豁免及到期工作包。
+- [docs/SKILL-PROMPT-SEMANTICS.md](../SKILL-PROMPT-SEMANTICS.md)：技能与提示词语义。
+
+## 按任务路由
+
+### 改 MCP 表单 / 服务器编辑 / 测试连接
+
+- 先读：
+  - [src/UI/viewmodel/serverForm.ts](../../src/UI/viewmodel/serverForm.ts)：纯表单模型、名称规则 `MCP_NAME_RE`、`${ENV}` → `!!js` 线格式、`buildServerInput`。
+  - [src/UI/contracts.ts](../../src/UI/contracts.ts)：`McpServer`、`ServerFormInput`、`ServerFormModal`、`HostPort.testConnection`。
+  - [src/shared/types.ts](../../src/shared/types.ts)：`McpServerRecord`、`Command`、`ConnectionOutcome`。
+- 旧 UI 实现：
+  - [McpPane.tsx](../../src/UI/view/components/McpPane.tsx)：服务器详情、工具白名单、测试连接、启停/删除、编辑配置入口。
+  - [ServerForm.tsx](../../src/UI/view/components/modals/ServerForm.tsx)：添加/编辑表单、密钥只写不读、删除密钥二次确认。
+  - [actions/modals.ts](../../src/UI/viewmodel/actions/modals.ts) 的 `openServerForm` / `saveServer`（:165）：`openServerForm` / `saveServer` 与作用域覆盖逻辑。
+- 新 UI 落点（WP2.1）：
+  - `src/UI-next/features/mcp/{McpPane,McpList,McpDetail,ServerForm,ToolPicker,serverForm,selectors,commands}.tsx`
+  - 传输用 [src/UI-next/data/host.ts](../../src/UI-next/data/host.ts) 的 `PanelHost.testConnection(server)`；不要直接调 `fetch`。
+- 测试：
+  - 旧：无 `serverForm` 直接单测；[tests/UI/viewmodel/trust.test.ts](../../tests/UI/viewmodel/trust.test.ts) 只覆盖 modal 打开。
+  - 新：WP2.1 必须新增 `tests/UI-next/features/mcp/*.test.tsx` 与纯函数 `serverForm.test.ts`。
+- 约束：密钥值不回显，只暴露环境变量/请求头名称；名称只允许 `[A-Za-z0-9_-]{1,32}`；保存前不把无效 URL 落盘；测试连接用宿主 probe，不造 mock。
+
+### 改提示词页
+
+- 旧 UI：[PromptPane.tsx](../../src/UI/view/components/PromptPane.tsx)、[ItemList.tsx](../../src/UI/view/components/ItemList.tsx)、[DetailView.tsx](../../src/UI/view/components/DetailView.tsx)、[useAppViewModel.tsx](../../src/UI/viewmodel/useAppViewModel.tsx)。
+- 新 UI 落点（WP3.1）：`src/UI-next/features/prompts/**`。
+- 测试：旧 [tests/UI/viewmodel/drafts.test.ts](../../tests/UI/viewmodel/drafts.test.ts)、[tests/UI/viewmodel/persist.test.ts](../../tests/UI/viewmodel/persist.test.ts)；新 `tests/UI-next/features/prompts/*.test.tsx`。
+- 约束：提示词段按作用域合并；保存失败保留草稿；自定义段与插件段的来源/只读边界不能混。
+
+### 改技能页 / 技能编辑 / 导入 / DSH 源保存
+
+- 旧 UI：[SkillPane.tsx](../../src/UI/view/components/SkillPane.tsx)、[GroupEditor.tsx](../../src/UI/view/components/GroupEditor.tsx)、[Modals.tsx](../../src/UI/view/components/Modals.tsx)。
+- 新 UI 落点（WP4.1–4.3）：`src/UI-next/features/skills/{SkillsPane,SkillList,SkillDetail,SkillPolicy,SkillEditor,ImportDialog,SkillSourceEditor,SourceDiff,BackupTable}*`。
+- 测试：旧 [tests/UI/viewmodel/skills.test.ts](../../tests/UI/viewmodel/skills.test.ts)、[tests/UI/view/skillEditors.test.ts](../../tests/UI/view/skillEditors.test.ts)、[tests/UI/model/sourceDiff.test.ts](../../tests/UI/model/sourceDiff.test.ts)；新 `tests/UI-next/features/skills/*.test.tsx`。
+- 约束：DSH 源保存必须 SHA-256 CAS；只写当前工作区 project 来源 `.dsh/skills/**/SKILL.md`；备份最多 20 份；插件/用户/全局源只读。
+
+### 改配置集 / 组编辑 / 生效组
+
+- 旧 UI：[GroupEditor.tsx](../../src/UI/view/components/GroupEditor.tsx)、[Modals.tsx](../../src/UI/view/components/Modals.tsx)、[useAppViewModel.tsx](../../src/UI/viewmodel/useAppViewModel.tsx)。
+- 新 UI 落点（WP5.1）：`src/UI-next/features/groups/**`。
+- 测试：旧 [tests/UI/viewmodel/storeLocks.test.ts](../../tests/UI/viewmodel/storeLocks.test.ts)、[tests/UI/viewmodel/persist.test.ts](../../tests/UI/viewmodel/persist.test.ts)；新 `tests/UI-next/features/groups/*.test.tsx`。
+- 约束：空组即白名单；组头全选/清空；跨作用域只提示先切换；技能开关先草稿后保存；锁清理要二次确认。
+
+### 改预览 / token 估算
+
+- 旧 UI：[Preview.tsx](../../src/UI/view/components/Preview.tsx)、[DetailView.tsx](../../src/UI/view/components/DetailView.tsx)。
+- 新 UI 落点（WP5.2）：`src/UI-next/features/preview/**`。
+- 测试：新 `tests/UI-next/features/preview/*.test.tsx`。
+- 约束：估算只用于展示，不参与注入决策；预算/百分比/明细分层；空态与窄宽 Drawer。
+
+### 改 RPC / 传输 / 宿主契约
+
+- 先读：[src/client/rpc.ts](../../src/client/rpc.ts)（唯一传输实现）、[src/client/hostPort.ts](../../src/client/hostPort.ts)（旧 UI 薄适配）、[src/UI-next/data/host.ts](../../src/UI-next/data/host.ts)（新 UI `PanelHost`）。
+- 宿主：[src/host/http.ts](../../src/host/http.ts)（路由/错误映射）、[src/host/service.ts](../../src/host/service.ts)（命令分派）。
+- 契约：[src/shared/types.ts](../../src/shared/types.ts)（`Command`/快照/DTO）。
+- 测试：[tests/client/hostPort.test.ts](../../tests/client/hostPort.test.ts)、[tests/client/panelHost.test.ts](../../tests/client/panelHost.test.ts)、[tests/client/host-diff.test.ts](../../tests/client/host-diff.test.ts)（7 个 golden case 新旧 host 差分）、[tests/client/rpc-contract.test.ts](../../tests/client/rpc-contract.test.ts)（revision/root/commandScope）、[tests/client/wire-harness.ts](../../tests/client/wire-harness.ts)（fetch 捕获与断言）、[tests/fixtures/host-wire/manifest.json](../../tests/fixtures/host-wire/manifest.json)、[tests/host/http.test.ts](../../tests/host/http.test.ts)、[tests/host/service.test.ts](../../tests/host/service.test.ts)。
+- 约束：改 RPC/Command 必须四端同步；`expectedRevision` 只在 `rpc.ts` 注入；错误用 `HostError` + `formatHostError`；host-wire fixtures 在 `tests/fixtures/host-wire/`。
+
+### 改状态 / 命令队列 / 作用域
+
+- 新 UI 状态层（WP1.0 已落地）：[types.ts](../../src/UI-next/app/state/types.ts)、[reducer.ts](../../src/UI-next/app/state/reducer.ts)、[selectors.ts](../../src/UI-next/app/state/selectors.ts)、[DispatchContext.tsx](../../src/UI-next/app/state/DispatchContext.tsx)、[StateContext.tsx](../../src/UI-next/app/state/StateContext.tsx)、[AppStateProvider.tsx](../../src/UI-next/app/state/AppStateProvider.tsx)。
+- 页面切片：[prompts/state.ts](../../src/UI-next/features/prompts/state.ts)、[skills/state.ts](../../src/UI-next/features/skills/state.ts)、[mcp/state.ts](../../src/UI-next/features/mcp/state.ts)、[groups/state.ts](../../src/UI-next/features/groups/state.ts)、[preview/state.ts](../../src/UI-next/features/preview/state.ts)。
+- 入口：[view/main.tsx](../../src/UI-next/view/main.tsx) 在模块级 `await host.snapshot({kind:'global'})` 后注入 `initialState`；[NextApp.tsx](../../src/UI-next/app/NextApp.tsx) 只消费状态与 dispatch。
+- 队列（WP1.0.1 已落地）：[commandQueue.ts](../../src/UI-next/app/commandQueue.ts)、[CommandQueueProvider.tsx](../../src/UI-next/app/CommandQueueProvider.tsx)、[useCommandQueue.ts](../../src/UI-next/shared/hooks/useCommandQueue.ts)；命令类型用 [shared/types.ts](../../src/shared/types.ts) 的 `CommandInput`，`expectedRevision` 只在 [rpc.ts](../../src/client/rpc.ts) 发送前盖当前值；测试见 [commandQueue.test.ts](../../tests/UI-next/app/commandQueue.test.ts) 与 [useCommandQueue.test.tsx](../../tests/UI-next/shared/hooks/useCommandQueue.test.tsx)。
+- 旧 UI（只读参考）：[useAppViewModel.tsx](../../src/UI/viewmodel/useAppViewModel.tsx)、[state.ts](../../src/UI/viewmodel/state.ts)。
+- 测试：[reducer.test.ts](../../tests/UI-next/app/state/reducer.test.ts)、[selectors.test.ts](../../tests/UI-next/app/state/selectors.test.ts)、[immutable.test.ts](../../tests/UI-next/shared/lib/immutable.test.ts)、[NextApp.test.tsx](../../tests/UI-next/app/NextApp.test.tsx)。
+- 约束：禁止 `cloneState`；禁止 render 期写 ref；selector 接收各自 slice；`scopeKey` 必须等于 `${kind}:${id ?? ''}`；作用域切换丢弃迟到响应；异步放事件/自定义 Hook。
+
+### 改 Shell / 主题 / 共享组件
+
+- 新 UI：`src/UI-next/app/`、`src/UI-next/theme/`、`src/UI-next/shared/ui/`。
+- 旧 UI 参考：[App.tsx](../../src/UI/view/App.tsx)、[styles.css](../../src/UI/styles.css)、[Modals.tsx](../../src/UI/view/components/Modals.tsx)、[Toast.tsx](../../src/UI/view/components/Toast.tsx)。
+- 测试：新 `tests/UI-next/shared/ui/*.test.tsx`、`tests/UI-next/app/*.test.tsx`。
+- 约束：`prefixCls="csmm"`；`getPopupContainer` 挂回面板；共享层无业务语义；Modal/Drawer 焦点与滚动锁走查。
+
+### 改构建 / 测试 / 规范
+
+- [vite.config.ts](../../vite.config.ts)（双入口 + RPC 代理）、[scripts/build.mjs](../../scripts/build.mjs)（host/client 两段 minify + metafile）、[scripts/check-bundle.mjs](../../scripts/check-bundle.mjs)（预算）、[scripts/check-ai-index.mjs](../../scripts/check-ai-index.mjs)（本索引检查）。
+- [package.json](../../package.json)：`verify` 是总门禁；`test:legacy` 迁移期保留。
+- [eslint.config.js](../../eslint.config.js)、[.prettierrc](../../.prettierrc)、[vitest.config.ts](../../vitest.config.ts)、[tests/setup.ts](../../tests/setup.ts)。
+- 约束：新增依赖先量 raw/gzip；client 预算 1.6 MB raw / 500 KB gzip；build 必须 minify；旧测试账本在 `.omd/specs/ui-migration-test-ledger.md`。
+
+### 改 AI 索引 / 文档
+
+- 本文件是 A 层唯一入口；组件文档模板在 [components/README.md](components/README.md)；豁免在 [exceptions.json](exceptions.json)。
+- 检查器：[scripts/check-ai-index.mjs](../../scripts/check-ai-index.mjs)。
+- 规则：新增导出组件必须有组件文档；新增页面必须有路由行；链接必须可点；`npm run index:check` 必须过。

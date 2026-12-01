@@ -1,0 +1,143 @@
+import type {
+  CommandInput,
+  CopyStrings,
+  Diagnostic,
+  DshSkill,
+  GroupRecord,
+  McpServerRecord,
+  PromptSectionView,
+  Scope,
+  SectionRecord,
+  SkillSummary,
+  Snapshot,
+  StoreLockInspection,
+  WorkspaceRecord,
+  CustomPromptRecord,
+} from '../../../shared/types'
+import type { GroupsState } from '../../features/groups/state'
+import type { McpState } from '../../features/mcp/state'
+import type { PreviewState } from '../../features/preview/state'
+import type { PromptDetailKind, PromptsState } from '../../features/prompts/state'
+import type { SkillsState } from '../../features/skills/state'
+
+export type PageTab = 'prompt' | 'skill' | 'mcp' | 'manage'
+
+export interface DshCatalogState {
+  status: 'idle' | 'loading' | 'ready' | 'error'
+  error: string | null
+  scannedAt?: string
+  shadows?: { name: string; source: string }[]
+  restricted?: boolean
+}
+
+export interface CatalogState {
+  /** 宿主快照里的全部 section/context；按 kind 在 selector 里拆分。 */
+  sections: SectionRecord[]
+  /** 运行时装配出的工具定义；旧 UI 的 listPrompts 结果。 */
+  tools: PromptSectionView[]
+  customs: CustomPromptRecord[]
+  skills: SkillSummary[]
+  dshSkills: DshSkill[]
+  dshCatalog: DshCatalogState
+  servers: McpServerRecord[]
+  groups: GroupRecord[]
+}
+
+export interface ToolOverride {
+  [tool: string]: boolean
+}
+
+export interface Overrides {
+  skill: Record<string, Record<string, boolean>>
+  mcp: Record<string, Record<string, boolean>>
+  tool: Record<string, Record<string, ToolOverride>>
+}
+
+export interface SessionBootstrapState {
+  status: 'idle' | 'loading' | 'ready' | 'error'
+  revision: number
+  error: string | null
+  diagnostics: Diagnostic[]
+}
+
+export interface StoreLocksState {
+  status: 'idle' | 'loading' | 'ready' | 'error'
+  locks: StoreLockInspection[]
+  error: string | null
+  clearingKey: string | null
+}
+
+export interface LivePromptsState {
+  status: 'idle' | 'loading' | 'ready' | 'error'
+  prompts: PromptSectionView[]
+  error: string | null
+}
+
+export interface SessionState {
+  scope: Scope
+  workspaces: WorkspaceRecord[]
+  activeGroup: Record<string, string>
+  overrides: Overrides
+  storeLocks: StoreLocksState
+  livePrompts: LivePromptsState
+  contextWindow?: number
+  bootstrap: SessionBootstrapState
+  copy: CopyStrings | null
+}
+
+export type DetailRef =
+  | { kind: 'prompt'; name: string; promptKind: PromptDetailKind }
+  | { kind: 'skill' | 'mcp'; name: string }
+
+export interface UiState {
+  tab: PageTab
+  detail: DetailRef | null
+  /** 每次导航完成自增，供主区容器把焦点移回标题。 */
+  mainFocusRequest: number
+  navDrawerOpen: boolean
+  lastError: string | null
+}
+
+export interface CommandFailure {
+  index: number
+  command: CommandInput
+  error: string
+}
+
+export interface CommandResult {
+  applied: number
+  failed: CommandFailure[]
+  scopeChanged: boolean
+}
+
+export interface WriteState {
+  pending: number
+  lastResult: CommandResult | null
+  lastError: string | null
+}
+
+export interface AppState {
+  session: SessionState
+  catalog: CatalogState
+  prompts: PromptsState
+  skills: SkillsState
+  mcp: McpState
+  groups: GroupsState
+  preview: PreviewState
+  ui: UiState
+  write: WriteState
+}
+
+export type AppAction =
+  | { type: 'bootstrap/loading' }
+  | { type: 'bootstrap/loaded'; snapshot: Snapshot; scope: Scope }
+  | { type: 'bootstrap/failed'; error: string }
+  | { type: 'scope/changed'; scope: Scope }
+  | { type: 'ui/tabChanged'; tab: PageTab }
+  | { type: 'ui/detailChanged'; detail: DetailRef | null }
+  | { type: 'ui/focusRequested' }
+  | { type: 'ui/drawerChanged'; open: boolean }
+  | { type: 'ui/errorRaised'; error: string }
+  | { type: 'write/started' }
+  | { type: 'write/succeeded'; result: CommandResult }
+  | { type: 'write/failed'; error: string }

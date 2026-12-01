@@ -18,7 +18,7 @@ import { createNavigationActions } from '../../../src/UI/viewmodel/actions/navig
 import { createResourceActions } from '../../../src/UI/viewmodel/actions/resources'
 import { createToastActions } from '../../../src/UI/viewmodel/actions/toasts'
 import { cloneState, makeInitialState } from '../../../src/UI/viewmodel/state'
-import { scopeKey, selectors } from '../../../src/UI/model/selectors'
+import { scopeKey } from '../../../src/UI/model/selectors'
 
 const GLOBAL: Scope = { kind: 'global', id: null }
 const KEY = scopeKey(GLOBAL)

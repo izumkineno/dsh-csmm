@@ -1,37 +1,52 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { build } from "esbuild";
+import { mkdir, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
 
-const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const dist = join(root, "dist");
+const root = dirname(dirname(fileURLToPath(import.meta.url)))
+const dist = join(root, 'dist')
+const metaDir = join(root, '.omd', 'build')
 
-await mkdir(dist, { recursive: true });
+await mkdir(dist, { recursive: true })
+await mkdir(metaDir, { recursive: true })
 
-await build({
-  entryPoints: [join(root, "src/host/index.ts")],
-  outfile: join(dist, "index.js"),
+const host = await build({
+  entryPoints: [join(root, 'src/host/index.ts')],
+  outfile: join(dist, 'index.js'),
   bundle: true,
-  format: "esm",
-  platform: "node",
-  target: "node22",
-  logLevel: "info",
-});
+  format: 'esm',
+  platform: 'node',
+  target: 'node22',
+  minify: true,
+  keepNames: true,
+  metafile: true,
+  logLevel: 'info',
+})
+
+await writeFile(join(metaDir, 'meta.host.json'), JSON.stringify(host.metafile ?? {}, null, 2))
 
 const client = await build({
-  entryPoints: [join(root, "src/client/index.tsx")],
+  entryPoints: [join(root, 'src/client/index.tsx')],
   bundle: true,
   write: false,
-  format: "cjs",
-  platform: "browser",
-  target: "es2022",
-  jsx: "automatic",
-  loader: { ".css": "text" },
-  external: ["react", "react/jsx-runtime", "react-dom"],
-  logLevel: "info",
-});
+  format: 'cjs',
+  platform: 'browser',
+  target: 'es2022',
+  jsx: 'automatic',
+  loader: { '.css': 'text' },
+  external: ['react', 'react/jsx-runtime', 'react-dom'],
+  minify: true,
+  keepNames: true,
+  metafile: true,
+  logLevel: 'info',
+})
 
-const body = client.outputFiles[0].text.trimEnd();
+await writeFile(join(metaDir, 'meta.client.json'), JSON.stringify(client.metafile ?? {}, null, 2))
+
+const output = client.outputFiles?.[0]
+if (!output) throw new Error('esbuild produced no client output')
+
+const body = output.text.trimEnd()
 const wrapped = `(function () {
   var host = typeof window !== "undefined" ? window : globalThis;
   if (!host.__ModuleLoader__) {
@@ -47,7 +62,14 @@ ${body}
     }
   });
 })();
-`;
+`
 
-await writeFile(join(dist, "client.js"), wrapped);
-console.log("built dist/index.js and dist/client.js");
+await writeFile(join(dist, 'client.js'), wrapped)
+
+const hostBytes = Object.values(host.metafile?.outputs ?? {}).reduce(
+  (sum, out) => sum + out.bytes,
+  0,
+)
+console.log(
+  `built dist/index.js (${hostBytes} B) and dist/client.js (${Buffer.byteLength(wrapped, 'utf8')} B)`,
+)

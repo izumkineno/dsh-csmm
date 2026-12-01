@@ -369,6 +369,11 @@ interface WriteBase {
   expectedRevision: number
 }
 
+type WithoutRevision<T> = T extends unknown ? Omit<T, 'expectedRevision'> : never
+
+/** 调用方提交的写命令：revision 只由传输层注入，调用点不填。 */
+export type CommandInput = WithoutRevision<Command>
+
 export type Command =
   | (WriteBase & { type: 'group.save'; scope: Scope; group: GroupRecord; name: string })
   | (WriteBase & { type: 'group.activate'; scope: Scope; group: GroupRecord; name: string })

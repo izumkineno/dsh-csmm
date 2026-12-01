@@ -6,8 +6,12 @@ dsh-csmm 是 DSH 插件：在全局 / 工作区两个作用域里管理提示词
 
 ## 当前状态
 
-- 已有实现：侧边栏面板、双作用域 store、RPC 后端、按 agent 注入提示词与技能、按组过滤提示词段、DSH 技能注册表自动加载/按来源分组/按需正文、插件技能编辑与 Markdown/目录导入、DSH 全局/用户技能复制到工作区、DSH 工作区源技能 `SKILL.md` 编辑（SHA 校验/备份/原子写）、DSH 技能的作用域策略与根优先级（`skillPolicy`，工作区覆盖全局、缺失继承；停用注册运行时遮蔽；策略提交后即时重注册存活 agent，并广播失效通知清空浏览器端技能菜单缓存）、配置集页的 DSH 技能来源分组、组头全选/清空、行内启停开关与详情策略操作（技能开关先记本页草稿，点保存后才写入），以及三张资源页共用的可折叠列表壳。
+- 迁移进行中：生产入口仍是旧 MVVM UI（`src/UI`），迁移期只读；新 React UI 在 `src/UI-next`，使用 Ant Design 6，通过 `index.next.html` 与旧 UI 对比，尚未切换。
+- 已完成 Phase 0 的 WP0.1–WP0.6：基线、host-wire golden、`src/client/rpc.ts` 与 `PanelHost`、ESLint/Prettier/Vitest/RTL/build minify/包体预算、AI 索引 A 层、host 差分/契约测试。
+- Phase 1 的 WP1.0 已落地九切片状态层、slice-scoped selectors 与四页占位；WP1.0.1 已完成单例写队列、`CommandInput` 与作用域/迟到响应测试，下一步 WP1.1 主题。
+- `npm test` = 旧 `test:legacy` 357 条 + 新 `test:next` 24 条；旧 `src/UI` 的 336 条测试已逐条登记在 `.omd/specs/ui-migration-test-ledger.md`，随页面迁移更新为 done/waived。
 - [README.md](README.md) 是当前实现的权威说明（安装、存储、RPC、开发、限制）。
+- [docs/ai/INDEX.md](docs/ai/INDEX.md) 是 UI/功能路由的 AI 索引入口；新增或修改界面前先读它。
 - [SPEC.md](SPEC.md) 是早期规范草案，仅作设计参考，不再是实现契约。
 - [VSCODE-MAPPING.md](VSCODE-MAPPING.md) 只是概念类比，非规范。
 - 浏览器测试资料在 `docs/`。
@@ -16,12 +20,18 @@ dsh-csmm 是 DSH 插件：在全局 / 工作区两个作用域里管理提示词
 
 ```bash
 npm install
-npm test                 # tsx --test，当前 336 条
-npm run build            # 产出 dist/index.js + dist/client.js
-npm run preview:ui       # Vite 预览，经代理访问真实宿主 RPC
-npx tsc -p tsconfig.host.json --noEmit
-npx tsc -p tsconfig.ui.json --noEmit
-npx tsc -p tsconfig.client.json --noEmit
+npm test                 # 旧 357 + 新 24
+npm run test:legacy      # 旧 tsx --test，迁移期保留
+npm run test:next        # Vitest + RTL（jsdom）
+npm run typecheck        # 三份 tsc：host / ui / client
+npm run lint             # ESLint flat config
+npm run format:check     # Prettier
+npm run build            # dist/index.js + dist/client.js（minify）
+npm run check:bundle     # raw/gzip 预算
+npm run index:check      # AI 索引链接/必填文件/组件标题
+npm run verify           # lint -> format -> typecheck -> test -> build -> bundle -> index
+npm run dev:next         # 开发新 UI：/index.next.html
+npm run preview:next     # 同上，Vite 开发服务器
 ```
 
 `tsc -p .` 会因 `tests/` 下的旧夹具报错；类型检查以三份分配置为准。
@@ -31,10 +41,11 @@ npx tsc -p tsconfig.client.json --noEmit
 ```
 src/shared/   类型与作用域解析
 src/host/     宿主：store / service / http RPC / materialize / prompts / sections
-src/client/   浏览器侧 HostPort 与面板挂载
-src/UI/       面板 MVVM（contracts / model / viewmodel / view）
-tests/        shared + host + client + UI 单测
-docs/         浏览器测试矩阵、清单与 SOP
+src/client/   浏览器侧传输层 rpc.ts、旧 HostPort 适配与面板挂载
+src/UI/       旧 MVVM UI（只读；WP7.2b 删除）
+src/UI-next/  新 React UI（antd 6 / feature folders / app state / shared）
+tests/        shared + host + client 单测；tests/UI-next 为新 UI 的 Vitest/RTL
+docs/ai/      AI 索引：INDEX.md、components/、exceptions.json、symbols.json（WP7.1）
 ```
 
 ## 硬规则
@@ -46,10 +57,13 @@ docs/         浏览器测试矩阵、清单与 SOP
 5. **写路径受限**：只写 `$DSH_HOME/dsh-csmm/` 与 `<workspace>/.dsh/<workspace-id>/`；`.dsh/` 不入库。唯一受控例外：`skillSourceSave` 可改写当前工作区 project 来源的 `.dsh/skills/**/SKILL.md`（必须位于该工作区内、非符号链接）；写入前按 SHA-256 校验并在 `<workspace>/.dsh/<workspace-id>/skill-backups/` 留旧字节（0600，最多 20 份），原子写。项目 `.agents` 技能归 Git 管理，插件只读；不得写全局/用户技能源。`skillPolicy` 只写插件 store，不改 DSH 源。
 6. **契约同步**：改 RPC 或 `Command` 时，同时更新 `src/shared/types.ts`、host、client 与 UI，避免两侧漂移。
 7. **不要复活 mock**：面板数据只来自宿主 RPC；宿主不可达时显示错误与重试。
-8. **声称完成前必须实跑**：`npm test`、三份 `tsc`、`npm run build`；只报实际命令与结果。
+8. **声称完成前必须实跑**：`npm run verify`（含 `npm test`、三份 `tsc`、`npm run build`）；只报实际命令与结果。
 9. **不主动做兼容**：没有明确要求兼容旧版本 / 旧数据时，禁止添加迁移、回退、双读双写、特性探测等兼容代码；旧字段直接删，旧语义直接用新规则替换，旧数据由用户自行处理。确需兼容时先问清范围与期限。
-10. **UI 先看同类再动手**：修改/新增界面前，必须先找同类组件与既有样式类（如 `res-head` / `count` / `muted` / `tag` / `pill`），沿用其结构与视觉；计数用 `count`、token 估算用 `muted`、分类/状态才用 `tag`。禁止没看同类样式就新造一套。
+10. **UI 先查索引，新 UI 只用 antd**：修改/新增界面前必须先读 [docs/ai/INDEX.md](docs/ai/INDEX.md) 与同类组件文档；新 UI 的按钮、输入、选择、弹窗、抽屉、表单校验、提示、确认、Tabs、Tooltip 一律用 Ant Design 6；自研只保留领域组合（如组规则编辑、技能分栏编辑、预览排版），禁止新造交互原语。旧 `src/UI` 在 WP7.2b 前只读。
 11. **证据不足不下结论**：当结论需要综合多条证据推导时，禁止仅凭少量证据与思维惯性就立即输出结论；先核实证据是否足够支撑，不足就说明缺什么、继续查证或明确标注不确定性，不得把推测写成结论。
+12. **旧 UI 只读，禁止渐进迁移**：新界面只写 `src/UI-next/`；`index.html` 与 `src/client/index.tsx` 的生产挂载在 WP7.2a 前不动；对比走 `index.next.html`；通过后一次性切换并删除旧 UI。
+13. **React 主流规则**：组件/Hook 必须纯；不在 render 期写 ref/state；不使用 `cloneState`；状态用 `useReducer` + 不可变 helper；Effect 只同步外部系统；Hooks 只在顶层；props/state 是不可变快照；异步放事件处理器或自定义 Hook。
+14. **AI 索引同步**：新增/修改页面、组件、RPC、`Command`，必须同步更新 [docs/ai/INDEX.md](docs/ai/INDEX.md) 与对应组件文档；`npm run index:check` 必须通过。
 
 ## 提交规范
 
@@ -75,10 +89,11 @@ refactor(host): 拆分提示词注入模块
 
 ## 文档指针
 
-| 需要什么                  | 去哪里                                                                                                                                                          |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 安装、存储布局、RPC、限制 | [README.md](README.md)                                                                                                                                           |
-| 技能与提示词语义          | [docs/SKILL-PROMPT-SEMANTICS.md](docs/SKILL-PROMPT-SEMANTICS.md)                                                                                                  |
-| 早期设计草案（参考）      | [SPEC.md](SPEC.md)                                                                                                                                               |
-| VS Code 配置类比          | [VSCODE-MAPPING.md](VSCODE-MAPPING.md)                                                                                                                           |
-| 浏览器回归测试            | [docs/BROWSER-TEST-MATRIX.md](docs/BROWSER-TEST-MATRIX.md)、[docs/TEST-CHECKLIST.md](docs/TEST-CHECKLIST.md)、[docs/BROWSER-TEST-SOP.md](docs/BROWSER-TEST-SOP.md) |
+| 需要什么 | 去哪里 |
+| --- | --- |
+| 安装、存储布局、RPC、限制 | [README.md](README.md) |
+| AI 路由 / 组件目录 / 索引规则 | [docs/ai/INDEX.md](docs/ai/INDEX.md) |
+| 技能与提示词语义 | [docs/SKILL-PROMPT-SEMANTICS.md](docs/SKILL-PROMPT-SEMANTICS.md) |
+| 早期设计草案（参考） | [SPEC.md](SPEC.md) |
+| VS Code 配置类比 | [VSCODE-MAPPING.md](VSCODE-MAPPING.md) |
+| 浏览器回归测试 | [docs/BROWSER-TEST-MATRIX.md](docs/BROWSER-TEST-MATRIX.md)、[docs/TEST-CHECKLIST.md](docs/TEST-CHECKLIST.md)、[docs/BROWSER-TEST-SOP.md](docs/BROWSER-TEST-SOP.md) |

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "updatedAt": "2026-11-30",
+  "exceptions": [
+    {
+      "path": "src/UI/**",
+      "reason": "旧 MVVM UI 在 WP7.2b 前只读；组件文档只覆盖新 UI，不复制旧实现说明。",
+      "until": "WP7.2b",
+      "owner": "captain"
+    },
+    {
+      "path": "src/UI-next/features/mcp/**",
+      "reason": "WP2.1 试点落地前尚无导出组件；试点通过后按模板补文档。",
+      "until": "WP2.2",
+      "owner": "captain"
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+import { createSnapshot } from '../../fixtures/snapshot'
+import {
+  appReducer,
+  createAppStateFromSnapshot,
+  createInitialAppState,
+} from '../../../../src/UI-next/app/state/reducer'
+import { selectRevision } from '../../../../src/UI-next/app/state/selectors'
+
+describe('appReducer', () => {
+  it('builds a ready state from the first snapshot', () => {
+    const snapshot = createSnapshot({
+      revision: 5,
+      bootstrap: {
+        sections: [{ name: 's1', source: 'src', tokens: 1, kind: 'section', text: 'x' }],
+        disabledPrompts: ['s1'],
+      },
+    })
+    const state = createAppStateFromSnapshot(snapshot)
+    expect(state.session.bootstrap).toMatchObject({ status: 'ready', revision: 5, error: null })
+    expect(state.session.copy).toEqual(snapshot.bootstrap.copy)
+    expect(state.catalog.sections).toHaveLength(1)
+    expect(state.prompts.disabled).toEqual(['s1'])
+  })
+
+  it('keeps page state when reloading the same scope', () => {
+    let state = createAppStateFromSnapshot(createSnapshot({ revision: 5 }))
+    state = appReducer(state, { type: 'ui/tabChanged', tab: 'mcp' })
+    state = appReducer(state, { type: 'ui/detailChanged', detail: { kind: 'mcp', name: 'm1' } })
+    state = appReducer(state, {
+      type: 'bootstrap/loaded',
+      scope: { kind: 'global' },
+      snapshot: createSnapshot({ revision: 6 }),
+    })
+    expect(selectRevision(state.session)).toBe(6)
+    expect(state.ui.tab).toBe('mcp')
+    expect(state.ui.detail).toEqual({ kind: 'mcp', name: 'm1' })
+  })
+
+  it('resets page state and requests focus when the scope changes', () => {
+    const state = createAppStateFromSnapshot(createSnapshot({ revision: 5 }))
+    const next = appReducer(state, {
+      type: 'bootstrap/loaded',
+      scope: { kind: 'workspace', id: 'w1' },
+      snapshot: createSnapshot({ revision: 1 }),
+    })
+    expect(next.ui.tab).toBe('prompt')
+    expect(next.ui.detail).toBeNull()
+    expect(next.ui.mainFocusRequest).toBe(state.ui.mainFocusRequest + 1)
+    expect(next.catalog.sections).toHaveLength(0)
+  })
+
+  it('records raised UI errors without touching write pending', () => {
+    const state = appReducer(createInitialAppState(), {
+      type: 'ui/errorRaised',
+      error: '读刷新失败',
+    })
+    expect(state.ui.lastError).toBe('读刷新失败')
+    expect(state.write.pending).toBe(0)
+  })
+
+  it('tracks pending writes and clamps at zero', () => {
+    let state = createInitialAppState()
+    state = appReducer(state, { type: 'write/started' })
+    expect(state.write.pending).toBe(1)
+    state = appReducer(state, {
+      type: 'write/succeeded',
+      result: { applied: 1, failed: [], scopeChanged: false },
+    })
+    expect(state.write.pending).toBe(0)
+    state = appReducer(state, { type: 'write/failed', error: 'boom' })
+    expect(state.write.pending).toBe(0)
+    expect(state.write.lastError).toBe('boom')
+  })
+})

@@ -246,7 +246,7 @@ test('disabled prompt sections are filtered per agent', async () => {
   const agent: AgentLike = {
     id: 'a1',
     ctx: {
-      on: (_event: string, fn: (...args: any[]) => unknown) => {
+      on: (_event: string, fn: (...args: never[]) => unknown) => {
         listener = fn as typeof listener
         return () => {}
       },
@@ -282,7 +282,7 @@ test('a group that selects DSH sections acts as an allowlist', async () => {
   const agent: AgentLike = {
     id: 'a2',
     ctx: {
-      on: (_event: string, fn: (...args: any[]) => unknown) => {
+      on: (_event: string, fn: (...args: never[]) => unknown) => {
         listener = fn as typeof listener
         return () => {}
       },
@@ -310,7 +310,7 @@ test('an empty group blocks every prompt section', async () => {
   const agent: AgentLike = {
     id: 'a3',
     ctx: {
-      on: (_event: string, fn: (...args: any[]) => unknown) => {
+      on: (_event: string, fn: (...args: never[]) => unknown) => {
         listener = fn as typeof listener
         return () => {}
       },
