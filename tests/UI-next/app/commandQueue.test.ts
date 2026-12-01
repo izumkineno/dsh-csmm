@@ -83,6 +83,25 @@ describe('createCommandQueue', () => {
     expect(load).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps the queue usable after a failed run', async () => {
+    let failOnce = true
+    const send = vi.fn(async (item: CommandInput) => {
+      if (failOnce && item.type === 'mcp.toggle' && item.name === 'a') {
+        failOnce = false
+        throw Object.assign(new Error('storage busy'), { code: 'E_LOCKED' })
+      }
+    })
+    const queue = createCommandQueue(runtime({ host: { ...runtime().host, send } }))
+
+    const first = await queue.run([command('a')], { scope: GLOBAL })
+    const second = await queue.run([command('b')], { scope: GLOBAL })
+
+    expect(first.failed).toHaveLength(1)
+    expect(second.applied).toBe(1)
+    expect(second.failed).toHaveLength(0)
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+
   it('continues after failures when continueOnError is true', async () => {
     const send = vi.fn(async (item: CommandInput) => {
       if (item.type === 'mcp.toggle' && item.name === 'b') throw new Error('boom')
@@ -145,6 +164,22 @@ describe('createCommandQueue', () => {
     const result = await pending
     expect(result.scopeChanged).toBe(true)
     expect(onSnapshot).not.toHaveBeenCalled()
+  })
+
+  it('sends every command in one run and reloads only once', async () => {
+    const send = vi.fn(async (_item: CommandInput) => undefined)
+    const load = vi.fn(async () => createBootstrap())
+    const queue = createCommandQueue(runtime({ host: { ...runtime().host, send, load } }))
+
+    const result = await queue.run([command('a'), command('b')], { scope: GLOBAL })
+
+    expect(result).toEqual({ applied: 2, failed: [], scopeChanged: false })
+    expect(send).toHaveBeenCalledTimes(2)
+    expect(send.mock.calls.map(([item]) => (item.type === 'mcp.toggle' ? item.name : ''))).toEqual([
+      'a',
+      'b',
+    ])
+    expect(load).toHaveBeenCalledTimes(1)
   })
 
   it('reloads once and emits the new snapshot on success', async () => {

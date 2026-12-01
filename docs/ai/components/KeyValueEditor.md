@@ -41,7 +41,9 @@ antd `Input`/`Button`/`Typography`；`@ant-design/icons`；`IconButton`。
 ## 测试
 
 `tests/UI-next/shared/ui/KeyValueEditor.test.tsx`：重复键、添加、删除。
+`tests/UI-next/shared/ui/a11y.test.tsx`：添加按钮可访问名为“添加一行”；键/值输入与删除按钮按 DOM 顺序可 Tab。
 
 ## 变更记录
 
 - WP1.3：初始共享原语。
+- G2（2026-12-01）：添加按钮显式 `aria-label={addText}`，修复图标 aria-label 污染可访问名。

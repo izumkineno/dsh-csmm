@@ -84,6 +84,7 @@ export function KeyValueEditor({
       <Button
         type="dashed"
         icon={<PlusOutlined />}
+        aria-label={addText}
         block
         disabled={disabled}
         onClick={() => onChange([...value, { key: '', value: '' }])}

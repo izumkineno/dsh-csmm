@@ -2,7 +2,7 @@
 
 > 面向 agent 的仓库地图。**A 层**（本文件）按“我要改什么”路由到实现、契约、测试与约束；**B 层**在 [components/README.md](components/README.md)，每个组件一篇；**C 层** `symbols.json` 由 WP7.1 生成。
 >
-> 迁移状态：生产入口仍是旧 MVVM UI（`src/UI`），迁移期只读；新 UI（`src/UI-next`，antd 6）通过 `index.next.html` 对比，尚未切换。Phase 0 已完成，Phase 1 的 WP1.0 状态骨架与四页占位、WP1.0.1 单例写队列/作用域契约、WP1.1 主题与 ConfigProvider、WP1.2 Shell、WP1.3 共享 UI/hook、WP1.4 Markdown/frontmatter、WP1.5 Shell 文档种子、WP1.6 共享层冻结已落地；下一步 Phase 1 G2（共享组件测试 + a11y 键盘走查 + 冻结记录复核）。路线以“旧 UI 当前实现 + 新 UI 目标落点”并列给出；新 UI 目录尚未创建的路径用行内代码标注。
+> 迁移状态：生产入口仍是旧 MVVM UI（`src/UI`），迁移期只读；新 UI（`src/UI-next`，antd 6）通过 `index.next.html` 对比，尚未切换。Phase 0 已完成，Phase 1 的 WP1.0 状态骨架与四页占位、WP1.0.1 单例写队列/作用域契约、WP1.1 主题与 ConfigProvider、WP1.2 Shell、WP1.3 共享 UI/hook、WP1.4 Markdown/frontmatter、WP1.5 Shell 文档种子、WP1.6 共享层冻结、Phase 1 G2（共享组件测试 + a11y 键盘走查 + 冻结复核）已落地；下一步 Phase 2 WP2.1 MCP 页。路线以“旧 UI 当前实现 + 新 UI 目标落点”并列给出；新 UI 目录尚未创建的路径用行内代码标注。
 >
 > 维护：新增/修改页面、组件、RPC、`Command`，必须更新本文件与组件文档，并跑 `npm run index:check`。
 
@@ -95,8 +95,9 @@
 - 共享 hooks：[useConfirm.tsx](../../src/UI-next/shared/hooks/useConfirm.tsx)、[useToast.tsx](../../src/UI-next/shared/hooks/useToast.tsx)、[useLocalStorage.ts](../../src/UI-next/shared/hooks/useLocalStorage.ts)、[useCopy.ts](../../src/UI-next/shared/hooks/useCopy.ts)、[useMediaQuery.ts](../../src/UI-next/shared/hooks/useMediaQuery.ts)、[useColorScheme.ts](../../src/UI-next/shared/hooks/useColorScheme.ts)、[useHotkeys.ts](../../src/UI-next/shared/hooks/useHotkeys.ts)、[useDirtyGuard.ts](../../src/UI-next/shared/hooks/useDirtyGuard.ts)。
 - 纯函数：[immutable.ts](../../src/UI-next/shared/lib/immutable.ts)、[scope.ts](../../src/UI-next/shared/lib/scope.ts)、[format.ts](../../src/UI-next/shared/lib/format.ts)、[errors.ts](../../src/UI-next/shared/lib/errors.ts)。
 - 组件文档：[components/README.md](components/README.md) 与各组件页。
-- 测试：[useConfirm.test.tsx](../../tests/UI-next/shared/hooks/useConfirm.test.tsx)、[useToast.test.tsx](../../tests/UI-next/shared/hooks/useToast.test.tsx)、[useLocalStorage.test.tsx](../../tests/UI-next/shared/hooks/useLocalStorage.test.tsx)、[useChrome.test.tsx](../../tests/UI-next/shared/hooks/useChrome.test.tsx)、[format.test.ts](../../tests/UI-next/shared/lib/format.test.ts)、[errors.test.ts](../../tests/UI-next/shared/lib/errors.test.ts)、[primitives.test.tsx](../../tests/UI-next/shared/ui/primitives.test.tsx)、[KeyValueEditor.test.tsx](../../tests/UI-next/shared/ui/KeyValueEditor.test.tsx)、[PanelDrawer.test.tsx](../../tests/UI-next/shared/ui/PanelDrawer.test.tsx)、[ResourceListShell.test.tsx](../../tests/UI-next/shared/ui/ResourceListShell.test.tsx)、[PreviewDrawer.test.tsx](../../tests/UI-next/app/PreviewDrawer.test.tsx)。
+- 测试：[useConfirm.test.tsx](../../tests/UI-next/shared/hooks/useConfirm.test.tsx)、[useToast.test.tsx](../../tests/UI-next/shared/hooks/useToast.test.tsx)、[useLocalStorage.test.tsx](../../tests/UI-next/shared/hooks/useLocalStorage.test.tsx)、[useChrome.test.tsx](../../tests/UI-next/shared/hooks/useChrome.test.tsx)、[format.test.ts](../../tests/UI-next/shared/lib/format.test.ts)、[errors.test.ts](../../tests/UI-next/shared/lib/errors.test.ts)、[primitives.test.tsx](../../tests/UI-next/shared/ui/primitives.test.tsx)、[KeyValueEditor.test.tsx](../../tests/UI-next/shared/ui/KeyValueEditor.test.tsx)、[PanelDrawer.test.tsx](../../tests/UI-next/shared/ui/PanelDrawer.test.tsx)、[ResourceListShell.test.tsx](../../tests/UI-next/shared/ui/ResourceListShell.test.tsx)、[PreviewDrawer.test.tsx](../../tests/UI-next/app/PreviewDrawer.test.tsx)、[a11y.test.tsx](../../tests/UI-next/shared/ui/a11y.test.tsx)。
 - 约束：共享层不读业务状态、不发 RPC；破坏性操作用 `useConfirm`；提示用 `useToast`；Drawer 焦点与面板滚动锁走 `PanelDrawer`；禁止裸 `Button icon`，用 `IconButton`。
+- 无障碍（G2）：[a11y.test.tsx](../../tests/UI-next/shared/ui/a11y.test.tsx) 覆盖 15 个共享控件的 Tab 顺序与可访问名；`EntityRow` 主按钮 Enter、`IconButton` 空格可激活；`KeyValueEditor` 添加按钮与 `ResourceListShell` 搜索按钮有显式可访问名。
 
 ### 改 Markdown 展示 / frontmatter
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { SearchOutlined } from '@ant-design/icons'
 import { Alert, Badge, Button, Collapse, Empty, Input, Listy, Skeleton, Typography } from 'antd'
 import { isStringArray, useLocalStorage } from '../hooks/useLocalStorage'
 
@@ -97,6 +98,7 @@ export function ResourceListShell<T>({
       <Input.Search
         allowClear
         aria-label={`搜索${title}`}
+        searchIcon={<SearchOutlined aria-label="搜索" />}
         placeholder={`搜索${title}`}
         value={query}
         onChange={(event) => handleQueryChange(event.target.value)}

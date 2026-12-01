@@ -32,6 +32,7 @@
 - 首次挂载时若 `activeKey` 为空且本地有记录，通过 `onActiveKeyChange` 恢复到父组件。
 - 搜索词非空时强制展开全部组；搜索期间忽略折叠操作，清空搜索后恢复本地记录的 key。
 - 每个折叠面板的单元先挂载（Collapse 的 `forceRender`），保证 `aria-controls` 指向的元素存在。
+- 搜索按钮的可访问名固定为“搜索”（`searchIcon` 上的 `aria-label`），不随 antd 默认英文名变化。
 
 ## 依赖
 
@@ -66,6 +67,9 @@
 
 覆盖：分组/计数、`aria-controls` 目标存在、折叠持久化、搜索强制展开与清空恢复、搜索期间折叠不入库、加载/错误/空态。
 
+`tests/UI-next/shared/ui/a11y.test.tsx`：搜索按钮可访问名为“搜索”，且与行操作一起按 DOM 顺序可 Tab。
+
 ## 变更记录
 
 - WP1.3：新增；antd 6 的 `List` 已弃用，行渲染改用 `Listy`。
+- G2（2026-12-01）：搜索图标显式 `aria-label="搜索"`，修复搜索按钮可访问名为英文 “search”。
