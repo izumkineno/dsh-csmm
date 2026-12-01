@@ -76,7 +76,12 @@ function resetPageState(state: AppState, scope: Scope): AppState {
     mcp: createInitialMcpState(),
     groups: createInitialGroupsState(),
     preview: createInitialPreviewState(),
-    ui: { ...state.ui, detail: null, lastError: null },
+    ui: {
+      ...state.ui,
+      detail: null,
+      lastError: null,
+      mainFocusRequest: state.ui.mainFocusRequest + 1,
+    },
   }
 }
 
@@ -152,7 +157,10 @@ export function appReducer(state: AppState, action: AppAction): AppState {
 
     case 'ui/tabChanged':
       if (state.ui.tab === action.tab) return state
-      return { ...state, ui: { ...state.ui, tab: action.tab } }
+      return {
+        ...state,
+        ui: { ...state.ui, tab: action.tab, mainFocusRequest: state.ui.mainFocusRequest + 1 },
+      }
 
     case 'ui/detailChanged':
       return { ...state, ui: { ...state.ui, detail: action.detail } }

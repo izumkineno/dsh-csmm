@@ -20,6 +20,9 @@
     ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   height: 100%;
   min-height: 0;
+  overflow: hidden;
+  container-name: csmm-shell;
+  container-type: inline-size;
   color: var(--csmm-text);
   background: var(--csmm-bg);
   font:
@@ -66,5 +69,225 @@
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+/* Shell: 顶部导航 + 左作用域 + 主区；列内各自滚动。 */
+.csmm-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--csmm-bg);
+}
+
+.csmm-skip-link {
+  position: absolute;
+  z-index: 1000;
+  left: 12px;
+  top: 8px;
+  transform: translateY(-200%);
+  border-radius: 6px;
+  background: var(--csmm-accent);
+  color: #fff;
+  padding: 6px 10px;
+  text-decoration: none;
+}
+
+.csmm-skip-link:focus {
+  transform: translateY(0);
+}
+
+.csmm-topbar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--csmm-panel);
+  border-bottom: 1px solid var(--csmm-line);
+}
+
+.csmm-topbar-heading,
+.csmm-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.csmm-topbar-heading {
+  overflow: hidden;
+}
+
+.csmm-scope-tag {
+  margin-inline-end: 0;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csmm-compact-scope {
+  display: none;
+  padding: 8px 16px 0;
+}
+
+.csmm-shell-body {
+  display: grid;
+  grid-template-columns: minmax(180px, 220px) minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.csmm-scope {
+  min-height: 0;
+  overflow: auto;
+  background: var(--csmm-panel-2);
+  border-inline-end: 1px solid var(--csmm-line);
+}
+
+.csmm-scope-rail {
+  padding: 12px 8px 16px;
+}
+
+.csmm-scope-heading {
+  display: block;
+  padding: 0 8px 8px;
+}
+
+.csmm-scope-rail .csmm-menu {
+  border-inline-end: none;
+}
+
+.csmm-scope-rail .csmm-menu .csmm-menu-item {
+  height: auto;
+  padding: 6px 8px;
+  line-height: 1.4;
+  overflow: visible;
+}
+
+.csmm-scope-rail .csmm-menu .csmm-menu-item .csmm-menu-title-content {
+  line-height: 1.4;
+}
+
+.csmm-scope-item {
+  display: flex;
+  line-height: 1.4;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.csmm-scope-item-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.csmm-scope-item-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.csmm-scope-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csmm-scope-path {
+  overflow: hidden;
+  color: var(--csmm-faint);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csmm-scope-count {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.csmm-scope-total {
+  display: block;
+  padding: 12px 8px 0;
+  font-size: 11px;
+}
+
+.csmm-main-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.csmm-page-tabs {
+  flex: 0 0 auto;
+  padding: 0 16px;
+  background: var(--csmm-panel);
+  border-bottom: 1px solid var(--csmm-line);
+}
+
+.csmm-page-tabs .csmm-tabs-nav {
+  margin-bottom: 0;
+}
+
+.csmm-tab-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.csmm-main {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 24px 24px;
+  outline: none;
+}
+
+.csmm-main:focus-visible {
+  outline: 2px solid var(--csmm-accent);
+  outline-offset: -2px;
+}
+
+@container csmm-shell (max-width: 1023px) {
+  .csmm-shell-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .csmm-scope {
+    display: none;
+  }
+
+  .csmm-compact-scope {
+    display: block;
+  }
+}
+
+@container csmm-shell (max-width: 767px) {
+  .csmm-topbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .csmm-topbar-actions {
+    justify-content: flex-end;
+    width: 100%;
+  }
+
+  .csmm-page-tabs {
+    padding: 0 12px;
+  }
+
+  .csmm-main {
+    padding: 12px 16px 20px;
   }
 }
