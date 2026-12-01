@@ -1,49 +1,34 @@
-import { useCallback, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { App as AntdApp, ConfigProvider } from 'antd'
+import { useColorScheme } from '../shared/hooks/useColorScheme'
 import { buildThemeConfig } from './tokens'
 
-const DARK_QUERY = '(prefers-color-scheme: dark)'
+export { usePrefersDark } from '../shared/hooks/useColorScheme'
 
-function getMediaQuery(): MediaQueryList | null {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null
-  return window.matchMedia(DARK_QUERY)
-}
+const RootContainerContext = createContext<HTMLElement | null>(null)
 
-function subscribe(onChange: () => void): () => void {
-  const media = getMediaQuery()
-  if (!media) return () => undefined
-  media.addEventListener('change', onChange)
-  return () => media.removeEventListener('change', onChange)
-}
-
-function getSnapshot(): boolean {
-  return getMediaQuery()?.matches ?? false
-}
-
-function getServerSnapshot(): boolean {
-  return false
-}
-
-export function usePrefersDark(): boolean {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
+export function useRootContainer(): HTMLElement | null {
+  return useContext(RootContainerContext)
 }
 
 export function ThemeBridge({ children }: { children: ReactNode }) {
-  const dark = usePrefersDark()
+  const dark = useColorScheme() === 'dark'
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
   const theme = useMemo(() => buildThemeConfig(dark ? 'dark' : 'light'), [dark])
   const getPopupContainer = useCallback(() => root ?? document.body, [root])
 
   return (
     <div className="csmm-root" ref={setRoot}>
-      <ConfigProvider
-        prefixCls="csmm"
-        iconPrefixCls="csmm-icon"
-        getPopupContainer={getPopupContainer}
-        theme={theme}
-      >
-        <AntdApp component={false}>{children}</AntdApp>
-      </ConfigProvider>
+      <RootContainerContext.Provider value={root}>
+        <ConfigProvider
+          prefixCls="csmm"
+          iconPrefixCls="csmm-icon"
+          getPopupContainer={getPopupContainer}
+          theme={theme}
+        >
+          <AntdApp component={false}>{children}</AntdApp>
+        </ConfigProvider>
+      </RootContainerContext.Provider>
     </div>
   )
 }

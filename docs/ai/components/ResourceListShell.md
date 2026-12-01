@@ -1,0 +1,71 @@
+# ResourceListShell
+
+## 路径与导出
+
+- 文件：`src/UI-next/shared/ui/ResourceListShell.tsx`
+- 导出：具名 `ResourceListShell`、类型 `ResourceListShellProps`、`ResourceListGroup`
+
+## 职责
+
+分组资源的唯一列表壳：标题、搜索、折叠、计数、空/错/载状态与折叠状态持久化。业务行由调用方通过 `renderItem` 注入。
+
+## Props
+
+| 名称              | 类型                                              | 必填 | 默认       | 语义                                        |
+| ----------------- | ------------------------------------------------- | ---- | ---------- | ------------------------------------------- |
+| title             | string                                            | 是   | —          | 列表标题，也用于搜索框的可访问名            |
+| groups            | Array<{ key: string; label: string; items: T[] }> | 是   | —          | 分组与组内条目                              |
+| query             | string                                            | 是   | —          | 受控搜索词                                  |
+| onQueryChange     | (value: string) => void                           | 是   | —          | 搜索词变化                                  |
+| activeKey         | string[]                                          | 是   | —          | 受控展开的组 key                            |
+| onActiveKeyChange | (keys: string[]) => void                          | 是   | —          | 展开组变化                                  |
+| renderItem        | (item: T, groupKey: string) => ReactNode          | 是   | —          | 单行渲染                                    |
+| loading           | boolean                                           | 否   | false      | 显示 Skeleton                               |
+| error             | string \| null                                    | 否   | null       | 显示错误 Alert，可与 onRetry 组合           |
+| onRetry           | () => void                                        | 否   | —          | 错误态重试                                  |
+| emptyText         | string                                            | 否   | '暂无数据' | 空组或空列表文案                            |
+| storageKey        | string                                            | 是   | —          | localStorage 键；作用域相关列表必须带 scope |
+
+## State / 副作用
+
+- `useLocalStorage` 持久化展开的组 key。
+- 首次挂载时若 `activeKey` 为空且本地有记录，通过 `onActiveKeyChange` 恢复到父组件。
+- 搜索词非空时强制展开全部组；搜索期间忽略折叠操作，清空搜索后恢复本地记录的 key。
+- 每个折叠面板的单元先挂载（Collapse 的 `forceRender`），保证 `aria-controls` 指向的元素存在。
+
+## 依赖
+
+- antd 6：`Alert`、`Badge`、`Button`、`Collapse`、`Empty`、`Input`、`Listy`、`Skeleton`、`Typography`
+- 共享：`useLocalStorage`
+
+## 用法
+
+```tsx
+<ResourceListShell
+  title="服务器"
+  groups={[{ key: 'global', label: '全局', items: servers }]}
+  query={query}
+  onQueryChange={setQuery}
+  activeKey={activeKey}
+  onActiveKeyChange={setActiveKey}
+  renderItem={(server) => <ServerRow server={server} />}
+  storageKey={`dsh-csmm:ui:v2:mcp:list:${scopeKey}`}
+/>
+```
+
+## 禁忌
+
+- 不放加载、保存、删除等业务副作用；这些由调用方在 `renderItem` 或父组件处理。
+- 不自行实现搜索框、折叠、计数、空态或列表原语。
+- 不把不带作用域的 `storageKey` 用在按 scope 变化的列表上。
+- 搜索态不是用户可编辑的折叠状态；不要在搜索期间写回持久化。
+
+## 测试
+
+`tests/UI-next/shared/ui/ResourceListShell.test.tsx`
+
+覆盖：分组/计数、`aria-controls` 目标存在、折叠持久化、搜索强制展开与清空恢复、搜索期间折叠不入库、加载/错误/空态。
+
+## 变更记录
+
+- WP1.3：新增；antd 6 的 `List` 已弃用，行渲染改用 `Listy`。

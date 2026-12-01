@@ -2,7 +2,7 @@
 
 > **B 层**：每个新 UI 导出组件一篇，放在本目录。A 层路由见 [../INDEX.md](../INDEX.md)。
 >
-> 迁移期：旧 `src/UI` 组件不写文档（见 [../exceptions.json](../exceptions.json)）；新 UI 从 WP1.5 起按共享层优先补齐，WP6.4 覆盖全部导出组件。
+> 迁移期：旧 `src/UI` 组件不写文档（见 [../exceptions.json](../exceptions.json)）；新 UI 从 WP1.3 起按共享层优先补齐，WP6.4 覆盖全部导出组件。
 
 ## 模板
 
@@ -20,12 +20,23 @@
 
 ## 清单
 
-| 组件                     | 文档 | 状态    |
-| ------------------------ | ---- | ------- |
-| 共享层（WP1.3）          | 待建 | pending |
-| MCP 试点（WP2.1）        | 待建 | pending |
-| 提示词页（WP3.1）        | 待建 | pending |
-| 技能页（WP4.1–4.3）      | 待建 | pending |
-| 配置集/预览（WP5.1–5.2） | 待建 | pending |
+| 组件                     | 文档                                         | 状态    |
+| ------------------------ | -------------------------------------------- | ------- |
+| PanelDrawer              | [PanelDrawer.md](PanelDrawer.md)             | done    |
+| ResourceListShell        | [ResourceListShell.md](ResourceListShell.md) | done    |
+| PreviewDrawer            | [PreviewDrawer.md](PreviewDrawer.md)         | done    |
+| IconButton               | [IconButton.md](IconButton.md)               | done    |
+| StatusTag                | [StatusTag.md](StatusTag.md)                 | done    |
+| EmptyState               | [EmptyState.md](EmptyState.md)               | done    |
+| LoadingState             | [LoadingState.md](LoadingState.md)           | done    |
+| ErrorState               | [ErrorState.md](ErrorState.md)               | done    |
+| TokenStat                | [TokenStat.md](TokenStat.md)                 | done    |
+| DetailHeader             | [DetailHeader.md](DetailHeader.md)           | done    |
+| EntityRow                | [EntityRow.md](EntityRow.md)                 | done    |
+| KeyValueEditor           | [KeyValueEditor.md](KeyValueEditor.md)       | done    |
+| MCP 试点（WP2.1）        | 待建                                         | pending |
+| 提示词页（WP3.1）        | 待建                                         | pending |
+| 技能页（WP4.1–4.3）      | 待建                                         | pending |
+| 配置集/预览（WP5.1–5.2） | 待建                                         | pending |
 
 > 本文件本身计入“组件文档数”，但不会替代具体组件文档；WP6.4 的覆盖检查以导出组件为准。
