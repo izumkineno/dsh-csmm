@@ -7,7 +7,7 @@ import type { PanelHost } from '../../../../src/UI-next/data/host'
 import { McpPage } from '../../../../src/UI-next/features/mcp/McpPage'
 import type { McpServerRecord, Scope, Snapshot } from '../../../../src/shared/types'
 import { createFakePanelHost } from '../../fixtures/host'
-import { createSnapshot } from '../../fixtures/snapshot'
+import { createBootstrap, createSnapshot } from '../../fixtures/snapshot'
 
 function server(patch: Partial<McpServerRecord> = {}): McpServerRecord {
   return {
@@ -90,6 +90,19 @@ describe('McpPage', { timeout: 15000 }, () => {
       scope: { kind: 'global' },
       server: { name: 'local', command: 'npx', args: ['server'] },
     })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('returns focus to the trigger after closing the create modal', async () => {
+    const user = userEvent.setup()
+    renderPage([server()])
+    const trigger = screen.getByRole('button', { name: /新建服务器/ })
+
+    await user.click(trigger)
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: /^取\s*消$/ }))
+
+    await waitFor(() => expect(trigger).toHaveFocus())
   })
 
   it('tests a connection and reports the result in the detail pane', async () => {
@@ -186,5 +199,133 @@ describe('McpPage', { timeout: 15000 }, () => {
         { name: 'write_file', on: false },
       ],
     })
+  })
+
+  it('creates a server through the new-server modal', async () => {
+    const user = userEvent.setup()
+    const host = renderPage([])
+    const send = host.send as ReturnType<typeof vi.fn>
+
+    await user.click(screen.getByRole('button', { name: /新建服务器/ }))
+    const dialog = await screen.findByRole('dialog')
+    await user.type(within(dialog).getByPlaceholderText('例如 context7'), 'demo')
+    await user.type(within(dialog).getByPlaceholderText('npx'), 'node')
+    await user.click(within(dialog).getByRole('button', { name: /^保\s*存$/ }))
+
+    await waitFor(() => expect(send).toHaveBeenCalled())
+    expect(send.mock.calls[0][0]).toMatchObject({
+      type: 'mcp.save',
+      scope: { kind: 'global' },
+      server: { name: 'demo', command: 'node', transport: 'stdio' },
+    })
+  })
+
+  it('confirms and deletes a local server', async () => {
+    const user = userEvent.setup()
+    const host = renderPage([server()])
+    const send = host.send as ReturnType<typeof vi.fn>
+
+    await user.click(screen.getByRole('button', { name: /^本地文件/ }))
+    const detail = screen.getByRole('region', { name: '服务器详情' })
+    await user.click(within(detail).getByRole('button', { name: '删除服务器' }))
+
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getAllByText(/删除 local？/).length).toBeGreaterThan(0)
+    await user.click(within(dialog).getByRole('button', { name: /^删\s*除$/ }))
+
+    await waitFor(() => expect(send).toHaveBeenCalled())
+    expect(send.mock.calls[0][0]).toEqual({
+      type: 'mcp.delete',
+      scope: { kind: 'global' },
+      name: 'local',
+    })
+  })
+
+  it('keeps the server when deletion fails', async () => {
+    const user = userEvent.setup()
+    const host = renderPage(
+      [server()],
+      createFakePanelHost({ snapshot: async () => snapshot([server()]) }),
+    )
+    const send = host.send as ReturnType<typeof vi.fn>
+    send.mockRejectedValue(new Error('删除失败：存储锁定'))
+
+    await user.click(screen.getByRole('button', { name: /^本地文件/ }))
+    const detail = screen.getByRole('region', { name: '服务器详情' })
+    await user.click(within(detail).getByRole('button', { name: '删除服务器' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: /^删\s*除$/ }))
+
+    expect(await screen.findByText(/删除失败：存储锁定/)).toBeInTheDocument()
+    expect(within(detail).getByText('本地文件')).toBeInTheDocument()
+  })
+
+  it('reports a failed connection and allows retry', async () => {
+    const user = userEvent.setup()
+    const testConnection = vi.fn(async (_server: McpServerRecord) => ({
+      status: 'error' as const,
+      tools: [],
+      message: 'E_TIMEOUT 握手超时',
+      toast: '连接失败',
+    }))
+    const host = renderPage([server({ tools: [] })], createFakePanelHost({ testConnection }))
+
+    await user.click(screen.getByRole('button', { name: /^本地文件/ }))
+    const detail = screen.getByRole('region', { name: '服务器详情' })
+    await user.click(within(detail).getByRole('button', { name: /测试连接/ }))
+
+    expect(await screen.findByText('E_TIMEOUT 握手超时')).toBeInTheDocument()
+    expect(within(detail).getAllByText('连接失败').length).toBeGreaterThan(0)
+    expect(host.send).not.toHaveBeenCalled()
+    await user.click(within(detail).getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(testConnection).toHaveBeenCalledTimes(2))
+  })
+
+  it('toggles a server from the detail switch', async () => {
+    const user = userEvent.setup()
+    const host = renderPage([server({ enabled: true })])
+    const send = host.send as ReturnType<typeof vi.fn>
+
+    await user.click(screen.getByRole('button', { name: /^本地文件/ }))
+    const detail = screen.getByRole('region', { name: '服务器详情' })
+    await user.click(within(detail).getByRole('switch', { name: '停用服务器' }))
+
+    await waitFor(() => expect(send).toHaveBeenCalled())
+    expect(send.mock.calls[0][0]).toEqual({
+      type: 'mcp.toggle',
+      scope: { kind: 'global' },
+      name: 'local',
+    })
+  })
+
+  it('shows loading, then an error with retry, then recovers', async () => {
+    const user = userEvent.setup()
+    let attempt = 0
+    let failFirst: (() => void) | undefined
+    const load = vi.fn(async () => {
+      attempt += 1
+      if (attempt === 1) {
+        await new Promise<void>((_resolve, reject) => {
+          failFirst = () => reject(new Error('宿主不可达'))
+        })
+      }
+      return createBootstrap()
+    })
+    const host = createFakePanelHost({
+      load,
+      snapshot: vi.fn(async () => snapshot([server()])),
+    })
+    renderPage([server()], host)
+
+    await user.click(screen.getByRole('button', { name: /刷\s*新/ }))
+    await waitFor(() =>
+      expect(document.querySelector('.ant-skeleton, .csmm-skeleton')).not.toBeNull(),
+    )
+    failFirst?.()
+    expect(await screen.findByText('宿主不可达')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /重\s*试/ }))
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(2))
+    expect(await screen.findByRole('button', { name: /^本地文件/ })).toBeInTheDocument()
   })
 })

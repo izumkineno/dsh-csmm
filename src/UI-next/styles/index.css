@@ -253,6 +253,12 @@
   outline: none;
 }
 
+/* antd 只锁 body；面板实际滚动容器是 .csmm-main，弹层打开时同步锁住。 */
+.csmm-root:has(.csmm-modal-root) .csmm-main,
+.csmm-root:has(.csmm-drawer-open) .csmm-main {
+  overflow: hidden;
+}
+
 .csmm-main:focus-visible {
   outline: 2px solid var(--csmm-accent);
   outline-offset: -2px;

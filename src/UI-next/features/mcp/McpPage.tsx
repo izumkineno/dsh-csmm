@@ -86,6 +86,12 @@ export function McpPage() {
   const [activeKeys, setActiveKeys] = useState<string[]>(['local', 'inherited'])
   const [toolSaving, setToolSaving] = useState(false)
   const [toolOpen, setToolOpen] = useState(false)
+  const returnFocusRef = useRef<HTMLElement | null>(null)
+
+  const rememberFocus = () => {
+    if (document.activeElement instanceof HTMLElement)
+      returnFocusRef.current = document.activeElement
+  }
 
   const groups = useMemo(
     () => selectMcpGroups(servers, scope, mcp.query),
@@ -93,6 +99,15 @@ export function McpPage() {
   )
   const selected = useMemo(() => selectMcpServer(servers, selectedName), [selectedName, servers])
   const form = mcp.form
+
+  useEffect(() => {
+    if (form || toolOpen) return
+    const target = returnFocusRef.current
+    if (!target) return
+    returnFocusRef.current = null
+    target.focus()
+  }, [form, toolOpen])
+
   const formBase = useMemo(() => {
     if (!form || form.mode !== 'edit' || !form.name) return null
     return selectMcpServer(servers, form.name)
@@ -119,9 +134,14 @@ export function McpPage() {
     }
   }, [dispatch, host, scope, workspaces])
 
-  const openCreate = () => dispatch({ type: 'mcp/formOpened', mode: 'create', name: null })
-  const openEdit = (server: McpServerRecord) =>
+  const openCreate = () => {
+    rememberFocus()
+    dispatch({ type: 'mcp/formOpened', mode: 'create', name: null })
+  }
+  const openEdit = (server: McpServerRecord) => {
+    rememberFocus()
     dispatch({ type: 'mcp/formOpened', mode: 'edit', name: server.name })
+  }
 
   const select = (name: string) => dispatch({ type: 'mcp/selected', name })
 
@@ -201,6 +221,7 @@ export function McpPage() {
   }
 
   const openTools = (server: McpServerRecord) => {
+    rememberFocus()
     if (!mcp.toolDrafts[server.name]) {
       dispatch({ type: 'mcp/toolDraftLoaded', name: server.name, tools: server.tools })
     }

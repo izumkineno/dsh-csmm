@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { App as AntdApp, ConfigProvider } from 'antd'
+import zhCN from 'antd/locale/zh_CN'
 import { useColorScheme } from '../shared/hooks/useColorScheme'
 import { buildThemeConfig } from './tokens'
 
@@ -23,6 +24,7 @@ export function ThemeBridge({ children }: { children: ReactNode }) {
         <ConfigProvider
           prefixCls="csmm"
           iconPrefixCls="csmm-icon"
+          locale={zhCN}
           getPopupContainer={getPopupContainer}
           theme={theme}
         >

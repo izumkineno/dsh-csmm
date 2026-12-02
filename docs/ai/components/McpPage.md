@@ -53,6 +53,7 @@
 - 写操作全部走 `useCommandQueue().run([...])`：保存、启停、删除、工具保存各发一条 `CommandInput`；队列成功后自动 reload 快照。
 - 测试连接走 `host.testConnection(server)`，只把结果写入 `mcp.testStatuses/testMessages` 与工具草稿，不自动修改 catalog 的 `status`（`updateServer: false`）。
 - 删除继承的全局服务器时，文案改为“停用”，仍发 `mcp.delete`；宿主把它解释为当前工作区的停用覆盖。
+- 打开新建/编辑/工具弹窗前用 `returnFocusRef` 记录 `document.activeElement`；弹层全部关闭后 Effect 把焦点还给该元素。Modal/Drawer 打开时 `styles/index.css` 通过 `:has()` 给 `.csmm-main` 加 `overflow:hidden`，关闭恢复。
 
 ## 依赖
 
@@ -90,11 +91,13 @@ const command = saveServerCommand(values, base, { kind: 'workspace', id })
 - `tests/UI-next/features/mcp/serverForm.test.ts`（9 条）：默认值/名称规则、编辑回填不回显密钥、oauth 优先、名称重复与改名、stdio/http 必填、键重复与重连窗口、stdio trim 与 secret 删除、bearer 去重 Authorization、空密钥保留。
 - `tests/UI-next/features/mcp/commands.test.ts`（4 条）：`mcp.save` 的 secrets 不进入 server、toggle/delete 的 scope、`mcp.tools` 全量工具、stdio/http 地址回退。
 - `tests/UI-next/features/mcp/selectors.test.ts`（5 条）：本层/继承分组、global 无继承组、按名选中、工具搜索与计数、状态/测试覆盖。
-- `tests/UI-next/features/mcp/McpPage.test.tsx`（6 条）：列表搜索与详情、编辑保存、测试连接、继承服务器停用确认、窄宽 PanelDrawer、工具选择保存。
+- `tests/UI-next/features/mcp/McpPage.test.tsx`（13 条）：列表搜索与详情、编辑保存、测试连接、继承服务器停用确认、窄宽 PanelDrawer、工具选择保存、新建/删除/删除失败、启停、焦点归还、连接失败重试、加载→错误→恢复。
 - `tests/UI-next/shared/ui/ResourceListShell.test.tsx` 新增 1 条：未保存折叠状态时搜索再清空仍显示全部分组。
-- WP2.1 合计 25 条；`npm run test:next` 为 31 files / 119 tests。
+- WP2.1 合计 25 条；WP2.2 增 `McpPage` 7 条，MCP 相关合计 32 条（含 `ResourceListShell` 1 条）；`npm run test:next` 为 31 files / 127 tests（另 `ThemeBridge` +1 条中文 locale）。
 - 深色真实入口证据：`.omd/baseline/next-wp21-list-dark.png`、`next-wp21-form-errors-dark.png`、`next-wp21-detail-dark.png`、`next-wp21-delete-confirm-dark.png`、`next-wp21-narrow-empty.png`。窄宽截图只证明列表/工具栏切换，Drawer 证据由 RTL 测试提供，因为强制 420px 容器时 antd Drawer 仍按全视口定位。
+- WP2.2 证据：`.omd/baseline/next-wp22-modal-dark.png`、`next-wp22-old-mcp.png`、`next-wp22-new-mcp.png`；320×800 真实 CSS 视口见 `next-wp22-narrow-320-list.png`、`next-wp22-narrow-320-drawer.png`、`next-wp22-narrow-320-modal.png`（Headless Edge CDP）。
 
 ## 变更记录
 
 - WP2.1：新增 MCP 页、表单纯函数、命令构造、页面 selectors 与 25 条测试；复用 `PanelDrawer` 处理窄宽详情；`ResourceListShell` 修复“无已保存折叠状态时清空搜索导致全部折叠”的共享层缺陷。
+- WP2.2：补 G3 证据与 7 条页面测试（新建/删除/删除失败/启停/焦点/连接失败/加载恢复）；Modal 关闭名随 `ThemeBridge` 中文化；宿主 `.csmm-main` 滚动锁与焦点归还落地。

@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Button, Select, theme } from 'antd'
+import { Button, Modal, Select, theme } from 'antd'
 import { describe, expect, it, vi } from 'vitest'
 import { ThemeBridge, usePrefersDark } from '../../../src/UI-next/theme/ThemeBridge'
 
@@ -64,6 +64,17 @@ describe('ThemeBridge', () => {
     expect(popup).not.toBeNull()
     expect(root!.contains(popup!)).toBe(true)
     expect(screen.getByRole('option', { name: 'Alpha' })).toBeInTheDocument()
+  })
+
+  it('uses Chinese locale for built-in labels', () => {
+    render(
+      <ThemeBridge>
+        <Modal open title="编辑" onCancel={() => {}}>
+          内容
+        </Modal>
+      </ThemeBridge>,
+    )
+    expect(screen.getByRole('button', { name: '关闭' })).toBeInTheDocument()
   })
 
   it('uses dark text on filled buttons in dark mode', () => {
