@@ -42,6 +42,7 @@ export interface DshDocState {
 
 export interface SkillsState {
   selected: SkillSelection | null
+  query: string
   filter: SkillFilter
   dshSourceFilter: string
   dshSelection: string[]
@@ -57,6 +58,7 @@ export interface SkillsState {
 export function createInitialSkillsState(): SkillsState {
   return {
     selected: null,
+    query: '',
     filter: 'all',
     dshSourceFilter: 'all',
     dshSelection: [],

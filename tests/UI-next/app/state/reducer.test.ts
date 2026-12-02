@@ -50,6 +50,24 @@ describe('appReducer', () => {
     expect(next.catalog.sections).toHaveLength(0)
   })
 
+  it('drops skill selection and loaded bodies when the scope changes', () => {
+    let state = createAppStateFromSnapshot(createSnapshot({ revision: 5 }))
+    state = appReducer(state, {
+      type: 'skills/selected',
+      selection: { kind: 'dsh', name: 'dsh-one' },
+    })
+    state = appReducer(state, { type: 'skills/docLoading', name: 'dsh-one' })
+    expect(state.skills.selected).toEqual({ kind: 'dsh', name: 'dsh-one' })
+    expect(state.skills.dshDoc.status).toBe('loading')
+
+    const next = appReducer(state, {
+      type: 'scope/changed',
+      scope: { kind: 'workspace', id: 'w1' },
+    })
+    expect(next.skills.selected).toBeNull()
+    expect(next.skills.dshDoc).toEqual({ status: 'idle' })
+  })
+
   it('records raised UI errors without touching write pending', () => {
     const state = appReducer(createInitialAppState(), {
       type: 'ui/errorRaised',

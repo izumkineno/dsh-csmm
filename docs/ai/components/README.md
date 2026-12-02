@@ -40,7 +40,7 @@
 | ScopeRail                | [ScopeRail.md](ScopeRail.md)                 | done    |
 | McpPage（WP2.1）         | [McpPage.md](McpPage.md)                     | done    |
 | 提示词页（WP3.1）        | [PromptPane.md](PromptPane.md)               | done    |
-| 技能页（WP4.1–4.3）      | 待建                                         | pending |
+| 技能页（WP4.1）          | [SkillPane.md](SkillPane.md)                 | done    |
 | 配置集/预览（WP5.1–5.2） | 待建                                         | pending |
 
 > 本文件本身计入“组件文档数”，但不会替代具体组件文档；WP6.4 的覆盖检查以导出组件为准。

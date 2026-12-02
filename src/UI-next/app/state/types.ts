@@ -3,6 +3,7 @@ import type {
   CopyStrings,
   Diagnostic,
   DshSkill,
+  DshSkillDetail,
   GroupItemKind,
   GroupRecord,
   McpServerRecord,
@@ -11,6 +12,7 @@ import type {
   ToolRecord,
   Scope,
   SectionRecord,
+  SkillCatalogResult,
   SkillSummary,
   Snapshot,
   StoreLockInspection,
@@ -27,7 +29,7 @@ import type {
   PromptSelection,
   PromptsState,
 } from '../../features/prompts/state'
-import type { SkillsState } from '../../features/skills/state'
+import type { SkillFilter, SkillSelection, SkillsState } from '../../features/skills/state'
 
 export type PageTab = 'prompt' | 'skill' | 'mcp' | 'manage'
 
@@ -156,6 +158,19 @@ export type AppAction =
   | { type: 'prompts/liveLoaded'; prompts: PromptSectionView[] }
   | { type: 'prompts/liveFailed'; error: string }
   | { type: 'groups/focusItem'; item: { kind: GroupItemKind; name: string } | null }
+  | { type: 'skills/queryChanged'; query: string }
+  | { type: 'skills/filterChanged'; filter: SkillFilter }
+  | { type: 'skills/dshSourceChanged'; source: string }
+  | { type: 'skills/selected'; selection: SkillSelection | null }
+  | { type: 'skills/dshLoading' }
+  | { type: 'skills/dshLoaded'; result: SkillCatalogResult }
+  | { type: 'skills/dshFailed'; error: string }
+  | { type: 'skills/textLoading'; name: string }
+  | { type: 'skills/textLoaded'; name: string; text: string }
+  | { type: 'skills/textFailed'; name: string; error: string }
+  | { type: 'skills/docLoading'; name: string }
+  | { type: 'skills/docLoaded'; detail: DshSkillDetail }
+  | { type: 'skills/docFailed'; name: string; error: string }
   | { type: 'mcp/queryChanged'; query: string }
   | { type: 'mcp/selected'; name: string | null }
   | { type: 'mcp/formOpened'; mode: 'create' | 'edit'; name: string | null }

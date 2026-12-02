@@ -34,7 +34,7 @@
   - 窄宽详情复用 [PanelDrawer.tsx](../../src/UI-next/shared/ui/PanelDrawer.tsx)，不新建 Drawer；`PreviewDrawer` 保持预览专用。
 - 测试：
   - 旧：无 `serverForm` 直接单测；[tests/UI/viewmodel/trust.test.ts](../../tests/UI/viewmodel/trust.test.ts) 只覆盖 modal 打开。
-  - 新：[serverForm.test.ts](../../tests/UI-next/features/mcp/serverForm.test.ts)（9）、[commands.test.ts](../../tests/UI-next/features/mcp/commands.test.ts)（4）、[selectors.test.ts](../../tests/UI-next/features/mcp/selectors.test.ts)（5）、[McpPage.test.tsx](../../tests/UI-next/features/mcp/McpPage.test.tsx)（13）；MCP 合计 31 条，加 `ResourceListShell` 1 条为 32 条；全套 35 files / 144 tests（含 WP3.1 提示词 17 条）。
+  - 新：[serverForm.test.ts](../../tests/UI-next/features/mcp/serverForm.test.ts)（9）、[commands.test.ts](../../tests/UI-next/features/mcp/commands.test.ts)（4）、[selectors.test.ts](../../tests/UI-next/features/mcp/selectors.test.ts)（5）、[McpPage.test.tsx](../../tests/UI-next/features/mcp/McpPage.test.tsx)（13）；MCP 合计 31 条，加 `ResourceListShell` 1 条为 32 条；全套 38 files / 158 tests（含 WP3.1 提示词 17 条、WP4.1 技能页 14 条）。
   - 试点证据：[parity.md](parity.md)（M1–M9；WP6.2 gap 已登记）与仓库内 `.omd/specs/ui-migration-pilot.md`。
 - 约束：密钥值不回显，只暴露环境变量/请求头名称；名称只允许 `[A-Za-z0-9_-]{1,32}` 且编辑态锁定；保存前不把无效 URL 落盘；写操作一律走 `useCommandQueue`；测试连接结果不直接写 catalog；工具搜索/全选只作用于当前结果；Modal/Drawer 打开时 `.csmm-main` 锁滚动，关闭后焦点回触发控件（G3 证据见 [parity.md](parity.md)）。
 
@@ -51,8 +51,11 @@
 ### 改技能页 / 技能编辑 / 导入 / DSH 源保存
 
 - 旧 UI：[SkillPane.tsx](../../src/UI/view/components/SkillPane.tsx)、[GroupEditor.tsx](../../src/UI/view/components/GroupEditor.tsx)、[Modals.tsx](../../src/UI/view/components/Modals.tsx)。
-- 新 UI 落点（WP4.1–4.3）：`src/UI-next/features/skills/{SkillsPane,SkillList,SkillDetail,SkillPolicy,SkillEditor,ImportDialog,SkillSourceEditor,SourceDiff,BackupTable}*`。
-- 测试：旧 [tests/UI/viewmodel/skills.test.ts](../../tests/UI/viewmodel/skills.test.ts)、[tests/UI/view/skillEditors.test.ts](../../tests/UI/view/skillEditors.test.ts)、[tests/UI/model/sourceDiff.test.ts](../../tests/UI/model/sourceDiff.test.ts)；新 `tests/UI-next/features/skills/*.test.tsx`。
+- 新 UI 落点（WP4.1 已落地）：[SkillsPage.tsx](../../src/UI-next/features/skills/SkillsPage.tsx)（DSH 目录加载、正文缓存、两栏/窄宽 Drawer、策略提交）、[SkillList.tsx](../../src/UI-next/features/skills/SkillList.tsx)、[SkillDetail.tsx](../../src/UI-next/features/skills/SkillDetail.tsx)、[SkillPolicyModal.tsx](../../src/UI-next/features/skills/SkillPolicyModal.tsx)。
+- 纯函数：[selectors.ts](../../src/UI-next/features/skills/selectors.ts)（可见性/筛选/分组/详情/计数/策略动作/配置集归属）、[sourceLabels.ts](../../src/UI-next/features/skills/sourceLabels.ts)、[commands.ts](../../src/UI-next/features/skills/commands.ts)（`skill.policy/toggle/delete`）。
+- 页面状态：[skills/state.ts](../../src/UI-next/features/skills/state.ts)；action/reducer 在 [app/state/types.ts](../../src/UI-next/app/state/types.ts)、[app/state/reducer.ts](../../src/UI-next/app/state/reducer.ts)；页面文档 [components/SkillPane.md](components/SkillPane.md)。
+- WP4.2/WP4.3 待建：插件技能编辑/导入、DSH 源编辑/备份；不要提前把这些入口塞进 WP4.1 页面。
+- 测试：旧 [tests/UI/viewmodel/skills.test.ts](../../tests/UI/viewmodel/skills.test.ts)、[tests/UI/view/skillEditors.test.ts](../../tests/UI/view/skillEditors.test.ts)、[tests/UI/model/sourceDiff.test.ts](../../tests/UI/model/sourceDiff.test.ts)；新 [selectors.test.ts](../../tests/UI-next/features/skills/selectors.test.ts)（5）、[commands.test.ts](../../tests/UI-next/features/skills/commands.test.ts)（2）、[SkillsPage.test.tsx](../../tests/UI-next/features/skills/SkillsPage.test.tsx)（6），加 [reducer.test.ts](../../tests/UI-next/app/state/reducer.test.ts) 的作用域重置 1 条，合计 14 条。
 - 约束：DSH 源保存必须 SHA-256 CAS；只写当前工作区 project 来源 `.dsh/skills/**/SKILL.md`；备份最多 20 份；插件/用户/全局源只读。
 
 ### 改配置集 / 组编辑 / 生效组

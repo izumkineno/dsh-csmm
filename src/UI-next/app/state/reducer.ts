@@ -241,6 +241,135 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case 'groups/focusItem':
       return { ...state, groups: { ...state.groups, focusItem: action.item } }
 
+    case 'skills/queryChanged':
+      if (state.skills.query === action.query) return state
+      return { ...state, skills: { ...state.skills, query: action.query } }
+
+    case 'skills/filterChanged':
+      if (state.skills.filter === action.filter) return state
+      return { ...state, skills: { ...state.skills, filter: action.filter } }
+
+    case 'skills/dshSourceChanged':
+      if (state.skills.dshSourceFilter === action.source) return state
+      return { ...state, skills: { ...state.skills, dshSourceFilter: action.source } }
+
+    case 'skills/selected': {
+      const current = state.skills.selected
+      const same =
+        current === action.selection ||
+        (current !== null &&
+          action.selection !== null &&
+          current.kind === action.selection.kind &&
+          current.name === action.selection.name)
+      if (same) return state
+      return { ...state, skills: { ...state.skills, selected: action.selection } }
+    }
+
+    case 'skills/dshLoading':
+      return {
+        ...state,
+        catalog: {
+          ...state.catalog,
+          dshCatalog: {
+            ...state.catalog.dshCatalog,
+            status: 'loading',
+            error: null,
+          },
+        },
+      }
+
+    case 'skills/dshLoaded':
+      return {
+        ...state,
+        catalog: {
+          ...state.catalog,
+          dshSkills: action.result.skills,
+          dshCatalog: {
+            status: 'ready',
+            error: null,
+            scannedAt: action.result.scannedAt,
+            shadows: action.result.shadows,
+            restricted: action.result.restricted,
+          },
+        },
+      }
+
+    case 'skills/dshFailed':
+      return {
+        ...state,
+        catalog: {
+          ...state.catalog,
+          dshCatalog: {
+            ...state.catalog.dshCatalog,
+            status: 'error',
+            error: action.error,
+          },
+        },
+      }
+
+    case 'skills/textLoading':
+      return {
+        ...state,
+        skills: {
+          ...state.skills,
+          texts: {
+            ...state.skills.texts,
+            [action.name]: { status: 'loading' },
+          },
+        },
+      }
+
+    case 'skills/textLoaded':
+      return {
+        ...state,
+        skills: {
+          ...state.skills,
+          texts: {
+            ...state.skills.texts,
+            [action.name]: { status: 'ready', text: action.text, error: null },
+          },
+        },
+      }
+
+    case 'skills/textFailed':
+      return {
+        ...state,
+        skills: {
+          ...state.skills,
+          texts: {
+            ...state.skills.texts,
+            [action.name]: { status: 'error', error: action.error },
+          },
+        },
+      }
+
+    case 'skills/docLoading':
+      return {
+        ...state,
+        skills: {
+          ...state.skills,
+          dshDoc: { status: 'loading', name: action.name },
+        },
+      }
+
+    case 'skills/docLoaded':
+      return {
+        ...state,
+        skills: {
+          ...state.skills,
+          dshDoc: { status: 'ready', name: action.detail.name, detail: action.detail },
+        },
+      }
+
+    case 'skills/docFailed':
+      return {
+        ...state,
+        skills: {
+          ...state.skills,
+          dshDoc: { status: 'error', name: action.name, error: action.error },
+        },
+      }
+
     case 'mcp/queryChanged':
       if (state.mcp.query === action.query) return state
       return { ...state, mcp: { ...state.mcp, query: action.query } }

@@ -861,6 +861,104 @@ button.csmm-entity-row-main:focus-visible {
   }
 }
 
+/* 技能页：列表/详情两栏，窄宽由 PanelDrawer 承载详情。 */
+.csmm-skills-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.csmm-skills-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.csmm-skills-heading {
+  margin: 0 !important;
+}
+
+.csmm-skills-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+
+.csmm-skills-list-pane,
+.csmm-skills-detail-pane {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--csmm-line);
+  border-radius: var(--csmm-radius);
+  background: var(--csmm-panel);
+}
+
+.csmm-skills-list-pane {
+  position: sticky;
+  top: 0;
+  max-height: calc(100vh - 220px);
+  overflow: auto;
+}
+
+.csmm-skills-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.csmm-skills-row-meta {
+  font-variant-numeric: tabular-nums;
+}
+
+.csmm-skills-facts .csmm-descriptions-item-label {
+  width: 96px;
+  color: var(--csmm-muted);
+  font-size: 12px;
+}
+
+.csmm-skills-policy-actions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.csmm-skills-body {
+  padding-top: 12px;
+  border-top: 1px solid var(--csmm-line);
+  min-width: 0;
+}
+
+.csmm-skills-footnote {
+  display: flex;
+  justify-content: flex-start;
+}
+
+@container csmm-shell (max-width: 1023px) {
+  .csmm-skills-layout {
+    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+@container csmm-shell (max-width: 767px) {
+  .csmm-skills-toolbar {
+    flex-direction: column;
+  }
+
+  .csmm-skills-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .csmm-skills-list-pane {
+    position: static;
+    max-height: none;
+  }
+}
+
 /* 资源列表壳：折叠、搜索与计数。 */
 .csmm-resource-list {
   display: flex;
