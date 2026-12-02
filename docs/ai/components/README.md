@@ -39,7 +39,7 @@
 | PageTabs                 | [PageTabs.md](PageTabs.md)                   | done    |
 | ScopeRail                | [ScopeRail.md](ScopeRail.md)                 | done    |
 | McpPage（WP2.1）         | [McpPage.md](McpPage.md)                     | done    |
-| 提示词页（WP3.1）        | 待建                                         | pending |
+| 提示词页（WP3.1）        | [PromptPane.md](PromptPane.md)               | done    |
 | 技能页（WP4.1–4.3）      | 待建                                         | pending |
 | 配置集/预览（WP5.1–5.2） | 待建                                         | pending |
 

@@ -1,8 +1,10 @@
-import type { GroupItemRecord } from '../../../shared/types'
+import type { GroupItemKind, GroupItemRecord } from '../../../shared/types'
 import type { SkillPolicyEntry } from '../skills/state'
 
 export interface GroupsState {
   selectedId: string | null
+  /** 从提示词页跳到配置集编辑时的目标成员；编辑页消费后清除。 */
+  focusItem: { kind: GroupItemKind; name: string } | null
   /** 组 id -> 编辑器里的成员草稿；保存成功后才替换 catalog。 */
   drafts: Record<string, GroupItemRecord[]>
   nameDrafts: Record<string, string>
@@ -11,5 +13,5 @@ export interface GroupsState {
 }
 
 export function createInitialGroupsState(): GroupsState {
-  return { selectedId: null, drafts: {}, nameDrafts: {}, policyDrafts: {} }
+  return { selectedId: null, focusItem: null, drafts: {}, nameDrafts: {}, policyDrafts: {} }
 }

@@ -9,7 +9,7 @@ export function createFakePanelHost(overrides: Partial<PanelHost> = {}): PanelHo
     snapshot: vi.fn(async () => createSnapshot()),
     send: vi.fn(async () => undefined),
     testConnection: vi.fn(),
-    listPrompts: vi.fn(),
+    listPrompts: vi.fn(async () => []),
     listDshSkills: vi.fn(),
     getSkillTexts: vi.fn(),
     getDshSkill: vi.fn(),

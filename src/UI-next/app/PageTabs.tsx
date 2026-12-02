@@ -1,13 +1,20 @@
 import { Badge, Tabs } from 'antd'
+import { selectPromptCounts } from '../features/prompts/selectors'
 import type { PageTab } from './state/types'
-import { selectCatalogCounts } from './state/selectors'
-import { useCatalogSelector } from './state/StateContext'
+import {
+  selectCatalogCounts,
+  selectCustoms,
+  selectSections,
+  selectScope,
+  selectUiTab,
+} from './state/selectors'
+import { useCatalogSelector, useSessionSelector, useUiSelector } from './state/StateContext'
 import { useDispatch } from './state/DispatchContext'
-import { selectUiTab } from './state/selectors'
-import { useUiSelector } from './state/StateContext'
 
 function countBadge(count: number) {
-  return <Badge count={count} showZero size="small" color="var(--csmm-faint)" />
+  return (
+    <Badge count={count} overflowCount={9999} showZero size="small" color="var(--csmm-faint)" />
+  )
 }
 
 function isPageTab(key: string): key is PageTab {
@@ -16,6 +23,11 @@ function isPageTab(key: string): key is PageTab {
 
 export function PageTabs() {
   const counts = useCatalogSelector(selectCatalogCounts)
+  const scope = useSessionSelector(selectScope)
+  const customs = useCatalogSelector(selectCustoms)
+  const sections = useCatalogSelector(selectSections)
+  const live = useSessionSelector((session) => session.livePrompts.prompts)
+  const promptCount = selectPromptCounts(customs, sections, live, scope).all
   const tab = useUiSelector(selectUiTab)
   const dispatch = useDispatch()
   const items = [
@@ -24,7 +36,7 @@ export function PageTabs() {
       label: (
         <span className="csmm-tab-label">
           提示词
-          {countBadge(counts.promptSections + counts.contexts + counts.tools + counts.customs)}
+          {countBadge(promptCount)}
         </span>
       ),
     },

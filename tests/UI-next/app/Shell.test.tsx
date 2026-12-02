@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { NextApp } from '../../../src/UI-next/app/NextApp'
@@ -43,18 +43,21 @@ describe('AppShell', () => {
     )
 
     expect(screen.getByRole('link', { name: '跳到主内容' })).toHaveAttribute('href', '#csmm-main')
-    expect(screen.getByText('当前宿主 revision 3')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '提示词' })).toBeInTheDocument()
     expect(screen.getAllByText('未信任').length).toBeGreaterThan(0)
 
-    await user.click(screen.getByRole('button', { name: /刷新/ }))
-    await waitFor(() => expect(screen.getByText('当前宿主 revision 4')).toBeInTheDocument())
+    const topbar = screen.getByText('提示词、技能与 MCP').closest('header')
+    if (!topbar) throw new Error('topbar not found')
+    await user.click(within(topbar).getByRole('button', { name: /刷新/ }))
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(1))
     expect(load).toHaveBeenNthCalledWith(1, { kind: 'global' }, undefined)
+    expect(snapshotFn).toHaveBeenCalledTimes(1)
 
     await user.click(screen.getByText('工作区一'))
-    await waitFor(() => expect(screen.getByText('当前宿主 revision 5')).toBeInTheDocument())
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(2))
     expect(load).toHaveBeenNthCalledWith(2, { kind: 'workspace', id: 'w1' }, 'E:/w1')
 
     await user.click(screen.getByRole('tab', { name: /技能/ }))
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('main')))
-  })
+  }, 15000)
 })

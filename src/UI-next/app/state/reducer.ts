@@ -175,6 +175,72 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case 'ui/errorRaised':
       return { ...state, ui: { ...state.ui, lastError: action.error } }
 
+    case 'prompts/queryChanged':
+      if (state.prompts.query === action.query) return state
+      return { ...state, prompts: { ...state.prompts, query: action.query } }
+
+    case 'prompts/filterChanged':
+      if (state.prompts.filter === action.filter) return state
+      return { ...state, prompts: { ...state.prompts, filter: action.filter } }
+
+    case 'prompts/selected': {
+      const same =
+        state.prompts.selected === action.selection ||
+        (state.prompts.selected !== null &&
+          action.selection !== null &&
+          state.prompts.selected.kind === action.selection.kind &&
+          ('id' in state.prompts.selected
+            ? 'id' in action.selection && state.prompts.selected.id === action.selection.id
+            : 'name' in action.selection && state.prompts.selected.name === action.selection.name))
+      if (same) return state
+      return { ...state, prompts: { ...state.prompts, selected: action.selection, draft: null } }
+    }
+
+    case 'prompts/draftChanged':
+      return { ...state, prompts: { ...state.prompts, draft: action.draft } }
+
+    case 'prompts/draftCleared':
+      if (!state.prompts.draft) return state
+      return { ...state, prompts: { ...state.prompts, draft: null } }
+
+    case 'prompts/liveLoading':
+      return {
+        ...state,
+        session: {
+          ...state.session,
+          livePrompts: {
+            status: 'loading',
+            prompts: state.session.livePrompts.prompts,
+            error: null,
+          },
+        },
+      }
+
+    case 'prompts/liveLoaded':
+      return {
+        ...state,
+        session: {
+          ...state.session,
+          livePrompts: { status: 'ready', prompts: action.prompts, error: null },
+        },
+        catalog: {
+          ...state.catalog,
+          tools: action.prompts.filter((entry) => entry.kind === 'tool'),
+        },
+      }
+
+    case 'prompts/liveFailed':
+      return {
+        ...state,
+        session: {
+          ...state.session,
+          livePrompts: { status: 'error', prompts: [], error: action.error },
+        },
+      }
+
+    case 'groups/focusItem':
+      return { ...state, groups: { ...state.groups, focusItem: action.item } }
+
     case 'mcp/queryChanged':
       if (state.mcp.query === action.query) return state
       return { ...state, mcp: { ...state.mcp, query: action.query } }

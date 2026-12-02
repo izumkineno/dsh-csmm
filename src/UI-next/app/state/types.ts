@@ -3,6 +3,7 @@ import type {
   CopyStrings,
   Diagnostic,
   DshSkill,
+  GroupItemKind,
   GroupRecord,
   McpServerRecord,
   PromptSectionView,
@@ -19,7 +20,13 @@ import type {
 import type { GroupsState } from '../../features/groups/state'
 import type { McpState } from '../../features/mcp/state'
 import type { PreviewState } from '../../features/preview/state'
-import type { PromptDetailKind, PromptsState } from '../../features/prompts/state'
+import type {
+  CustomDraft,
+  PromptDetailKind,
+  PromptFilter,
+  PromptSelection,
+  PromptsState,
+} from '../../features/prompts/state'
 import type { SkillsState } from '../../features/skills/state'
 
 export type PageTab = 'prompt' | 'skill' | 'mcp' | 'manage'
@@ -140,6 +147,15 @@ export type AppAction =
   | { type: 'ui/focusRequested' }
   | { type: 'ui/drawerChanged'; open: boolean }
   | { type: 'ui/errorRaised'; error: string }
+  | { type: 'prompts/queryChanged'; query: string }
+  | { type: 'prompts/filterChanged'; filter: PromptFilter }
+  | { type: 'prompts/selected'; selection: PromptSelection | null }
+  | { type: 'prompts/draftChanged'; draft: CustomDraft }
+  | { type: 'prompts/draftCleared' }
+  | { type: 'prompts/liveLoading' }
+  | { type: 'prompts/liveLoaded'; prompts: PromptSectionView[] }
+  | { type: 'prompts/liveFailed'; error: string }
+  | { type: 'groups/focusItem'; item: { kind: GroupItemKind; name: string } | null }
   | { type: 'mcp/queryChanged'; query: string }
   | { type: 'mcp/selected'; name: string | null }
   | { type: 'mcp/formOpened'; mode: 'create' | 'edit'; name: string | null }

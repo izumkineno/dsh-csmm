@@ -22,7 +22,7 @@ describe('NextApp', () => {
     )
     expect(screen.getByRole('tab', { name: /提示词/ })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: /MCP/ })).toBeInTheDocument()
-    expect(screen.getByText('当前宿主 revision 3')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '提示词' })).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: /MCP/ }))
     expect(screen.getByRole('heading', { name: 'MCP 服务器' })).toBeInTheDocument()
   })
