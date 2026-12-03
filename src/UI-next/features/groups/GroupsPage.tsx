@@ -4,12 +4,15 @@ import type { GroupRecord } from '../../../shared/types'
 import { formatHostError } from '../../shared/lib/errors'
 import { isSameScope, scopeKey as scopeId } from '../../shared/lib/scope'
 import { useCommandQueue } from '../../shared/hooks/useCommandQueue'
+import { useCopy } from '../../shared/hooks/useCopy'
 import { useToast } from '../../shared/hooks/useToast'
+import { PreviewDrawer } from '../../app/PreviewDrawer'
 import { PanelDrawer } from '../../shared/ui/PanelDrawer'
 import { ResourceListShell } from '../../shared/ui/ResourceListShell'
 import { usePanelHost } from '../../app/PanelHostProvider'
 import { useDispatch } from '../../app/state/DispatchContext'
 import {
+  useCatalog,
   useCatalogSelector,
   useGroups,
   useSession,
@@ -25,6 +28,8 @@ import {
   selectSkills,
   selectWorkspaces,
 } from '../../app/state/selectors'
+import { PreviewPanel } from '../preview/PreviewPanel'
+import { buildEffectiveText, selectPreviewModel } from '../preview/selectors'
 import { GroupEditor } from './GroupEditor'
 import { GroupRow } from './GroupList'
 import { StoreLocksModal } from './StoreLocksModal'
@@ -84,7 +89,9 @@ export function GroupsPage() {
   const queue = useCommandQueue()
   const toast = useToast()
   const session = useSession()
+  const catalog = useCatalog()
   const groupsState = useGroups()
+  const copy = useCopy()
   const scope = useSessionSelector(selectScope)
   const workspaces = useSessionSelector(selectWorkspaces)
   const live = useSessionSelector((state) => state.livePrompts)
@@ -101,6 +108,8 @@ export function GroupsPage() {
   const { ref, narrow } = useNarrowPanel()
   const [activeKeys, setActiveKeys] = useState<string[]>(['groups'])
   const [locksOpen, setLocksOpen] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [previewCopying, setPreviewCopying] = useState(false)
   const currentScopeKey = scopeId(scope)
   const workspace = workspaces.find((entry) => entry.id === scope.id)
   const workspacePath = workspace?.path
@@ -189,6 +198,52 @@ export function GroupsPage() {
   )
 
   const selectedGroup = catalogGroups.find((group) => group.id === groupsState.selectedId) ?? null
+  const previewModel = useMemo(() => {
+    const override = selectedGroup
+      ? {
+          group: selectedGroup,
+          items: groupsState.drafts[selectedGroup.id] ?? selectedGroup.items,
+        }
+      : undefined
+    return selectPreviewModel(session, catalog, override)
+  }, [catalog, groupsState.drafts, selectedGroup, session])
+
+  const copyPreview = async () => {
+    setPreviewCopying(true)
+    try {
+      const names = previewModel.skills
+        .filter((row) => !row.disabled && !row.missing)
+        .map((row) => row.name)
+      let texts: Record<string, string> = {}
+      if (names.length) {
+        const result = await host.getSkillTexts(names, scope)
+        if (
+          result.missing.length > 0 ||
+          names.some((name) => typeof result.texts[name] !== 'string')
+        ) {
+          toast.warning('复制已中止：部分技能正文未加载')
+          return
+        }
+        texts = result.texts
+      }
+      const text = buildEffectiveText(previewModel, texts)
+      if (text === null) {
+        toast.warning('复制已中止：部分技能正文未加载')
+        return
+      }
+      if (!text.trim()) {
+        toast.warning('没有可复制的生效内容')
+        return
+      }
+      const copied = await copy(text)
+      if (copied) toast.success('已复制生效内容')
+      else toast.error('复制失败，请检查剪贴板权限')
+    } catch (failure) {
+      toast.error('复制生效内容失败：' + formatHostError(failure))
+    } finally {
+      setPreviewCopying(false)
+    }
+  }
 
   useEffect(() => {
     if (catalogGroups.length === 0) return
@@ -308,6 +363,7 @@ export function GroupsPage() {
           </Typography.Text>
         </div>
         <Space wrap>
+          <Button onClick={() => setPreviewOpen(true)}>预览</Button>
           <Button onClick={() => setLocksOpen(true)}>存储锁</Button>
           <Button onClick={() => void reloadBootstrap()} loading={bootstrapStatus === 'loading'}>
             刷新
@@ -397,6 +453,18 @@ export function GroupsPage() {
       >
         {selectedGroup ? <GroupEditor group={selectedGroup} /> : null}
       </PanelDrawer>
+
+      <PreviewDrawer
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        size={narrow ? 420 : 640}
+      >
+        <PreviewPanel
+          model={previewModel}
+          copying={previewCopying}
+          onCopy={() => void copyPreview()}
+        />
+      </PreviewDrawer>
 
       <StoreLocksModal open={locksOpen} scope={scope} onClose={() => setLocksOpen(false)} />
     </div>

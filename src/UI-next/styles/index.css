@@ -1163,3 +1163,102 @@ button.csmm-entity-row-main:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* 上下文预览：预算、生效摘要与明细，宽窄都由抽屉承载。 */
+.csmm-preview-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.csmm-preview-budget-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.csmm-preview-budget-value {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.csmm-preview-budget-caption {
+  margin-top: 2px;
+  color: var(--csmm-muted);
+  font-size: 12px;
+}
+
+.csmm-preview-composition {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.csmm-preview-composition-item {
+  padding: 2px 8px;
+  border: 1px solid var(--csmm-line);
+  border-radius: 999px;
+  color: var(--csmm-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.csmm-preview-note {
+  margin: 8px 0 0;
+}
+
+.csmm-preview-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0;
+  border-top: 1px solid var(--csmm-line);
+}
+
+.csmm-preview-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.csmm-preview-row-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.csmm-preview-row-tokens {
+  margin-left: auto;
+  color: var(--csmm-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.csmm-preview-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.csmm-preview-row-text {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.csmm-preview-covered {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.csmm-preview-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

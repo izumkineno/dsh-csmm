@@ -9,7 +9,7 @@ export interface PreviewDrawerProps {
   size?: number | string
 }
 
-/** 窄宽下的预览抽屉：只组合 PanelDrawer，不放预览业务。 */
+/** 预览抽屉：宽窄共用，只组合 PanelDrawer，不放预览业务。 */
 export function PreviewDrawer({
   open,
   onClose,

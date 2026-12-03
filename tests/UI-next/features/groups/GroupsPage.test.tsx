@@ -386,6 +386,121 @@ describe('GroupsPage', { timeout: 20000 }, () => {
     }
   })
 
+  it('opens the preview drawer with budget and effective summary', async () => {
+    const user = userEvent.setup()
+    renderPage({ data: { activeGroup: { 'global:': 'g1' } } })
+    await screen.findByLabelText('配置集名称')
+    await user.click(screen.getByRole('button', { name: /预.?览/ }))
+
+    const dialog = await screen.findByRole('dialog')
+    const panel = within(dialog).getByLabelText('上下文预览')
+    expect(panel).toHaveTextContent('10 / 200K tok')
+    expect(panel).toHaveTextContent('<1% 预算')
+    expect(panel).toHaveTextContent('生效中')
+    expect(panel).toHaveTextContent('提示词段 10')
+    expect(panel).toHaveTextContent('1 段 / 0 工具 / 0 技能 / 0 MCP')
+  })
+
+  it('previews the unsaved draft of the selected group', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByLabelText('配置集名称')
+    await user.click(screen.getByRole('checkbox', { name: /read/ }))
+    await user.click(screen.getByRole('button', { name: /预.?览/ }))
+
+    const dialog = await screen.findByRole('dialog')
+    const panel = within(dialog).getByLabelText('上下文预览')
+    expect(panel).toHaveTextContent('未生效草稿')
+    expect(panel).toHaveTextContent('正在编辑「默认组」')
+    expect(panel).toHaveTextContent('工具 30')
+    expect(panel).toHaveTextContent('40 / 200K tok')
+  })
+
+  it('aborts copying when an enabled skill body is missing', async () => {
+    const user = userEvent.setup()
+    const host = renderPage({
+      data: {
+        groups: [group({ items: [{ kind: 'skill', name: 'alpha' }] })],
+      },
+      hostPatch: {
+        getSkillTexts: vi.fn(async () => ({ texts: {}, missing: ['alpha'] })),
+      },
+    })
+    await screen.findByLabelText('配置集名称')
+    await user.click(screen.getByRole('button', { name: /预.?览/ }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: '复制生效内容' }))
+
+    expect(await screen.findByText('复制已中止：部分技能正文未加载')).toBeInTheDocument()
+    expect(host.getSkillTexts).toHaveBeenCalledWith(['alpha'], globalScope)
+  })
+
+  it('copies the effective text after loading skill bodies', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.fn(async (_text: string) => undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+    try {
+      const host = renderPage({
+        data: {
+          groups: [group({ items: [{ kind: 'skill', name: 'alpha' }] })],
+        },
+        hostPatch: {
+          getSkillTexts: vi.fn(async () => ({ texts: { alpha: '技能正文' }, missing: [] })),
+        },
+      })
+      await screen.findByLabelText('配置集名称')
+      await user.click(screen.getByRole('button', { name: /预.?览/ }))
+      const dialog = await screen.findByRole('dialog')
+      await user.click(within(dialog).getByRole('button', { name: '复制生效内容' }))
+
+      expect(await screen.findByText('已复制生效内容')).toBeInTheDocument()
+      expect(host.getSkillTexts).toHaveBeenCalledWith(['alpha'], globalScope)
+      expect(writeText).toHaveBeenCalledTimes(1)
+      const text = String(writeText.mock.calls[0][0])
+      expect(text).toContain('# 配置集：默认组')
+      expect(text).toContain('## 技能：alpha\n技能正文')
+    } finally {
+      Reflect.deleteProperty(navigator, 'clipboard')
+    }
+  })
+
+  it('reports a clipboard rejection while copying', async () => {
+    const user = userEvent.setup()
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn(async () => Promise.reject(new Error('denied'))) },
+    })
+    try {
+      renderPage({
+        data: {
+          groups: [group({ items: [{ kind: 'skill', name: 'alpha' }] })],
+        },
+        hostPatch: {
+          getSkillTexts: vi.fn(async () => ({ texts: { alpha: '技能正文' }, missing: [] })),
+        },
+      })
+      await screen.findByLabelText('配置集名称')
+      await user.click(screen.getByRole('button', { name: /预.?览/ }))
+      const dialog = await screen.findByRole('dialog')
+      await user.click(within(dialog).getByRole('button', { name: '复制生效内容' }))
+
+      expect(await screen.findByText('复制失败，请检查剪贴板权限')).toBeInTheDocument()
+    } finally {
+      Reflect.deleteProperty(navigator, 'clipboard')
+    }
+  })
+
+  it('shows the preview empty state when no group is effective', async () => {
+    const user = userEvent.setup()
+    renderPage({ data: { groups: [] } })
+    await user.click(screen.getByRole('button', { name: /预.?览/ }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('当前作用域没有生效配置集')).toBeInTheDocument()
+  })
+
   it('reports a missing store-lock diagnostic interface', async () => {
     const user = userEvent.setup()
     renderPage({ hostPatch: { listStoreLocks: undefined } })
