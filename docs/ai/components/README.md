@@ -20,28 +20,28 @@
 
 ## 清单
 
-| 组件                | 文档                                         | 状态 |
-| ------------------- | -------------------------------------------- | ---- |
-| PanelDrawer         | [PanelDrawer.md](PanelDrawer.md)             | done |
-| ResourceListShell   | [ResourceListShell.md](ResourceListShell.md) | done |
-| PreviewDrawer       | [PreviewDrawer.md](PreviewDrawer.md)         | done |
-| IconButton          | [IconButton.md](IconButton.md)               | done |
-| StatusTag           | [StatusTag.md](StatusTag.md)                 | done |
-| EmptyState          | [EmptyState.md](EmptyState.md)               | done |
-| LoadingState        | [LoadingState.md](LoadingState.md)           | done |
-| ErrorState          | [ErrorState.md](ErrorState.md)               | done |
-| TokenStat           | [TokenStat.md](TokenStat.md)                 | done |
-| DetailHeader        | [DetailHeader.md](DetailHeader.md)           | done |
-| EntityRow           | [EntityRow.md](EntityRow.md)                 | done |
-| KeyValueEditor      | [KeyValueEditor.md](KeyValueEditor.md)       | done |
-| MarkdownView        | [MarkdownView.md](MarkdownView.md)           | done |
-| AppShell            | [AppShell.md](AppShell.md)                   | done |
-| PageTabs            | [PageTabs.md](PageTabs.md)                   | done |
-| ScopeRail           | [ScopeRail.md](ScopeRail.md)                 | done |
-| McpPage（WP2.1）    | [McpPage.md](McpPage.md)                     | done |
-| 提示词页（WP3.1）   | [PromptPane.md](PromptPane.md)               | done |
-| 技能页（WP4.1）     | [SkillPane.md](SkillPane.md)                 | done |
-| 配置集页（WP5.1）   | [GroupsPage.md](GroupsPage.md)               | done |
-| 上下文预览（WP5.2） | [PreviewPane.md](PreviewPane.md)             | done |
+| 组件                            | 文档                                         | 状态 |
+| ------------------------------- | -------------------------------------------- | ---- |
+| PanelDrawer                     | [PanelDrawer.md](PanelDrawer.md)             | done |
+| ResourceListShell               | [ResourceListShell.md](ResourceListShell.md) | done |
+| PreviewDrawer                   | [PreviewDrawer.md](PreviewDrawer.md)         | done |
+| IconButton                      | [IconButton.md](IconButton.md)               | done |
+| StatusTag                       | [StatusTag.md](StatusTag.md)                 | done |
+| EmptyState                      | [EmptyState.md](EmptyState.md)               | done |
+| LoadingState                    | [LoadingState.md](LoadingState.md)           | done |
+| ErrorState                      | [ErrorState.md](ErrorState.md)               | done |
+| TokenStat                       | [TokenStat.md](TokenStat.md)                 | done |
+| DetailHeader                    | [DetailHeader.md](DetailHeader.md)           | done |
+| EntityRow                       | [EntityRow.md](EntityRow.md)                 | done |
+| KeyValueEditor                  | [KeyValueEditor.md](KeyValueEditor.md)       | done |
+| MarkdownView                    | [MarkdownView.md](MarkdownView.md)           | done |
+| AppShell                        | [AppShell.md](AppShell.md)                   | done |
+| PageTabs                        | [PageTabs.md](PageTabs.md)                   | done |
+| ScopeRail                       | [ScopeRail.md](ScopeRail.md)                 | done |
+| McpPage（WP2.1）                | [McpPage.md](McpPage.md)                     | done |
+| 提示词页（WP3.1）               | [PromptPane.md](PromptPane.md)               | done |
+| 技能页/编辑器（WP4.1–4.2 编辑） | [SkillPane.md](SkillPane.md)                 | done |
+| 配置集页（WP5.1）               | [GroupsPage.md](GroupsPage.md)               | done |
+| 上下文预览（WP5.2）             | [PreviewPane.md](PreviewPane.md)             | done |
 
 > 本文件本身计入“组件文档数”，但不会替代具体组件文档；WP6.4 的覆盖检查以导出组件为准。

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ReloadOutlined } from '@ant-design/icons'
 import { Alert, Button, Select, Space, Typography } from 'antd'
-import type { DshSkill } from '../../../shared/types'
+import type { DshSkill, Scope, SkillSummary } from '../../../shared/types'
+import { MAX_SKILL_TEXT_BYTES, byteLengthUtf8 } from '../../../shared/skillMarkdown'
 import { formatHostError } from '../../shared/lib/errors'
 import { isSameScope } from '../../shared/lib/scope'
 import { useCommandQueue } from '../../shared/hooks/useCommandQueue'
+import { useConfirm } from '../../shared/hooks/useConfirm'
 import { useCopy } from '../../shared/hooks/useCopy'
 import { useToast } from '../../shared/hooks/useToast'
 import { EmptyState } from '../../shared/ui/EmptyState'
@@ -26,11 +28,19 @@ import {
   selectSkills,
   selectWorkspaces,
 } from '../../app/state/selectors'
+import { groupSaveCommand } from '../groups/commands'
 import { SkillDetail, skillTitle } from './SkillDetail'
 import { SkillRow } from './SkillList'
 import { SkillPolicyModal } from './SkillPolicyModal'
-import { skillPolicyCommand } from './commands'
 import {
+  copySkillCommand,
+  deleteSkillCommand,
+  saveSkillCommand,
+  skillPolicyCommand,
+  toggleSkillCommand,
+} from './commands'
+import {
+  buildSkillDraft,
   firstSkillSelection,
   isDshShadowed,
   selectDshPolicyActions,
@@ -41,9 +51,11 @@ import {
   selectPluginSkillRows,
   selectSkillCounts,
   selectSkillGroups,
+  skillDraftDirty,
+  skillRecordFromDraft,
   type DshPolicyAction,
 } from './selectors'
-import type { SkillFilter, SkillSelection } from './state'
+import type { SkillDraft, SkillFilter, SkillSelection } from './state'
 
 export const DSH_POLICY_NOTE =
   '策略已保存；宿主重注册存活 agent，模型下一轮按新策略；已加载正文不撤回；无需刷新页面。'
@@ -91,6 +103,7 @@ export function SkillsPage() {
   const queue = useCommandQueue()
   const copy = useCopy()
   const toast = useToast()
+  const confirm = useConfirm()
   const scope = useSessionSelector(selectScope)
   const workspaces = useSessionSelector(selectWorkspaces)
   const activeGroup = useSessionSelector((state) => state.activeGroup)
@@ -103,6 +116,7 @@ export function SkillsPage() {
   const filter = useSkillsSelector((state) => state.filter)
   const dshSourceFilter = useSkillsSelector((state) => state.dshSourceFilter)
   const texts = useSkillsSelector((state) => state.texts)
+  const drafts = useSkillsSelector((state) => state.drafts)
   const dshDoc = useSkillsSelector((state) => state.dshDoc)
   const loading = useSessionSelector(selectBootstrapStatus) === 'loading'
   const error = useSessionSelector((state) =>
@@ -113,6 +127,8 @@ export function SkillsPage() {
   const [policy, setPolicy] = useState<PolicyPrompt | null>(null)
   const [policyPending, setPolicyPending] = useState(false)
   const [policyError, setPolicyError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const returnFocusRef = useRef<HTMLElement | null>(null)
   const listFocusRef = useRef<HTMLElement | null>(null)
   const loadEpoch = useRef(0)
@@ -170,6 +186,34 @@ export function SkillsPage() {
     [dsh, effectiveSkills, skills],
   )
   const pluginText = selected?.kind === 'plugin' ? (texts[selected.name] ?? null) : null
+  const pluginBase = useMemo(() => {
+    if (
+      !plugin ||
+      !pluginText ||
+      pluginText.status !== 'ready' ||
+      typeof pluginText.text !== 'string'
+    ) {
+      return null
+    }
+    return buildSkillDraft(plugin, pluginText.text)
+  }, [plugin, pluginText])
+  const pluginDraft = plugin ? (drafts[plugin.name] ?? pluginBase) : null
+  const pluginDirty = Boolean(pluginDraft && pluginBase && skillDraftDirty(pluginDraft, pluginBase))
+  const inherited = Boolean(plugin && plugin.scope === 'global' && scope.kind === 'workspace')
+  const localPlugin = Boolean(
+    plugin &&
+      (plugin.scope === 'global'
+        ? scope.kind === 'global'
+        : scope.kind === 'workspace' && (!plugin.wsId || plugin.wsId === scope.id)),
+  )
+  const copyTarget: Scope | null = plugin
+    ? scope.kind === 'workspace'
+      ? plugin.scope === 'global'
+        ? { kind: 'workspace', id: scope.id }
+        : { kind: 'global' }
+      : null
+    : null
+  const copyTargetLabel = copyTarget ? (copyTarget.kind === 'global' ? '全局' : '当前工作区') : null
 
   const loadDsh = useCallback(async () => {
     const epoch = loadEpoch.current
@@ -310,6 +354,242 @@ export function SkillsPage() {
     else toast.error('复制失败，请检查浏览器剪贴板权限')
   }
 
+  const changeDraft = (patch: Partial<SkillDraft>) => {
+    if (!plugin || !pluginDraft) return
+    dispatch({
+      type: 'skills/draftChanged',
+      name: plugin.name,
+      draft: { ...pluginDraft, ...patch },
+    })
+    setSaveError(null)
+  }
+
+  const revertDraft = () => {
+    if (!plugin) return
+    dispatch({ type: 'skills/draftCleared', name: plugin.name })
+    setSaveError(null)
+  }
+
+  const saveDraft = useCallback(
+    async (target: 'local' | 'global' = 'local') => {
+      if (!plugin || !pluginDraft || !pluginBase) return
+      setSaving(true)
+      setSaveError(null)
+      try {
+        const bytes = byteLengthUtf8(pluginDraft.text)
+        if (bytes > MAX_SKILL_TEXT_BYTES) {
+          const message = '技能正文超过 ' + MAX_SKILL_TEXT_BYTES + ' 字节，未保存；请精简后再试'
+          setSaveError(message)
+          toast.error(message)
+          return
+        }
+        const targetScope: Scope = target === 'global' ? { kind: 'global' } : scope
+        const baseSkill: SkillSummary =
+          target === 'global'
+            ? (skills.find((skill) => skill.name === plugin.name && skill.scope === 'global') ??
+              plugin)
+            : plugin
+        const record = skillRecordFromDraft(baseSkill, pluginDraft, targetScope, bytes)
+        const result = await queue.run([saveSkillCommand(targetScope, record)])
+        const failed = result.failed[0]?.error
+        if (failed) {
+          const prefix = target === 'global' ? '保存失败，全局技能没有写入：' : '保存技能失败：'
+          setSaveError(prefix + failed)
+          toast.error(prefix + failed)
+          return
+        }
+        dispatch({ type: 'skills/draftCleared', name: plugin.name })
+        if (!result.scopeChanged) {
+          dispatch({ type: 'skills/textLoaded', name: plugin.name, text: pluginDraft.text })
+        }
+        toast.success(
+          target === 'global'
+            ? '已保存到全局技能 ' + plugin.name
+            : inherited
+              ? '已保存为当前工作区覆盖（全局定义未改）'
+              : '已保存技能 ' + plugin.name,
+        )
+      } catch (caught) {
+        const prefix = target === 'global' ? '保存失败，全局技能没有写入：' : '保存技能失败：'
+        const message = prefix + formatHostError(caught)
+        setSaveError(message)
+        toast.error(message)
+      } finally {
+        setSaving(false)
+      }
+    },
+    [dispatch, inherited, plugin, pluginBase, pluginDraft, queue, scope, skills, toast],
+  )
+
+  const saveGlobal = async () => {
+    if (!plugin || !pluginDraft) return
+    const ok = await confirm({
+      title: '写入全局技能「' + (plugin.label || plugin.name) + '」？',
+      content:
+        '即将把编辑器里的技能「' +
+        plugin.name +
+        '」写入全局定义。全局改动会影响所有工作区；各工作区已有的本层覆盖保持不变。保存不会自动备份旧正文，也无法从本插件撤销。',
+      okText: '确认写入全局',
+    })
+    if (ok) await saveDraft('global')
+  }
+
+  const togglePlugin = async () => {
+    if (!plugin || plugin.bundled) return
+    try {
+      const result = await queue.run([toggleSkillCommand(scope, plugin.name)])
+      const failed = result.failed[0]?.error
+      if (failed) {
+        toast.error('切换技能状态失败：' + failed)
+        return
+      }
+      toast.success(
+        (plugin.enabled === false ? '已启用 ' : '已停用 ') +
+          plugin.name +
+          '（' +
+          (scope.kind === 'workspace' ? '当前工作区' : '全局') +
+          '）',
+      )
+    } catch (caught) {
+      toast.error('切换技能状态失败：' + formatHostError(caught))
+    }
+  }
+
+  const copyPlugin = async () => {
+    if (!plugin || !copyTarget || !copyTargetLabel) return
+    const exists = skills.some(
+      (skill) =>
+        skill.name === plugin.name &&
+        skill.scope === copyTarget.kind &&
+        (copyTarget.kind === 'global' || skill.wsId === copyTarget.id),
+    )
+    if (exists) {
+      toast.info('目标作用域已存在技能：' + plugin.name)
+      return
+    }
+    const from: Scope =
+      plugin.scope === 'global'
+        ? { kind: 'global' }
+        : {
+            kind: 'workspace',
+            id: plugin.wsId ?? (scope.kind === 'workspace' ? scope.id : null),
+          }
+    try {
+      const result = await queue.run([copySkillCommand(from, copyTarget, [plugin.name])])
+      const failed = result.failed[0]?.error
+      if (failed) {
+        toast.error('复制技能失败：' + failed)
+        return
+      }
+      toast.success('已复制到' + copyTargetLabel + '：' + plugin.name)
+    } catch (caught) {
+      toast.error('复制技能失败：' + formatHostError(caught))
+    }
+  }
+
+  const removePlugin = async () => {
+    if (!plugin) return
+    if (!localPlugin) {
+      if (scope.kind !== 'workspace') return
+      const ok = await confirm({
+        title: '在本工作区停用「' + (plugin.label || plugin.name) + '」？',
+        content: '会在当前工作区创建停用覆盖，全局定义仍保留。',
+        okText: '确认停用',
+      })
+      if (!ok) return
+      if (!pluginBase) {
+        toast.error('技能正文未加载，未做修改')
+        return
+      }
+      const record = {
+        ...skillRecordFromDraft(plugin, pluginBase, scope, byteLengthUtf8(pluginBase.text)),
+        enabled: false,
+      }
+      try {
+        const result = await queue.run([saveSkillCommand(scope, record)])
+        const failed = result.failed[0]?.error
+        if (failed) {
+          toast.error('停用技能失败：' + failed)
+          return
+        }
+        toast.success('已在本工作区停用 ' + plugin.name + '（全局定义仍保留）')
+      } catch (caught) {
+        toast.error('停用技能失败：' + formatHostError(caught))
+      }
+      return
+    }
+
+    const ok = await confirm({
+      title: '删除技能「' + (plugin.label || plugin.name) + '」？',
+      content: '删除后不可撤销；当前作用域配置集中对它的引用会一并移除。',
+      okText: '确认删除',
+      danger: true,
+    })
+    if (!ok) return
+    if (!pluginBase) {
+      toast.error('技能正文未加载，未做修改')
+      return
+    }
+    const removed = skillRecordFromDraft(plugin, pluginBase, scope, byteLengthUtf8(pluginBase.text))
+    const affected = scopedGroups.filter((group) =>
+      group.items.some((item) => item.kind === 'skill' && item.name === plugin.name),
+    )
+    const commands = [
+      deleteSkillCommand(scope, plugin.name),
+      ...affected.map((group) =>
+        groupSaveCommand(
+          scope,
+          group,
+          group.name,
+          group.items.filter((item) => !(item.kind === 'skill' && item.name === plugin.name)),
+        ),
+      ),
+    ]
+    try {
+      const result = await queue.run(commands)
+      const failed = result.failed[0]?.error
+      if (failed) {
+        toast.error('删除技能失败：' + failed)
+        return
+      }
+      const nextRow =
+        dshRows.find((row) => row.name === plugin.name) ??
+        [...pluginRows, ...dshRows].find(
+          (row) => !(row.selection.kind === 'plugin' && row.selection.name === plugin.name),
+        )
+      dispatch({ type: 'skills/selected', selection: nextRow?.selection ?? null })
+      toast.undo('已删除技能 ' + plugin.name, () => {
+        void (async () => {
+          const undo = await queue.run([
+            saveSkillCommand(scope, removed),
+            ...affected.map((group) => groupSaveCommand(scope, group, group.name, group.items)),
+          ])
+          if (undo.failed[0]) {
+            toast.error('撤销删除失败：' + undo.failed[0].error)
+          }
+        })()
+      })
+    } catch (caught) {
+      toast.error('删除技能失败：' + formatHostError(caught))
+    }
+  }
+
+  useEffect(() => {
+    setSaveError(null)
+  }, [selected?.kind, selected?.name])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 's') return
+      if (!plugin || !pluginDirty || saving) return
+      if (document.querySelector('[role="dialog"]')) return
+      event.preventDefault()
+      void saveDraft('local')
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [plugin, pluginDirty, saveDraft, saving])
+
   const openPolicy = (skill: DshSkill, action: DshPolicyAction) => {
     if (document.activeElement instanceof HTMLElement)
       returnFocusRef.current = document.activeElement
@@ -359,10 +639,17 @@ export function SkillsPage() {
 
   const detailView = selected ? (
     <SkillDetail
+      key={selected.kind + ':' + selected.name}
       selection={selected}
       plugin={plugin}
       dsh={dsh}
       pluginText={pluginText}
+      draft={pluginDraft}
+      base={pluginBase}
+      dirty={pluginDirty}
+      saving={saving}
+      saveError={saveError}
+      copyTargetLabel={copyTargetLabel}
       doc={dshDoc}
       shadows={dshCatalog.shadows}
       catalogStatus={dshCatalog.status}
@@ -381,6 +668,13 @@ export function SkillsPage() {
       onPolicy={(action) => {
         if (dsh) openPolicy(dsh, action)
       }}
+      onDraftChange={changeDraft}
+      onSave={() => void saveDraft('local')}
+      onSaveGlobal={() => void saveGlobal()}
+      onRevert={revertDraft}
+      onToggle={() => void togglePlugin()}
+      onCopy={() => void copyPlugin()}
+      onDelete={() => void removePlugin()}
     />
   ) : (
     <EmptyState title="选择一个技能" description="从左侧查看插件技能、DSH 技能与作用域策略。" />

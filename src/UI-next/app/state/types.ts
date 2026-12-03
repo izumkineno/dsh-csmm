@@ -31,6 +31,7 @@ import type {
   PromptsState,
 } from '../../features/prompts/state'
 import type {
+  SkillDraft,
   SkillFilter,
   SkillPolicyEntry,
   SkillSelection,
@@ -187,6 +188,8 @@ export type AppAction =
   | { type: 'skills/docLoading'; name: string }
   | { type: 'skills/docLoaded'; detail: DshSkillDetail }
   | { type: 'skills/docFailed'; name: string; error: string }
+  | { type: 'skills/draftChanged'; name: string; draft: SkillDraft }
+  | { type: 'skills/draftCleared'; name: string }
   | { type: 'mcp/queryChanged'; query: string }
   | { type: 'mcp/selected'; name: string | null }
   | { type: 'mcp/formOpened'; mode: 'create' | 'edit'; name: string | null }

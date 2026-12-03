@@ -50,7 +50,8 @@ export interface SkillsState {
   texts: Record<string, SkillTextEntry>
   dshDoc: DshDocState
   policyDraft: Record<string, SkillPolicyEntry>
-  draft: SkillDraft | null
+  /** 按技能名保存的编辑草稿；切换选择或刷新目录后仍保留，保存/还原时清除。 */
+  drafts: Record<string, SkillDraft>
   source: SkillSourceState
   backups: SkillSourceBackup[]
 }
@@ -66,7 +67,7 @@ export function createInitialSkillsState(): SkillsState {
     texts: {},
     dshDoc: { status: 'idle' },
     policyDraft: {},
-    draft: null,
+    drafts: {},
     source: { status: 'idle' },
     backups: [],
   }

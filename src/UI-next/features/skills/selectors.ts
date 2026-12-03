@@ -2,12 +2,13 @@ import type {
   DshSkill,
   GroupRecord,
   Scope,
+  SkillRecord,
   SkillSummary,
   WorkspaceRecord,
 } from '../../../shared/types'
 import { scopeKey } from '../../shared/lib/scope'
 import { DSH_SOURCE_LABEL, dshSkillOrigin, policyStateLabel } from './sourceLabels'
-import type { SkillFilter, SkillSelection } from './state'
+import type { SkillDraft, SkillFilter, SkillSelection } from './state'
 
 export interface SkillRow {
   selection: SkillSelection
@@ -256,4 +257,58 @@ export function selectDshInvocationLabel(skill: DshSkill): string {
 
 export function selectDshSourceLabel(skill: DshSkill): string {
   return (DSH_SOURCE_LABEL[skill.source] ?? skill.source) + ' · ' + skill.provider
+}
+
+/** 编辑器基线：元数据来自快照，正文来自按需读取的缓存。 */
+export function buildSkillDraft(skill: SkillSummary, text: string): SkillDraft {
+  return {
+    label: skill.label,
+    desc: skill.desc,
+    text,
+    model: skill.model,
+    user: skill.user,
+  }
+}
+
+export function skillDraftDirty(draft: SkillDraft, base: SkillDraft): boolean {
+  return (
+    draft.label !== base.label ||
+    draft.desc !== base.desc ||
+    draft.text !== base.text ||
+    draft.model !== base.model ||
+    draft.user !== base.user
+  )
+}
+
+/** 编辑器预览与旧 UI 一致：合成 frontmatter + 标题 + 正文。 */
+export function skillFilePreview(name: string, draft: SkillDraft): string {
+  const lines = ['---', 'name: ' + name, 'description: ' + draft.desc]
+  const invocation = [draft.model ? 'model' : '', draft.user ? 'user' : ''].filter(Boolean)
+  if (invocation.length) lines.push('invocation: ' + invocation.join(', '))
+  lines.push('---', '', '# ' + (draft.label || name), '', draft.text)
+  return lines.join('\n')
+}
+
+/** 保存草稿时保留快照里的其余字段；目标作用域由调用方给出。 */
+export function skillRecordFromDraft(
+  skill: SkillSummary,
+  draft: SkillDraft,
+  scope: Scope,
+  bytes: number,
+): SkillRecord {
+  return {
+    name: skill.name,
+    label: draft.label,
+    scope: scope.kind,
+    wsId: scope.kind === 'workspace' ? (scope.id ?? undefined) : undefined,
+    bytes,
+    model: draft.model,
+    user: draft.user,
+    desc: draft.desc,
+    text: draft.text,
+    ...(skill.whenToUse ? { whenToUse: skill.whenToUse } : {}),
+    ...(skill.enabled !== undefined ? { enabled: skill.enabled } : {}),
+    ...(skill.bundled !== undefined ? { bundled: skill.bundled } : {}),
+    ...(skill.copiedFrom ? { copiedFrom: skill.copiedFrom } : {}),
+  }
 }

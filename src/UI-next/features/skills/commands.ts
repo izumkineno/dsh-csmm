@@ -1,4 +1,12 @@
-import type { CommandInput, Scope, SkillPolicyInput } from '../../../shared/types'
+import type { CommandInput, Scope, SkillPolicyInput, SkillRecord } from '../../../shared/types'
+
+export function saveSkillCommand(scope: Scope, skill: SkillRecord): CommandInput {
+  return { type: 'skill.save', scope, skill }
+}
+
+export function copySkillCommand(from: Scope, to: Scope, names: string[]): CommandInput {
+  return { type: 'skill.copy', from, to, names }
+}
 
 /** 技能策略写入当前作用域；工作区作用域必须带 cwd，宿主据此重注册。 */
 export function skillPolicyCommand(

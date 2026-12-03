@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { CopyOutlined } from '@ant-design/icons'
-import { Alert, Button, Descriptions, Space, Tag, Typography } from 'antd'
+import { Alert, Button, Descriptions, Space, Tabs, Tag, Typography } from 'antd'
 import type { DshSkill, DshSkillDetail, SkillSummary } from '../../../shared/types'
 import { DetailHeader } from '../../shared/ui/DetailHeader'
 import { EmptyState } from '../../shared/ui/EmptyState'
@@ -7,12 +8,14 @@ import { ErrorState } from '../../shared/ui/ErrorState'
 import { IconButton } from '../../shared/ui/IconButton'
 import { LoadingState } from '../../shared/ui/LoadingState'
 import { MarkdownView } from '../../shared/ui/MarkdownView'
-import type { DshDocState, SkillSelection, SkillTextEntry } from './state'
+import { SkillEditor } from './SkillEditor'
+import type { DshDocState, SkillDraft, SkillSelection, SkillTextEntry } from './state'
 import type { DshPolicyAction } from './selectors'
 import {
   selectDshInvocationLabel,
   selectDshSourceLabel,
   selectPolicyStatusLabel,
+  skillFilePreview,
 } from './selectors'
 import { dshSkillLockedLabel } from './sourceLabels'
 
@@ -21,6 +24,12 @@ export interface SkillDetailProps {
   plugin: SkillSummary | null
   dsh: DshSkill | null
   pluginText: SkillTextEntry | null
+  draft: SkillDraft | null
+  base: SkillDraft | null
+  dirty: boolean
+  saving: boolean
+  saveError: string | null
+  copyTargetLabel: '当前工作区' | '全局' | null
   doc: DshDocState
   shadows: Array<{ name: string; source: string }> | undefined
   catalogStatus: 'idle' | 'loading' | 'ready' | 'error'
@@ -33,6 +42,13 @@ export interface SkillDetailProps {
   onConfigure: () => void
   onCopyPath: (path: string) => void
   onPolicy: (action: DshPolicyAction) => void
+  onDraftChange: (patch: Partial<SkillDraft>) => void
+  onSave: () => void
+  onSaveGlobal: () => void
+  onRevert: () => void
+  onToggle: () => void
+  onCopy: () => void
+  onDelete: () => void
 }
 
 function pluginTags(plugin: SkillSummary, scopeKind: 'global' | 'workspace'): string[] {
@@ -111,6 +127,12 @@ export function SkillDetail({
   plugin,
   dsh,
   pluginText,
+  draft,
+  base,
+  dirty,
+  saving,
+  saveError,
+  copyTargetLabel,
   doc,
   shadows,
   catalogStatus,
@@ -123,7 +145,15 @@ export function SkillDetail({
   onConfigure,
   onCopyPath,
   onPolicy,
+  onDraftChange,
+  onSave,
+  onSaveGlobal,
+  onRevert,
+  onToggle,
+  onCopy,
+  onDelete,
 }: SkillDetailProps) {
+  const [tab, setTab] = useState('preview')
   if (selection.kind === 'plugin') {
     if (!plugin) {
       return (
@@ -179,24 +209,68 @@ export function SkillDetail({
             {plugin.user ? '用户可调用' : '不向用户暴露'}
           </Descriptions.Item>
         </Descriptions>
-        <div className="csmm-skills-body">
-          {!pluginText || pluginText.status === 'loading' || pluginText.status === 'idle' ? (
-            <LoadingState label="正在读取技能正文" rows={4} />
-          ) : pluginText.status === 'error' ? (
-            <ErrorState error={pluginText.error ?? '读取技能正文失败'} onRetry={onRetryText} />
-          ) : pluginText.text?.trim() ? (
-            <MarkdownView source={pluginText.text} ariaLabel={plugin.name + ' 正文'} />
-          ) : (
-            <EmptyState title="正文为空" description="该技能没有可显示的正文。" />
-          )}
-        </div>
+        <Tabs
+          className="csmm-skills-tabs"
+          activeKey={tab}
+          onChange={setTab}
+          items={[
+            {
+              key: 'preview',
+              label: 'SKILL.md',
+              children:
+                !pluginText || pluginText.status === 'loading' || pluginText.status === 'idle' ? (
+                  <LoadingState label="正在读取技能正文" rows={4} />
+                ) : pluginText.status === 'error' ? (
+                  <ErrorState
+                    error={pluginText.error ?? '读取技能正文失败'}
+                    onRetry={onRetryText}
+                  />
+                ) : draft ? (
+                  <MarkdownView
+                    source={skillFilePreview(plugin.name, draft)}
+                    ariaLabel={plugin.name + ' SKILL.md'}
+                  />
+                ) : (
+                  <EmptyState title="正文为空" description="该技能没有可显示的正文。" />
+                ),
+            },
+            {
+              key: 'edit',
+              label: '编辑',
+              disabled: !draft || !base,
+              children:
+                draft && base ? (
+                  <SkillEditor
+                    name={plugin.name}
+                    draft={draft}
+                    dirty={dirty}
+                    inherited={plugin.scope === 'global' && scopeKind === 'workspace'}
+                    saving={saving}
+                    error={saveError}
+                    onChange={onDraftChange}
+                    onSave={onSave}
+                    onSaveGlobal={onSaveGlobal}
+                    onRevert={onRevert}
+                  />
+                ) : null,
+            },
+          ]}
+        />
         <div className="csmm-skills-footnote">
           <Space wrap>
             <Button onClick={onConfigure}>在配置集中编辑</Button>
-            <Typography.Text type="secondary">
-              工作区同名定义覆盖全局；停用只影响当前作用域。
-            </Typography.Text>
+            <Button disabled={plugin.bundled} onClick={onToggle}>
+              {plugin.enabled === false ? '启用' : '停用'}
+            </Button>
+            {copyTargetLabel ? <Button onClick={onCopy}>复制到{copyTargetLabel}</Button> : null}
+            <Button danger onClick={onDelete}>
+              {plugin.scope === scopeKind ? '删除技能' : '在本工作区停用'}
+            </Button>
           </Space>
+          <Typography.Text type="secondary">
+            工作区同名定义覆盖全局；停用只影响当前作用域。
+            {plugin.bundled ? '内置技能不能停用。' : ''}
+          </Typography.Text>
         </div>
       </div>
     )

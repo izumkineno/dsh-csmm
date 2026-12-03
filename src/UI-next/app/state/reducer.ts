@@ -445,6 +445,22 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         },
       }
 
+    case 'skills/draftChanged':
+      return {
+        ...state,
+        skills: {
+          ...state.skills,
+          drafts: { ...state.skills.drafts, [action.name]: action.draft },
+        },
+      }
+
+    case 'skills/draftCleared': {
+      if (!(action.name in state.skills.drafts)) return state
+      const drafts = { ...state.skills.drafts }
+      delete drafts[action.name]
+      return { ...state, skills: { ...state.skills, drafts } }
+    }
+
     case 'mcp/queryChanged':
       if (state.mcp.query === action.query) return state
       return { ...state, mcp: { ...state.mcp, query: action.query } }

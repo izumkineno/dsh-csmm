@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -12,8 +12,10 @@ import type {
   DshSkill,
   DshSkillDetail,
   GroupRecord,
+  Scope,
   SkillSummary,
   Snapshot,
+  WorkspaceRecord,
 } from '../../../../src/shared/types'
 import { createFakePanelHost } from '../../fixtures/host'
 import { createSnapshot } from '../../fixtures/snapshot'
@@ -74,10 +76,20 @@ function group(patch: Partial<GroupRecord> = {}): GroupRecord {
   }
 }
 
-function snapshot(data: { skills?: SkillSummary[]; groups?: GroupRecord[] } = {}): Snapshot {
+function snapshot(
+  data: {
+    skills?: SkillSummary[]
+    groups?: GroupRecord[]
+    workspaces?: WorkspaceRecord[]
+  } = {},
+): Snapshot {
   return createSnapshot({
     revision: 8,
-    bootstrap: { skills: data.skills ?? [plugin()], groups: data.groups ?? [group()] },
+    bootstrap: {
+      skills: data.skills ?? [plugin()],
+      groups: data.groups ?? [group()],
+      workspaces: data.workspaces ?? [],
+    },
   })
 }
 
@@ -105,6 +117,7 @@ function renderPage(
     data?: Parameters<typeof snapshot>[0]
     hostPatch?: Partial<PanelHost>
     narrow?: boolean
+    initialScope?: Scope
     extra?: ReactNode
   } = {},
 ) {
@@ -121,7 +134,10 @@ function renderPage(
     ...options.hostPatch,
   })
   render(
-    <AppProviders host={host} initialState={createAppStateFromSnapshot(snap, scope)}>
+    <AppProviders
+      host={host}
+      initialState={createAppStateFromSnapshot(snap, options.initialScope ?? scope)}
+    >
       <SkillsPage />
       {options.extra}
     </AppProviders>,
@@ -137,7 +153,7 @@ describe('SkillsPage', { timeout: 15000 }, () => {
     expect(await screen.findByText('插件 1 · DSH 1')).toBeInTheDocument()
     expect(await screen.findByText('插件正文内容')).toBeInTheDocument()
     const detail = screen.getByRole('region', { name: '技能详情' })
-    expect(within(detail).getByRole('heading', { name: 'Alpha 技能' })).toBeInTheDocument()
+    expect(within(detail).getAllByRole('heading', { name: 'Alpha 技能' }).length).toBeGreaterThan(0)
     expect(within(detail).getByText('12 tokens · 2.0 KB')).toBeInTheDocument()
     expect(
       within(detail).getByText('dsh-csmm store · 全局定义（插件管理，无独立 SKILL.md）'),
@@ -231,6 +247,7 @@ describe('SkillsPage', { timeout: 15000 }, () => {
     renderPage({ hostPatch: { getSkillTexts } })
 
     expect(await screen.findByText('宿主不可达')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: '编辑' })).toHaveAttribute('aria-disabled', 'true')
     await user.click(screen.getByRole('button', { name: /重.?试/ }))
     expect(await screen.findByText('重试后的正文')).toBeInTheDocument()
     expect(getSkillTexts).toHaveBeenCalledTimes(2)
@@ -258,11 +275,275 @@ describe('SkillsPage', { timeout: 15000 }, () => {
       const trigger = screen.getByRole('button', { name: /^Alpha 技能/ })
       await user.click(trigger)
       const dialog = await screen.findByRole('dialog')
-      expect(within(dialog).getByRole('heading', { name: 'Alpha 技能' })).toBeInTheDocument()
+      expect(within(dialog).getAllByRole('heading', { name: 'Alpha 技能' }).length).toBeGreaterThan(
+        0,
+      )
       await user.keyboard('{Escape}')
       await waitFor(() => expect(trigger).toHaveFocus())
     } finally {
       window.matchMedia = original
     }
+  })
+
+  it('edits and saves a plugin skill', async () => {
+    const user = userEvent.setup()
+    const host = renderPage()
+    await screen.findByText('插件正文内容')
+    await user.click(screen.getByRole('tab', { name: '编辑' }))
+    await user.clear(screen.getByLabelText('显示名称'))
+    await user.type(screen.getByLabelText('显示名称'), 'Beta 技能')
+    await user.clear(screen.getByLabelText('正文'))
+    await user.type(screen.getByLabelText('正文'), '更新后的正文')
+    expect(screen.getByText(/未保存更改/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^保\s?存$/ }))
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(1))
+    expect((host.send as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({
+      type: 'skill.save',
+      scope: { kind: 'global' },
+      skill: {
+        name: 'alpha',
+        label: 'Beta 技能',
+        text: '更新后的正文',
+        scope: 'global',
+      },
+    })
+    expect(await screen.findByText('已保存技能 alpha')).toBeInTheDocument()
+  })
+
+  it('saves a dirty plugin skill with Ctrl+S', async () => {
+    const user = userEvent.setup()
+    const host = renderPage()
+
+    await screen.findByText('插件正文内容')
+    await user.click(screen.getByRole('tab', { name: '编辑' }))
+    await user.clear(screen.getByLabelText('正文'))
+    await user.type(screen.getByLabelText('正文'), '快捷键正文')
+    fireEvent.keyDown(window, { key: 's', ctrlKey: true })
+
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(1))
+    expect((host.send as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({
+      type: 'skill.save',
+      scope,
+      skill: { name: 'alpha', text: '快捷键正文' },
+    })
+  })
+
+  it('reverts unsaved plugin skill edits', async () => {
+    const user = userEvent.setup()
+    const host = renderPage()
+
+    await screen.findByText('插件正文内容')
+    await user.click(screen.getByRole('tab', { name: '编辑' }))
+    await user.clear(screen.getByLabelText('正文'))
+    await user.type(screen.getByLabelText('正文'), '临时正文')
+    expect(screen.getByText(/未保存更改/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /还\s?原/ }))
+
+    await waitFor(() => expect(screen.getByLabelText('正文')).toHaveValue('插件正文内容'))
+    expect(screen.queryByText(/未保存更改/)).not.toBeInTheDocument()
+    expect(host.send).not.toHaveBeenCalled()
+  })
+
+  it('keeps the draft and shows the host error when saving fails', async () => {
+    const user = userEvent.setup()
+    renderPage({
+      hostPatch: {
+        send: vi.fn(async () => {
+          throw new Error('写入失败')
+        }),
+      },
+    })
+    await screen.findByText('插件正文内容')
+    await user.click(screen.getByRole('tab', { name: '编辑' }))
+    await user.clear(screen.getByLabelText('正文'))
+    await user.type(screen.getByLabelText('正文'), '更新后的正文')
+    await user.click(screen.getByRole('button', { name: /^保\s?存$/ }))
+
+    await waitFor(() =>
+      expect(screen.getAllByText('保存技能失败：写入失败').length).toBeGreaterThan(0),
+    )
+    expect(screen.getByLabelText('正文')).toHaveValue('更新后的正文')
+    expect(screen.getByText(/未保存更改/)).toBeInTheDocument()
+  })
+
+  it('deletes a local skill, removes group references, and selects the same-name DSH entry', async () => {
+    const user = userEvent.setup()
+    const host = renderPage({
+      hostPatch: {
+        listDshSkills: vi.fn(async () => ({
+          scannedAt: '2026-12-02T00:00:00Z',
+          skills: [dsh({ name: 'alpha', description: '同名 DSH 技能' })],
+          errors: [],
+        })),
+      },
+    })
+    await screen.findByText('插件正文内容')
+    await user.click(screen.getByRole('button', { name: '删除技能' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: '确认删除' }))
+
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(2))
+    const [deleted, saved] = (host.send as ReturnType<typeof vi.fn>).mock.calls
+    expect(deleted[0]).toMatchObject({
+      type: 'skill.delete',
+      scope: { kind: 'global' },
+      name: 'alpha',
+    })
+    expect(saved[0]).toMatchObject({
+      type: 'group.save',
+      scope: { kind: 'global' },
+      group: { id: 'g1', name: '默认组', items: [] },
+    })
+    expect(await screen.findByText('已删除技能 alpha')).toBeInTheDocument()
+    await waitFor(() => expect(host.getDshSkill).toHaveBeenCalledWith('alpha', scope))
+  })
+
+  it('cancels and reports a failed skill deletion without losing the detail', async () => {
+    const user = userEvent.setup()
+    const host = renderPage({
+      hostPatch: {
+        send: vi.fn(async () => {
+          throw new Error('删除失败')
+        }),
+      },
+    })
+    await screen.findByText('插件正文内容')
+    await user.click(screen.getByRole('button', { name: '删除技能' }))
+    let dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: /取\s?消/ }))
+    expect(host.send).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: '删除技能' }))
+    dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: '确认删除' }))
+    expect(await screen.findByText('删除技能失败：删除失败')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: '技能详情' })).toBeInTheDocument()
+    expect(screen.getByText('插件正文内容')).toBeInTheDocument()
+  })
+
+  it('disables an inherited global skill in the current workspace', async () => {
+    const user = userEvent.setup()
+    const workspaceScope: Scope = { kind: 'workspace', id: 'w1' }
+    const host = renderPage({
+      initialScope: workspaceScope,
+      data: {
+        workspaces: [{ id: 'w1', title: '工作区', path: '/repo', trusted: true }],
+      },
+    })
+    await screen.findByText('插件正文内容')
+    await user.click(screen.getByRole('button', { name: '在本工作区停用' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: '确认停用' }))
+
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(1))
+    expect((host.send as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({
+      type: 'skill.save',
+      scope: { kind: 'workspace', id: 'w1' },
+      skill: { name: 'alpha', enabled: false, text: '插件正文内容' },
+    })
+    expect(await screen.findByText('已在本工作区停用 alpha（全局定义仍保留）')).toBeInTheDocument()
+  })
+
+  it('saves an inherited global skill as a workspace override by default', async () => {
+    const user = userEvent.setup()
+    const host = renderPage({
+      initialScope: { kind: 'workspace', id: 'w1' },
+      data: {
+        workspaces: [{ id: 'w1', title: '工作区', path: '/repo', trusted: true }],
+      },
+    })
+    await screen.findByText('插件正文内容')
+    await user.click(screen.getByRole('tab', { name: '编辑' }))
+    await user.clear(screen.getByLabelText('正文'))
+    await user.type(screen.getByLabelText('正文'), '工作区覆盖正文')
+    await user.click(screen.getByRole('button', { name: /^保\s?存$/ }))
+
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(1))
+    expect((host.send as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({
+      type: 'skill.save',
+      scope: { kind: 'workspace', id: 'w1' },
+      skill: { name: 'alpha', scope: 'workspace', text: '工作区覆盖正文' },
+    })
+    expect(await screen.findByText('已保存为当前工作区覆盖（全局定义未改）')).toBeInTheDocument()
+  })
+
+  it('writes an inherited skill to the global definition after confirmation', async () => {
+    const user = userEvent.setup()
+    const host = renderPage({
+      initialScope: { kind: 'workspace', id: 'w1' },
+      data: {
+        workspaces: [{ id: 'w1', title: '工作区', path: '/repo', trusted: true }],
+      },
+    })
+    await screen.findByText('插件正文内容')
+    await user.click(screen.getByRole('tab', { name: '编辑' }))
+    await user.clear(screen.getByLabelText('描述'))
+    await user.type(screen.getByLabelText('描述'), '全局修改')
+    await user.click(screen.getByRole('button', { name: '改为全局保存' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('写入全局技能「Alpha 技能」？')
+    await user.click(within(dialog).getByRole('button', { name: '确认写入全局' }))
+
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(1))
+    expect((host.send as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({
+      type: 'skill.save',
+      scope: { kind: 'global' },
+      skill: { name: 'alpha', scope: 'global' },
+    })
+    expect(await screen.findByText('已保存到全局技能 alpha')).toBeInTheDocument()
+  })
+
+  it('rejects a skill body over the byte limit before sending a command', async () => {
+    const user = userEvent.setup()
+    const host = renderPage()
+    await screen.findByText('插件正文内容')
+    await user.click(screen.getByRole('tab', { name: '编辑' }))
+    fireEvent.change(screen.getByLabelText('正文'), { target: { value: 'x'.repeat(800001) } })
+    expect((screen.getByLabelText('正文') as HTMLTextAreaElement).value.length).toBe(800001)
+    expect(screen.getByText(/超过 800,000 字节上限/)).toBeInTheDocument()
+    expect(screen.getByText(/未保存更改/)).toBeInTheDocument()
+    const save = screen.getByRole('button', { name: /^保\s?存$/ })
+    expect(save).toBeEnabled()
+    await user.click(save)
+
+    expect((await screen.findAllByText(/技能正文超过 800000 字节/)).length).toBeGreaterThan(0)
+    expect(host.send).not.toHaveBeenCalled()
+  })
+
+  it('copies a global skill into the current workspace', async () => {
+    const user = userEvent.setup()
+    const host = renderPage({
+      initialScope: { kind: 'workspace', id: 'w1' },
+      data: {
+        workspaces: [{ id: 'w1', title: '工作区', path: '/repo', trusted: true }],
+      },
+    })
+    await screen.findByText('插件正文内容')
+    await user.click(screen.getByRole('button', { name: '复制到当前工作区' }))
+
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(1))
+    expect((host.send as ReturnType<typeof vi.fn>).mock.calls[0][0]).toEqual({
+      type: 'skill.copy',
+      from: { kind: 'global' },
+      to: { kind: 'workspace', id: 'w1' },
+      names: ['alpha'],
+    })
+    expect(await screen.findByText('已复制到当前工作区：alpha')).toBeInTheDocument()
+  })
+
+  it('toggles a plugin skill through the host', async () => {
+    const user = userEvent.setup()
+    const host = renderPage()
+    await screen.findByText('插件正文内容')
+    await user.click(screen.getByRole('button', { name: /^停\s?用$/ }))
+
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(1))
+    expect((host.send as ReturnType<typeof vi.fn>).mock.calls[0][0]).toEqual({
+      type: 'skill.toggle',
+      scope: { kind: 'global' },
+      name: 'alpha',
+    })
+    expect(await screen.findByText('已停用 alpha（全局）')).toBeInTheDocument()
   })
 })

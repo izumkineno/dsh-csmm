@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  copySkillCommand,
   deleteSkillCommand,
+  saveSkillCommand,
   skillPolicyCommand,
   toggleSkillCommand,
 } from '../../../../src/UI-next/features/skills/commands'
+import type { SkillRecord } from '../../../../src/shared/types'
 
 const workspace = { kind: 'workspace' as const, id: 'w1' }
 
@@ -23,6 +26,31 @@ describe('skills commands', () => {
       name: 'alpha',
       source: 'bundled',
       state: 'inherit',
+    })
+  })
+
+  it('builds save and copy commands', () => {
+    const record: SkillRecord = {
+      name: 'alpha',
+      label: 'Alpha 技能',
+      scope: 'workspace',
+      wsId: 'w1',
+      bytes: 4,
+      model: true,
+      user: true,
+      desc: '说明',
+      text: '正文',
+    }
+    expect(saveSkillCommand(workspace, record)).toEqual({
+      type: 'skill.save',
+      scope: workspace,
+      skill: record,
+    })
+    expect(copySkillCommand({ kind: 'global' }, workspace, ['alpha'])).toEqual({
+      type: 'skill.copy',
+      from: { kind: 'global' },
+      to: workspace,
+      names: ['alpha'],
     })
   })
 

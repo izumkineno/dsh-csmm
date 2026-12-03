@@ -934,7 +934,40 @@ button.csmm-entity-row-main:focus-visible {
 
 .csmm-skills-footnote {
   display: flex;
+  flex-direction: column;
+  gap: 8px;
   justify-content: flex-start;
+}
+
+.csmm-skills-tabs {
+  min-width: 0;
+}
+
+.csmm-skill-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.csmm-skill-editor-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.csmm-skill-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.csmm-skill-field > span {
+  color: var(--csmm-muted);
+  font-size: 12px;
 }
 
 @container csmm-shell (max-width: 1023px) {

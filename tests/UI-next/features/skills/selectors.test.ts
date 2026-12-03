@@ -6,6 +6,7 @@ import type {
   WorkspaceRecord,
 } from '../../../../src/shared/types'
 import {
+  buildSkillDraft,
   firstSkillSelection,
   isDshShadowed,
   selectDshPolicyActions,
@@ -17,6 +18,9 @@ import {
   selectPolicyStatusLabel,
   selectSkillCounts,
   selectSkillGroups,
+  skillDraftDirty,
+  skillFilePreview,
+  skillRecordFromDraft,
 } from '../../../../src/UI-next/features/skills/selectors'
 
 const globalScope = { kind: 'global' as const }
@@ -68,6 +72,39 @@ function group(patch: Partial<GroupRecord> = {}): GroupRecord {
 }
 
 describe('skills selectors', () => {
+  it('builds editor drafts, dirty checks, SKILL.md previews and save records', () => {
+    const base = buildSkillDraft(plugin({ whenToUse: '需要时' }), '正文')
+    expect(base).toEqual({
+      label: 'Alpha 技能',
+      desc: '插件说明',
+      text: '正文',
+      model: true,
+      user: true,
+    })
+    expect(skillDraftDirty({ ...base }, base)).toBe(false)
+    expect(skillDraftDirty({ ...base, model: false }, base)).toBe(true)
+    const preview = skillFilePreview('alpha', base)
+    expect(preview).toContain('name: alpha')
+    expect(preview).toContain('description: 插件说明')
+    expect(preview).toContain('invocation: model, user')
+    expect(preview).toContain('# Alpha 技能')
+    expect(preview).toContain('正文')
+    expect(
+      skillRecordFromDraft(plugin({ whenToUse: '需要时' }), base, workspaceScope, 4),
+    ).toMatchObject({
+      name: 'alpha',
+      scope: 'workspace',
+      wsId: 'w1',
+      label: 'Alpha 技能',
+      desc: '插件说明',
+      text: '正文',
+      bytes: 4,
+      whenToUse: '需要时',
+      model: true,
+      user: true,
+    })
+  })
+
   it('filters plugin skills by state, scope and query, and labels the resolved source', () => {
     const skills = [
       plugin(),

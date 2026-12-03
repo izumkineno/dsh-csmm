@@ -109,6 +109,31 @@ describe('appReducer', () => {
     expect(other.groups.policyDrafts).toEqual({})
   })
 
+  it('keeps skill drafts by name and clears them on save, revert or scope change', () => {
+    const alpha = { label: 'Alpha', desc: '说明', text: '正文', model: true, user: true }
+    const beta = { ...alpha, label: 'Beta' }
+    let state = createAppStateFromSnapshot(createSnapshot({ revision: 5 }))
+    state = appReducer(state, { type: 'skills/draftChanged', name: 'alpha', draft: alpha })
+    state = appReducer(state, { type: 'skills/draftChanged', name: 'beta', draft: beta })
+    state = appReducer(state, {
+      type: 'bootstrap/loaded',
+      scope: { kind: 'global' },
+      snapshot: createSnapshot({ revision: 6 }),
+    })
+    expect(state.skills.drafts.alpha).toEqual(alpha)
+    expect(state.skills.drafts.beta).toEqual(beta)
+
+    const cleared = appReducer(state, { type: 'skills/draftCleared', name: 'alpha' })
+    expect(cleared.skills.drafts.alpha).toBeUndefined()
+    expect(cleared.skills.drafts.beta).toEqual(beta)
+
+    const other = appReducer(state, {
+      type: 'scope/changed',
+      scope: { kind: 'workspace', id: 'w1' },
+    })
+    expect(other.skills.drafts).toEqual({})
+  })
+
   it('records raised UI errors without touching write pending', () => {
     const state = appReducer(createInitialAppState(), {
       type: 'ui/errorRaised',

@@ -2,7 +2,7 @@
 
 > 面向 agent 的仓库地图。**A 层**（本文件）按“我要改什么”路由到实现、契约、测试与约束；**B 层**在 [components/README.md](components/README.md)，每个组件一篇；**C 层** `symbols.json` 由 WP7.1 生成。
 >
-> 迁移状态：生产入口仍是旧 MVVM UI（`src/UI`），迁移期只读；新 UI（`src/UI-next`，antd 6）通过 `index.next.html` 对比，尚未切换。Phase 0 已完成，Phase 1 的 WP1.0 状态骨架与四页占位、WP1.0.1 单例写队列/作用域契约、WP1.1 主题与 ConfigProvider、WP1.2 Shell、WP1.3 共享 UI/hook、WP1.4 Markdown/frontmatter、WP1.5 Shell 文档种子、WP1.6 共享层冻结、Phase 1 G2（共享组件测试 + a11y 键盘走查 + 冻结复核）、Phase 2 WP2.1 MCP 页与 WP2.2 试点评估/G3 已落地；Phase 3 WP3.1 提示词页已落地（列表/详情/自定义编辑/复制/Markdown）；Phase 4 WP4.1 技能页、Phase 5 WP5.1 配置集页与 WP5.2 上下文预览已落地。路线以“旧 UI 当前实现 + 新 UI 目标落点”并列给出；新 UI 目录尚未创建的路径用行内代码标注。
+> 迁移状态：生产入口仍是旧 MVVM UI（`src/UI`），迁移期只读；新 UI（`src/UI-next`，antd 6）通过 `index.next.html` 对比，尚未切换。Phase 0 已完成，Phase 1 的 WP1.0 状态骨架与四页占位、WP1.0.1 单例写队列/作用域契约、WP1.1 主题与 ConfigProvider、WP1.2 Shell、WP1.3 共享 UI/hook、WP1.4 Markdown/frontmatter、WP1.5 Shell 文档种子、WP1.6 共享层冻结、Phase 1 G2（共享组件测试 + a11y 键盘走查 + 冻结复核）、Phase 2 WP2.1 MCP 页与 WP2.2 试点评估/G3 已落地；Phase 3 WP3.1 提示词页已落地（列表/详情/自定义编辑/复制/Markdown）；Phase 4 WP4.1 技能页与 WP4.2 S1 技能编辑、Phase 5 WP5.1 配置集页与 WP5.2 上下文预览已落地。路线以“旧 UI 当前实现 + 新 UI 目标落点”并列给出；新 UI 目录尚未创建的路径用行内代码标注。
 >
 > 维护：新增/修改页面、组件、RPC、`Command`，必须更新本文件与组件文档，并跑 `npm run index:check`。
 
@@ -34,7 +34,7 @@
   - 窄宽详情复用 [PanelDrawer.tsx](../../src/UI-next/shared/ui/PanelDrawer.tsx)，不新建 Drawer；`PreviewDrawer` 保持预览专用。
 - 测试：
   - 旧：无 `serverForm` 直接单测；[tests/UI/viewmodel/trust.test.ts](../../tests/UI/viewmodel/trust.test.ts) 只覆盖 modal 打开。
-  - 新：[serverForm.test.ts](../../tests/UI-next/features/mcp/serverForm.test.ts)（9）、[commands.test.ts](../../tests/UI-next/features/mcp/commands.test.ts)（4）、[selectors.test.ts](../../tests/UI-next/features/mcp/selectors.test.ts)（5）、[McpPage.test.tsx](../../tests/UI-next/features/mcp/McpPage.test.tsx)（13）；MCP 合计 31 条，加 `ResourceListShell` 1 条为 32 条；全套 43 files / 197 tests（含 WP3.1 提示词 17 条、WP4.1 技能页 14 条、WP5.1 配置集 24 条、WP5.2 预览 15 条）。
+  - 新：[serverForm.test.ts](../../tests/UI-next/features/mcp/serverForm.test.ts)（9）、[commands.test.ts](../../tests/UI-next/features/mcp/commands.test.ts)（4）、[selectors.test.ts](../../tests/UI-next/features/mcp/selectors.test.ts)（5）、[McpPage.test.tsx](../../tests/UI-next/features/mcp/McpPage.test.tsx)（13）；MCP 合计 31 条，加 `ResourceListShell` 1 条为 32 条；全套 44 files / 216 tests（含 WP3.1 提示词 17 条、WP4.1 技能页 14 条、WP4.2 技能编辑 19 条、WP5.1 配置集 24 条、WP5.2 预览 15 条）。
   - 试点证据：[parity.md](parity.md)（M1–M9；WP6.2 gap 已登记）与仓库内 `.omd/specs/ui-migration-pilot.md`。
 - 约束：密钥值不回显，只暴露环境变量/请求头名称；名称只允许 `[A-Za-z0-9_-]{1,32}` 且编辑态锁定；保存前不把无效 URL 落盘；写操作一律走 `useCommandQueue`；测试连接结果不直接写 catalog；工具搜索/全选只作用于当前结果；Modal/Drawer 打开时 `.csmm-main` 锁滚动，关闭后焦点回触发控件（G3 证据见 [parity.md](parity.md)）。
 
@@ -51,12 +51,12 @@
 ### 改技能页 / 技能编辑 / 导入 / DSH 源保存
 
 - 旧 UI：[SkillPane.tsx](../../src/UI/view/components/SkillPane.tsx)、[GroupEditor.tsx](../../src/UI/view/components/GroupEditor.tsx)、[Modals.tsx](../../src/UI/view/components/Modals.tsx)。
-- 新 UI 落点（WP4.1 已落地）：[SkillsPage.tsx](../../src/UI-next/features/skills/SkillsPage.tsx)（DSH 目录加载、正文缓存、两栏/窄宽 Drawer、策略提交）、[SkillList.tsx](../../src/UI-next/features/skills/SkillList.tsx)、[SkillDetail.tsx](../../src/UI-next/features/skills/SkillDetail.tsx)、[SkillPolicyModal.tsx](../../src/UI-next/features/skills/SkillPolicyModal.tsx)。
-- 纯函数：[selectors.ts](../../src/UI-next/features/skills/selectors.ts)（可见性/筛选/分组/详情/计数/策略动作/配置集归属）、[sourceLabels.ts](../../src/UI-next/features/skills/sourceLabels.ts)、[commands.ts](../../src/UI-next/features/skills/commands.ts)（`skill.policy/toggle/delete`）。
+- 新 UI 落点（WP4.1–4.2 S1 已落地）：[SkillsPage.tsx](../../src/UI-next/features/skills/SkillsPage.tsx)（DSH 目录加载、正文缓存、两栏/窄宽 Drawer、策略提交、编辑保存/复制/删除/启停）、[SkillList.tsx](../../src/UI-next/features/skills/SkillList.tsx)、[SkillDetail.tsx](../../src/UI-next/features/skills/SkillDetail.tsx)、[SkillEditor.tsx](../../src/UI-next/features/skills/SkillEditor.tsx)、[SkillPolicyModal.tsx](../../src/UI-next/features/skills/SkillPolicyModal.tsx)。
+- 纯函数：[selectors.ts](../../src/UI-next/features/skills/selectors.ts)（可见性/筛选/分组/详情/计数/策略动作/配置集归属、草稿偏离/预览/记录构造）、[sourceLabels.ts](../../src/UI-next/features/skills/sourceLabels.ts)、[commands.ts](../../src/UI-next/features/skills/commands.ts)（`skill.policy/toggle/delete/save/copy`）。
 - 页面状态：[skills/state.ts](../../src/UI-next/features/skills/state.ts)；action/reducer 在 [app/state/types.ts](../../src/UI-next/app/state/types.ts)、[app/state/reducer.ts](../../src/UI-next/app/state/reducer.ts)；页面文档 [components/SkillPane.md](components/SkillPane.md)。
-- WP4.2/WP4.3 待建：插件技能编辑/导入、DSH 源编辑/备份；不要提前把这些入口塞进 WP4.1 页面。
-- 测试：旧 [tests/UI/viewmodel/skills.test.ts](../../tests/UI/viewmodel/skills.test.ts)、[tests/UI/view/skillEditors.test.ts](../../tests/UI/view/skillEditors.test.ts)、[tests/UI/model/sourceDiff.test.ts](../../tests/UI/model/sourceDiff.test.ts)；新 [selectors.test.ts](../../tests/UI-next/features/skills/selectors.test.ts)（5）、[commands.test.ts](../../tests/UI-next/features/skills/commands.test.ts)（2）、[SkillsPage.test.tsx](../../tests/UI-next/features/skills/SkillsPage.test.tsx)（6），加 [reducer.test.ts](../../tests/UI-next/app/state/reducer.test.ts) 的作用域重置 1 条，合计 14 条。
-- 约束：DSH 源保存必须 SHA-256 CAS；只写当前工作区 project 来源 `.dsh/skills/**/SKILL.md`；备份最多 20 份；插件/用户/全局源只读。
+- WP4.2 导入（S2）与 WP4.3 源编辑/备份待建：插件 Markdown 导入、DSH 源编辑/冲突与备份恢复；不要把这两类入口塞进 WP4.1 页面。
+- 测试：旧 [tests/UI/viewmodel/skills.test.ts](../../tests/UI/viewmodel/skills.test.ts)、[tests/UI/view/skillEditors.test.ts](../../tests/UI/view/skillEditors.test.ts)、[tests/UI/model/sourceDiff.test.ts](../../tests/UI/model/sourceDiff.test.ts)；新 [selectors.test.ts](../../tests/UI-next/features/skills/selectors.test.ts)（6）、[commands.test.ts](../../tests/UI-next/features/skills/commands.test.ts)（3）、[SkillEditor.test.tsx](../../tests/UI-next/features/skills/SkillEditor.test.tsx)（4）、[SkillsPage.test.tsx](../../tests/UI-next/features/skills/SkillsPage.test.tsx)（18），加 [reducer.test.ts](../../tests/UI-next/app/state/reducer.test.ts) 的 2 条技能相关用例，合计 33 条。
+- 约束：保存技能必须显式构造 `SkillRecord`，不得把 `tokens` 写回 store；正文超过 800000 字节拒绝保存；继承技能默认保存为当前工作区覆盖，全局保存需确认；删除本层技能同批移除配置集引用；DSH 源保存必须 SHA-256 CAS；只写当前工作区 project 来源 `.dsh/skills/**/SKILL.md`；备份最多 20 份；插件/用户/全局源只读。
 
 ### 改配置集 / 组编辑 / 生效组
 
