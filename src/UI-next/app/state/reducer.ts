@@ -241,6 +241,81 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case 'groups/focusItem':
       return { ...state, groups: { ...state.groups, focusItem: action.item } }
 
+    case 'groups/queryChanged':
+      if (state.groups.query === action.query) return state
+      return { ...state, groups: { ...state.groups, query: action.query } }
+
+    case 'groups/itemFilterChanged':
+      if (state.groups.itemFilter === action.filter) return state
+      return { ...state, groups: { ...state.groups, itemFilter: action.filter } }
+
+    case 'groups/laneChanged':
+      if (state.groups.lane === action.lane) return state
+      return { ...state, groups: { ...state.groups, lane: action.lane } }
+
+    case 'groups/selected':
+      if (state.groups.selectedId === action.id) return state
+      return { ...state, groups: { ...state.groups, selectedId: action.id } }
+
+    case 'groups/nameChanged':
+      return {
+        ...state,
+        groups: {
+          ...state.groups,
+          nameDrafts: { ...state.groups.nameDrafts, [action.id]: action.name },
+        },
+      }
+
+    case 'groups/draftChanged':
+      return {
+        ...state,
+        groups: {
+          ...state.groups,
+          drafts: { ...state.groups.drafts, [action.id]: action.items },
+        },
+      }
+
+    case 'groups/draftCleared': {
+      const drafts = { ...state.groups.drafts }
+      const nameDrafts = { ...state.groups.nameDrafts }
+      const policyDrafts = { ...state.groups.policyDrafts }
+      delete drafts[action.id]
+      delete nameDrafts[action.id]
+      delete policyDrafts[action.id]
+      return { ...state, groups: { ...state.groups, drafts, nameDrafts, policyDrafts } }
+    }
+
+    case 'groups/policyChanged':
+      return {
+        ...state,
+        groups: {
+          ...state.groups,
+          policyDrafts: { ...state.groups.policyDrafts, [action.id]: action.entries },
+        },
+      }
+
+    case 'groups/policyPruned': {
+      const current = { ...(state.groups.policyDrafts[action.id] ?? {}) }
+      for (const key of action.keys) delete current[key]
+      return {
+        ...state,
+        groups: {
+          ...state.groups,
+          policyDrafts: { ...state.groups.policyDrafts, [action.id]: current },
+        },
+      }
+    }
+
+    case 'groups/saved': {
+      const drafts = { ...state.groups.drafts }
+      const nameDrafts = { ...state.groups.nameDrafts }
+      const policyDrafts = { ...state.groups.policyDrafts }
+      delete drafts[action.id]
+      delete nameDrafts[action.id]
+      delete policyDrafts[action.id]
+      return { ...state, groups: { ...state.groups, drafts, nameDrafts, policyDrafts } }
+    }
+
     case 'skills/queryChanged':
       if (state.skills.query === action.query) return state
       return { ...state, skills: { ...state.skills, query: action.query } }

@@ -1,0 +1,499 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { AppProviders } from '../../../../src/UI-next/app/AppProviders'
+import { createAppStateFromSnapshot } from '../../../../src/UI-next/app/state/reducer'
+import { useGroups } from '../../../../src/UI-next/app/state/StateContext'
+import type { PanelHost } from '../../../../src/UI-next/data/host'
+import { GroupsPage } from '../../../../src/UI-next/features/groups/GroupsPage'
+import type {
+  DshSkill,
+  GroupRecord,
+  PromptSectionView,
+  SectionRecord,
+  SkillSummary,
+  Snapshot,
+} from '../../../../src/shared/types'
+import { createFakePanelHost } from '../../fixtures/host'
+import { createSnapshot } from '../../fixtures/snapshot'
+
+const globalScope = { kind: 'global' as const }
+const workspaceScope = { kind: 'workspace' as const, id: 'w1' }
+
+function section(patch: Partial<SectionRecord> = {}): SectionRecord {
+  return { name: 'own', source: 'prompt', tokens: 10, kind: 'section', text: '自有段落', ...patch }
+}
+
+function live(): PromptSectionView[] {
+  return [
+    { name: 'own', kind: 'section', tokens: 10, text: '自有段落' },
+    { name: 'dsh-live', kind: 'section', tokens: 20, text: 'DSH 段落' },
+    { name: 'tool-schema:read', kind: 'tool', tokens: 30, text: '读取工具' },
+  ]
+}
+
+function dsh(patch: Partial<DshSkill> = {}): DshSkill {
+  return {
+    name: 'dsh-one',
+    description: 'DSH 技能说明',
+    source: 'bundled',
+    provider: 'DSH',
+    model: true,
+    user: true,
+    origin: 'global',
+    rootPriority: 10,
+    rootLabel: '内置',
+    canDisable: true,
+    policy: 'on',
+    policyFrom: 'default',
+    disabled: false,
+    ...patch,
+  }
+}
+
+function skill(patch: Partial<SkillSummary> = {}): SkillSummary {
+  return {
+    name: 'alpha',
+    label: 'Alpha 技能',
+    scope: 'global',
+    bytes: 1024,
+    model: true,
+    user: true,
+    desc: '插件技能',
+    tokens: 12,
+    ...patch,
+  }
+}
+
+function group(patch: Partial<GroupRecord> = {}): GroupRecord {
+  return {
+    id: 'g1',
+    name: '默认组',
+    scope: globalScope,
+    enabled: true,
+    items: [{ kind: 'section', name: 'own' }],
+    ...patch,
+  }
+}
+
+function snapshot(
+  data: {
+    groups?: GroupRecord[]
+    activeGroup?: Record<string, string>
+    workspaces?: Snapshot['bootstrap']['workspaces']
+    sections?: SectionRecord[]
+    servers?: Snapshot['bootstrap']['servers']
+    skills?: SkillSummary[]
+  } = {},
+): Snapshot {
+  return createSnapshot({
+    revision: 9,
+    bootstrap: {
+      groups: data.groups ?? [group()],
+      activeGroup: data.activeGroup ?? {},
+      workspaces: data.workspaces ?? [],
+      sections: data.sections ?? [section()],
+      servers: data.servers ?? [],
+      skills: data.skills ?? [skill()],
+    },
+  })
+}
+
+function Probe() {
+  const groups = useGroups()
+  const draftCount = Object.keys(groups.drafts).length
+  const policyCount = Object.keys(groups.policyDrafts).reduce(
+    (count, id) => count + Object.keys(groups.policyDrafts[id]).length,
+    0,
+  )
+  return <div data-testid="probe">{draftCount + ':' + policyCount}</div>
+}
+
+function renderPage(
+  options: {
+    data?: Parameters<typeof snapshot>[0]
+    scope?: { kind: 'global' } | { kind: 'workspace'; id: string }
+    hostPatch?: Partial<PanelHost>
+  } = {},
+) {
+  const snap = snapshot(options.data)
+  const scope = options.scope ?? globalScope
+  const host = createFakePanelHost({
+    snapshot: vi.fn(async () => snap),
+    listPrompts: vi.fn(async () => live()),
+    listDshSkills: vi.fn(async () => ({
+      scannedAt: '2026-12-02T00:00:00Z',
+      skills: [dsh()],
+      errors: [],
+    })),
+    listStoreLocks: vi.fn(async () => []),
+    ...options.hostPatch,
+  })
+  render(
+    <AppProviders host={host} initialState={createAppStateFromSnapshot(snap, scope)}>
+      <GroupsPage />
+      <Probe />
+    </AppProviders>,
+  )
+  return host
+}
+
+describe('GroupsPage', { timeout: 20000 }, () => {
+  it('lists groups, selects the first one, and renders member counts', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    expect(await screen.findByRole('button', { name: /默认组/ })).toBeInTheDocument()
+    expect(await screen.findByLabelText('配置集名称')).toHaveValue('默认组')
+    expect(screen.getByText(/1 段 \/ 0 工具 \/ 0 技能 \/ 0 MCP/)).toBeInTheDocument()
+    expect(screen.getByLabelText('搜索配置集成员')).toBeInTheDocument()
+
+    const read = screen.getByRole('checkbox', { name: /read/ })
+    await user.click(screen.getByRole('button', { name: '全选工具' }))
+    expect(read).toBeChecked()
+    await user.click(screen.getByRole('button', { name: '清空工具' }))
+    expect(read).not.toBeChecked()
+  })
+
+  it('reverts unsaved member and policy changes', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    const read = await screen.findByRole('checkbox', { name: /read/ })
+    const dshOne = await screen.findByRole('checkbox', { name: /dsh-one/ })
+    await user.click(read)
+    await user.click(dshOne)
+    expect(read).toBeChecked()
+    expect(dshOne).not.toBeChecked()
+    await user.click(screen.getByRole('button', { name: /还.?原/ }))
+    expect(read).not.toBeChecked()
+    expect(dshOne).toBeChecked()
+    expect(screen.queryByRole('button', { name: '保存草稿' })).not.toBeInTheDocument()
+  })
+
+  it('warns that an empty group rejects every prompt and tool', async () => {
+    renderPage({ data: { groups: [group({ items: [] })] } })
+    const detail = await screen.findByLabelText('配置集详情 默认组')
+    expect(within(detail).getByText('空组即白名单')).toBeInTheDocument()
+    expect(detail).toHaveTextContent('所有提示词段与工具都会被拒绝')
+  })
+
+  it('toggles a tool into the draft and saves it through the queue', async () => {
+    const user = userEvent.setup()
+    const host = renderPage()
+    const name = await screen.findByLabelText('配置集名称')
+    await user.clear(name)
+    await user.type(name, '重命名组')
+
+    await user.click(screen.getByRole('checkbox', { name: /read/ }))
+    await user.click(await screen.findByRole('button', { name: '保存草稿' }))
+
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(1))
+    expect((host.send as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({
+      type: 'group.save',
+      name: '重命名组',
+      group: {
+        id: 'g1',
+        items: [
+          { kind: 'section', name: 'own' },
+          { kind: 'tool', name: 'read' },
+        ],
+      },
+    })
+    expect(await screen.findByText('已保存配置集')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('0:0'))
+  })
+
+  it('confirms activation and writes the group before activating it', async () => {
+    const user = userEvent.setup()
+    const host = renderPage()
+    await screen.findByLabelText('配置集名称')
+    await user.click(screen.getByRole('checkbox', { name: /read/ }))
+    await user.click(screen.getByRole('checkbox', { name: /dsh-one/ }))
+    await user.click(screen.getByRole('button', { name: '保存并设为生效' }))
+
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('设为生效？')
+    expect(dialog).toHaveTextContent('提示词段：1 个；工具：1 个')
+    await user.click(within(dialog).getByRole('button', { name: '仍然设为生效' }))
+
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(3))
+    const calls = (host.send as ReturnType<typeof vi.fn>).mock.calls.map((call) => call[0])
+    expect(calls[0]).toMatchObject({ type: 'group.save' })
+    expect(calls[1]).toMatchObject({ type: 'skill.policy', name: 'dsh-one', state: 'off' })
+    expect(calls[2]).toMatchObject({
+      type: 'group.activate',
+      group: {
+        items: [
+          { kind: 'section', name: 'own' },
+          { kind: 'tool', name: 'read' },
+        ],
+      },
+    })
+    expect(await screen.findByText('已保存并设为生效')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('0:0'))
+  })
+
+  it('saves DSH policy drafts without touching the group when only policy changed', async () => {
+    const user = userEvent.setup()
+    const host = renderPage()
+    await screen.findByLabelText('配置集名称')
+
+    await user.click(screen.getByRole('checkbox', { name: /dsh-one/ }))
+    await user.click(await screen.findByRole('button', { name: '保存草稿' }))
+
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(1))
+    expect((host.send as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({
+      type: 'skill.policy',
+      name: 'dsh-one',
+      source: 'bundled',
+      state: 'off',
+    })
+    await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('0:0'))
+  })
+
+  it('keeps policy drafts and skips activation when the policy write fails', async () => {
+    const user = userEvent.setup()
+    const host = renderPage({
+      hostPatch: {
+        send: vi.fn(async () => {
+          throw new Error('策略写入失败')
+        }),
+      },
+    })
+    await screen.findByLabelText('配置集名称')
+    await user.click(screen.getByRole('checkbox', { name: /dsh-one/ }))
+    await user.click(await screen.findByRole('button', { name: '保存并设为生效' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: '仍然设为生效' }))
+
+    expect(await screen.findByText('保存技能策略失败：策略写入失败')).toBeInTheDocument()
+    expect(host.send).toHaveBeenCalledTimes(1)
+    expect((host.send as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({
+      type: 'skill.policy',
+    })
+    expect(screen.getByTestId('probe')).toHaveTextContent('0:1')
+  })
+
+  it('activates without saving when nothing is dirty', async () => {
+    const user = userEvent.setup()
+    const host = renderPage()
+    await screen.findByLabelText('配置集名称')
+    await user.click(screen.getByRole('button', { name: '设为生效' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: '仍然设为生效' }))
+
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(1))
+    expect((host.send as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({
+      type: 'group.activate',
+    })
+  })
+
+  it('creates an empty group with the next unique name', async () => {
+    const user = userEvent.setup()
+    const host = renderPage()
+    await screen.findByLabelText('配置集名称')
+    await user.click(screen.getByRole('button', { name: '新配置集' }))
+
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(1))
+    expect((host.send as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({
+      type: 'group.save',
+      name: '配置集 2',
+      group: { name: '配置集 2', items: [] },
+    })
+    expect(
+      await screen.findByText('已创建配置集（尚未生效，可编辑后设为生效）'),
+    ).toBeInTheDocument()
+  })
+
+  it('deletes the selected group after confirmation and clears the editor', async () => {
+    const user = userEvent.setup()
+    const host = renderPage()
+    await screen.findByLabelText('配置集名称')
+    await user.click(screen.getByRole('button', { name: '删除配置集' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('删除配置集「默认组」？')
+    await user.click(within(dialog).getByRole('button', { name: '确认删除' }))
+
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(1))
+    expect((host.send as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({
+      type: 'group.delete',
+      id: 'g1',
+    })
+    expect(await screen.findByText('选择一个配置集查看或编辑')).toBeInTheDocument()
+  })
+
+  it('keeps drafts when the host rejects the save', async () => {
+    const user = userEvent.setup()
+    const host = renderPage({
+      hostPatch: {
+        send: vi.fn(async () => {
+          throw new Error('写入失败')
+        }),
+      },
+    })
+    await screen.findByLabelText('配置集名称')
+    await user.click(screen.getByRole('checkbox', { name: /read/ }))
+    await user.click(screen.getByRole('checkbox', { name: /dsh-one/ }))
+    await user.click(await screen.findByRole('button', { name: '保存草稿' }))
+
+    expect(await screen.findByText('保存配置集失败：写入失败')).toBeInTheDocument()
+    expect(host.send).toHaveBeenCalledTimes(1)
+    expect(screen.getByTestId('probe')).toHaveTextContent('1:1')
+  })
+
+  it('renders inherited groups read-only in a workspace scope', async () => {
+    renderPage({
+      scope: workspaceScope,
+      data: {
+        workspaces: [{ id: 'w1', title: '工作区一', path: 'E:/repo', trusted: true }],
+        activeGroup: { 'workspace:w1': '' },
+      },
+    })
+    expect(await screen.findByText('该配置集定义在其他作用域')).toBeInTheDocument()
+    expect(screen.getByLabelText('配置集名称')).toBeDisabled()
+    expect(screen.getByRole('button', { name: '删除配置集' })).toBeDisabled()
+    expect(
+      within(screen.getByLabelText('配置集详情 默认组')).getByText('继承中'),
+    ).toBeInTheDocument()
+  })
+
+  it('uses a panel drawer at narrow width and returns focus to the row on Escape', async () => {
+    const original = window.matchMedia
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes('max-width: 767px'),
+          media: query,
+          onchange: null,
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          dispatchEvent: vi.fn(),
+        }) as unknown as MediaQueryList,
+    )
+    try {
+      const user = userEvent.setup()
+      renderPage()
+      const trigger = await screen.findByRole('button', { name: /默认组/ })
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      await user.click(trigger)
+      const dialog = await screen.findByRole('dialog')
+      expect(within(dialog).getByLabelText('配置集名称')).toHaveValue('默认组')
+      await user.keyboard('{Escape}')
+      await waitFor(() => expect(trigger).toHaveFocus())
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
+  it('reports a missing store-lock diagnostic interface', async () => {
+    const user = userEvent.setup()
+    renderPage({ hostPatch: { listStoreLocks: undefined } })
+    await user.click(screen.getByRole('button', { name: '存储锁' }))
+    const modal = await screen.findByRole('dialog')
+    expect(await within(modal).findByText('宿主未提供存储锁诊断接口')).toBeInTheDocument()
+  })
+
+  it('keeps the lock read error visible', async () => {
+    const user = userEvent.setup()
+    renderPage({
+      hostPatch: {
+        listStoreLocks: vi.fn(async () => {
+          throw new Error('读取失败')
+        }),
+      },
+    })
+    await user.click(screen.getByRole('button', { name: '存储锁' }))
+    const modal = await screen.findByRole('dialog')
+    expect(await within(modal).findByText('读取失败')).toBeInTheDocument()
+  })
+
+  it('keeps the lock list when clearing fails', async () => {
+    const user = userEvent.setup()
+    const listStoreLocks = vi.fn(async () => [
+      {
+        kind: 'global' as const,
+        status: 'stale' as const,
+        path: '/store/.lock',
+        pid: 42,
+        createdAt: '2026-12-02T00:00:00Z',
+        mtimeMs: Date.parse('2026-12-02T00:00:00Z'),
+        size: 12,
+        fingerprint: 'fp-1',
+        removable: true,
+        reason: '进程不存在',
+      },
+    ])
+    renderPage({
+      hostPatch: {
+        listStoreLocks,
+        clearStoreLock: vi.fn(async () => {
+          throw new Error('清理失败')
+        }),
+      },
+    })
+    await user.click(screen.getByRole('button', { name: '存储锁' }))
+    const modal = await screen.findByRole('dialog')
+    await user.click(within(modal).getByRole('button', { name: '清理残留锁' }))
+    const dialogs = await screen.findAllByRole('dialog')
+    const confirm = dialogs.find((entry) =>
+      within(entry).queryByRole('button', { name: '确认删除' }),
+    )
+    await user.click(within(confirm as HTMLElement).getByRole('button', { name: '确认删除' }))
+    expect(await screen.findByText('清理存储锁失败：清理失败')).toBeInTheDocument()
+    expect(within(modal).getByText('/store/.lock')).toBeInTheDocument()
+  })
+
+  it('loads store locks and clears a removable stale lock', async () => {
+    const user = userEvent.setup()
+    const listStoreLocks = vi
+      .fn()
+      .mockResolvedValueOnce([
+        {
+          kind: 'global',
+          status: 'stale',
+          path: '/store/.lock',
+          pid: 42,
+          createdAt: '2026-12-02T00:00:00Z',
+          mtimeMs: Date.parse('2026-12-02T00:00:00Z'),
+          size: 12,
+          fingerprint: 'fp-1',
+          removable: true,
+          reason: '进程不存在',
+        },
+        {
+          kind: 'workspace',
+          id: 'w1',
+          status: 'held',
+          path: '/ws/.lock',
+          pid: 43,
+          createdAt: '2026-12-02T00:00:00Z',
+          mtimeMs: Date.parse('2026-12-02T00:00:00Z'),
+          size: 8,
+          fingerprint: 'fp-2',
+          removable: false,
+        },
+      ])
+      .mockResolvedValue([])
+    const clearStoreLock = vi.fn(async () => ({ cleared: true }))
+    const host = renderPage({ hostPatch: { listStoreLocks, clearStoreLock } })
+
+    await user.click(screen.getByRole('button', { name: '存储锁' }))
+    const modal = await screen.findByRole('dialog')
+    expect(within(modal).getByText('存储锁诊断')).toBeInTheDocument()
+    expect(within(modal).getByText('/store/.lock')).toBeInTheDocument()
+    expect(within(modal).getByText('/ws/.lock')).toBeInTheDocument()
+    await user.click(within(modal).getByRole('button', { name: '清理残留锁' }))
+
+    const dialogs = await screen.findAllByRole('dialog')
+    const confirm = dialogs.find((entry) =>
+      within(entry).queryByRole('button', { name: '确认删除' }),
+    )
+    expect(confirm).toBeDefined()
+    await user.click(within(confirm as HTMLElement).getByRole('button', { name: '确认删除' }))
+    await waitFor(() => expect(clearStoreLock).toHaveBeenCalledWith('global', undefined, 'fp-1'))
+    expect(await screen.findByText('已清理残留存储锁')).toBeInTheDocument()
+    await waitFor(() => expect(listStoreLocks).toHaveBeenCalledTimes(2))
+    expect(host.send).not.toHaveBeenCalled()
+  })
+})

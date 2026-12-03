@@ -1,21 +1,404 @@
-import { Alert, Space, Typography } from 'antd'
-import { selectRevision } from '../../app/state/selectors'
-import { useSessionSelector } from '../../app/state/StateContext'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Alert, Button, Empty, Select, Space, Typography } from 'antd'
+import type { GroupRecord } from '../../../shared/types'
+import { formatHostError } from '../../shared/lib/errors'
+import { isSameScope, scopeKey as scopeId } from '../../shared/lib/scope'
+import { useCommandQueue } from '../../shared/hooks/useCommandQueue'
+import { useToast } from '../../shared/hooks/useToast'
+import { PanelDrawer } from '../../shared/ui/PanelDrawer'
+import { ResourceListShell } from '../../shared/ui/ResourceListShell'
+import { usePanelHost } from '../../app/PanelHostProvider'
+import { useDispatch } from '../../app/state/DispatchContext'
+import {
+  useCatalogSelector,
+  useGroups,
+  useSession,
+  useSessionSelector,
+} from '../../app/state/StateContext'
+import {
+  selectBootstrapStatus,
+  selectDshSkills,
+  selectGroups,
+  selectScope,
+  selectSections,
+  selectServers,
+  selectSkills,
+  selectWorkspaces,
+} from '../../app/state/selectors'
+import { GroupEditor } from './GroupEditor'
+import { GroupRow } from './GroupList'
+import { StoreLocksModal } from './StoreLocksModal'
+import {
+  groupActivateCommand,
+  groupInheritCommand,
+  groupNoneCommand,
+  groupSaveCommand,
+} from './commands'
+import {
+  activeGroupValue,
+  buildGroupResources,
+  countGroupItems,
+  formatGroupCounts,
+  groupScopeIsCurrent,
+  groupStatusLabel,
+  uniqueGroupName,
+} from './selectors'
+import type { GroupLane } from './state'
+
+function useNarrowPanel() {
+  const ref = useRef<HTMLDivElement>(null)
+  const [narrow, setNarrow] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches,
+  )
+
+  useEffect(() => {
+    const element = ref.current
+    if (!element) return
+    const update = () => {
+      const width = element.getBoundingClientRect().width
+      setNarrow(width > 0 ? width < 768 : window.matchMedia('(max-width: 767px)').matches)
+    }
+    update()
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', update)
+      return () => window.removeEventListener('resize', update)
+    }
+    const observer = new ResizeObserver(update)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
+  return { ref, narrow }
+}
+
+const LANE_BY_KIND: Record<string, GroupLane> = {
+  section: 'section',
+  tool: 'tool',
+  mcp: 'mcp',
+  skill: 'skill',
+}
 
 export function GroupsPage() {
-  const revision = useSessionSelector(selectRevision)
+  const dispatch = useDispatch()
+  const host = usePanelHost()
+  const queue = useCommandQueue()
+  const toast = useToast()
+  const session = useSession()
+  const groupsState = useGroups()
+  const scope = useSessionSelector(selectScope)
+  const workspaces = useSessionSelector(selectWorkspaces)
+  const live = useSessionSelector((state) => state.livePrompts)
+  const bootstrapStatus = useSessionSelector(selectBootstrapStatus)
+  const bootstrapError = useSessionSelector((state) =>
+    state.bootstrap.status === 'error' ? state.bootstrap.error : null,
+  )
+  const sections = useCatalogSelector(selectSections)
+  const servers = useCatalogSelector(selectServers)
+  const skills = useCatalogSelector(selectSkills)
+  const dshSkills = useCatalogSelector(selectDshSkills)
+  const catalogGroups = useCatalogSelector(selectGroups)
+  const dshCatalog = useCatalogSelector((state) => state.dshCatalog)
+  const { ref, narrow } = useNarrowPanel()
+  const [activeKeys, setActiveKeys] = useState<string[]>(['groups'])
+  const [locksOpen, setLocksOpen] = useState(false)
+  const currentScopeKey = scopeId(scope)
+  const workspace = workspaces.find((entry) => entry.id === scope.id)
+  const workspacePath = workspace?.path
+  const liveEpoch = useRef(0)
+  const dshEpoch = useRef(0)
+  const initialisedRef = useRef<string | null>(null)
+  const lastOpenedRef = useRef<string | null>(null)
+  const drawerWasOpen = useRef(false)
+
+  const loadLive = useCallback(async () => {
+    const epoch = ++liveEpoch.current
+    dispatch({ type: 'prompts/liveLoading' })
+    try {
+      const prompts = await host.listPrompts()
+      if (epoch !== liveEpoch.current) return
+      dispatch({ type: 'prompts/liveLoaded', prompts })
+    } catch (failure) {
+      if (epoch !== liveEpoch.current) return
+      dispatch({ type: 'prompts/liveFailed', error: formatHostError(failure) })
+    }
+  }, [dispatch, host])
+
+  const loadDsh = useCallback(async () => {
+    const epoch = ++dshEpoch.current
+    dispatch({ type: 'skills/dshLoading' })
+    try {
+      const result = await host.listDshSkills(scope)
+      if (epoch !== dshEpoch.current) return
+      dispatch({ type: 'skills/dshLoaded', result })
+    } catch (failure) {
+      if (epoch !== dshEpoch.current) return
+      dispatch({ type: 'skills/dshFailed', error: formatHostError(failure) })
+    }
+  }, [dispatch, host, scope])
+
+  useEffect(() => {
+    void loadLive()
+    void loadDsh()
+  }, [currentScopeKey, loadLive, loadDsh])
+
+  const reloadBootstrap = useCallback(async () => {
+    dispatch({ type: 'bootstrap/loading' })
+    try {
+      await host.load(scope, workspacePath)
+      const snapshot = await host.snapshot()
+      dispatch({ type: 'bootstrap/loaded', snapshot, scope })
+    } catch (failure) {
+      dispatch({ type: 'bootstrap/failed', error: formatHostError(failure) })
+    }
+  }, [dispatch, host, scope, workspacePath])
+
+  const resources = useMemo(
+    () => buildGroupResources(sections, live.prompts, servers, skills, dshSkills),
+    [sections, live.prompts, servers, skills, dshSkills],
+  )
+
+  const activeId = session.activeGroup[currentScopeKey]
+  const activeValue = activeGroupValue(session.activeGroup, scope)
+  const activeGroup = catalogGroups.find((group) => group.id === activeId)
+  const activeNote =
+    activeId === undefined
+      ? scope.kind === 'workspace'
+        ? '继承上层配置集'
+        : '无生效配置集'
+      : activeId === ''
+        ? '本层不使用配置集'
+        : activeGroup
+          ? '生效中：' + activeGroup.name
+          : '未找到生效配置集'
+
+  const rows = useMemo(
+    () =>
+      catalogGroups.map((group) => {
+        const counts = countGroupItems(group.items, resources)
+        return {
+          group,
+          counts,
+          summary: formatGroupCounts(counts),
+          status: groupStatusLabel(group, activeId, scope),
+          selected: group.id === groupsState.selectedId,
+          active: activeId === group.id,
+          inherited: !groupScopeIsCurrent(group, scope),
+        }
+      }),
+    [activeId, catalogGroups, groupsState.selectedId, resources, scope],
+  )
+
+  const selectedGroup = catalogGroups.find((group) => group.id === groupsState.selectedId) ?? null
+
+  useEffect(() => {
+    if (catalogGroups.length === 0) return
+    if (narrow) return
+    if (initialisedRef.current === currentScopeKey) return
+    initialisedRef.current = currentScopeKey
+    if (groupsState.selectedId) return
+    const active = catalogGroups.find((group) => group.id === activeId)
+    const next = active ?? catalogGroups[0]
+    if (next) dispatch({ type: 'groups/selected', id: next.id })
+  }, [activeId, catalogGroups, currentScopeKey, dispatch, groupsState.selectedId, narrow])
+
+  useEffect(() => {
+    if (!groupsState.selectedId) return
+    if (catalogGroups.some((group) => group.id === groupsState.selectedId)) return
+    dispatch({ type: 'groups/selected', id: null })
+  }, [catalogGroups, dispatch, groupsState.selectedId])
+
+  useEffect(() => {
+    const focus = groupsState.focusItem
+    if (!focus) return
+    const target = catalogGroups.find((group) =>
+      group.items.some((item) => item.kind === focus.kind && item.name === focus.name),
+    )
+    if (target) {
+      dispatch({ type: 'groups/selected', id: target.id })
+      dispatch({ type: 'groups/laneChanged', lane: LANE_BY_KIND[focus.kind] ?? 'all' })
+      dispatch({ type: 'groups/queryChanged', query: focus.name })
+    }
+    dispatch({ type: 'groups/focusItem', item: null })
+  }, [catalogGroups, dispatch, groupsState.focusItem])
+
+  useEffect(() => {
+    if (narrow && selectedGroup) {
+      drawerWasOpen.current = true
+      return
+    }
+    if (!selectedGroup && drawerWasOpen.current) {
+      drawerWasOpen.current = false
+      const id = lastOpenedRef.current
+      const timer = window.setTimeout(() => {
+        const selector = id
+          ? '[data-group-id="' + id + '"] .csmm-entity-row-main'
+          : '.csmm-groups-list-pane .csmm-entity-row-main'
+        document.querySelector<HTMLElement>(selector)?.focus()
+      }, 0)
+      return () => window.clearTimeout(timer)
+    }
+  }, [narrow, selectedGroup])
+
+  const createGroup = async () => {
+    const name = uniqueGroupName(catalogGroups, scope)
+    const group: GroupRecord = {
+      id: 'g' + Date.now(),
+      name,
+      scope: { ...scope },
+      enabled: true,
+      items: [],
+    }
+    const result = await queue.run([groupSaveCommand(scope, group, name, [])], {
+      continueOnError: false,
+    })
+    if (result.failed.length > 0) {
+      toast.error('创建配置集失败：' + result.failed[0].error)
+      return
+    }
+    dispatch({ type: 'groups/selected', id: group.id })
+    toast.info('已创建配置集（尚未生效，可编辑后设为生效）')
+  }
+
+  const changeActive = async (value: string) => {
+    let command
+    if (value === '__inherit') command = groupInheritCommand(scope)
+    else if (value === '__none') command = groupNoneCommand(scope)
+    else {
+      const group = catalogGroups.find((entry) => entry.id === value)
+      if (!group) return
+      command = groupActivateCommand(scope, group, group.name, group.items)
+    }
+    const result = await queue.run([command], { continueOnError: false })
+    if (result.failed.length > 0) {
+      toast.error('切换生效配置集失败：' + result.failed[0].error)
+      return
+    }
+    toast.success('已切换生效配置集')
+  }
+
+  const closeDetail = () => {
+    lastOpenedRef.current = groupsState.selectedId
+    dispatch({ type: 'groups/selected', id: null })
+  }
+
+  const selectGroup = (id: string) => {
+    lastOpenedRef.current = id
+    dispatch({ type: 'groups/selected', id })
+  }
+
+  const activeOptions = [
+    ...(scope.kind === 'workspace' ? [{ value: '__inherit', label: '继承上层' }] : []),
+    { value: '__none', label: '不使用配置集' },
+    ...catalogGroups
+      .filter((group) => isSameScope(group.scope, scope))
+      .map((group) => ({ value: group.id, label: group.name })),
+  ]
+
   return (
-    <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
-      <Typography.Title level={4} style={{ margin: 0 }}>
-        配置集
-      </Typography.Title>
-      <Typography.Text type="secondary">当前宿主 revision {revision}</Typography.Text>
-      <Alert
-        type="info"
-        showIcon
-        title="配置集页迁移中"
-        description="状态骨架已接入宿主 bootstrap；分组、来源与策略编辑将在后续工作包落地。"
-      />
-    </Space>
+    <div className="csmm-groups-page" ref={ref}>
+      <div className="csmm-groups-toolbar">
+        <div>
+          <Typography.Title level={4} className="csmm-groups-heading">
+            配置集
+          </Typography.Title>
+          <Typography.Text type="secondary">
+            当前作用域{' '}
+            {scope.kind === 'global' ? '全局' : (workspace?.title ?? scope.id ?? '工作区')} ·{' '}
+            {catalogGroups.length} 个配置集
+          </Typography.Text>
+        </div>
+        <Space wrap>
+          <Button onClick={() => setLocksOpen(true)}>存储锁</Button>
+          <Button onClick={() => void reloadBootstrap()} loading={bootstrapStatus === 'loading'}>
+            刷新
+          </Button>
+          <Button type="primary" onClick={() => void createGroup()}>
+            新配置集
+          </Button>
+        </Space>
+      </div>
+
+      {live.status === 'error' ? (
+        <Alert
+          type="error"
+          showIcon
+          title="运行上下文读取失败"
+          description={live.error ?? undefined}
+          action={
+            <Button size="small" onClick={() => void loadLive()}>
+              重试
+            </Button>
+          }
+        />
+      ) : null}
+      {dshCatalog.status === 'error' ? (
+        <Alert
+          type="warning"
+          showIcon
+          title="DSH 技能目录读取失败"
+          description={dshCatalog.error ?? undefined}
+          action={
+            <Button size="small" onClick={() => void loadDsh()}>
+              重试
+            </Button>
+          }
+        />
+      ) : null}
+
+      <div className="csmm-groups-layout">
+        <div className="csmm-groups-list-pane">
+          <div className="csmm-groups-active">
+            <Typography.Text strong>当前生效</Typography.Text>
+            <Select
+              aria-label="选择当前作用域的生效配置集"
+              value={activeValue}
+              options={activeOptions}
+              onChange={(value) => void changeActive(value)}
+              style={{ width: '100%' }}
+            />
+            <Typography.Text type="secondary">{activeNote}</Typography.Text>
+          </div>
+          <ResourceListShell
+            title="配置集列表"
+            groups={[{ key: 'groups', label: '配置集', items: rows }]}
+            query={groupsState.query}
+            onQueryChange={(query) => dispatch({ type: 'groups/queryChanged', query })}
+            activeKey={activeKeys}
+            onActiveKeyChange={setActiveKeys}
+            renderItem={(row) => (
+              <div data-group-id={row.group.id}>
+                <GroupRow row={row} onSelect={selectGroup} />
+              </div>
+            )}
+            loading={bootstrapStatus === 'loading'}
+            error={bootstrapError}
+            onRetry={() => void reloadBootstrap()}
+            emptyText={groupsState.query ? '没有匹配的配置集。' : '暂无配置集，先新建一个。'}
+            storageKey="csmm-groups-list"
+          />
+        </div>
+
+        {!narrow ? (
+          <div className="csmm-groups-detail-pane">
+            {selectedGroup ? (
+              <GroupEditor group={selectedGroup} />
+            ) : (
+              <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="选择一个配置集查看或编辑" />
+            )}
+          </div>
+        ) : null}
+      </div>
+
+      <PanelDrawer
+        open={narrow && selectedGroup !== null}
+        title={selectedGroup?.name ?? '配置集'}
+        onClose={closeDetail}
+        size={440}
+      >
+        {selectedGroup ? <GroupEditor group={selectedGroup} /> : null}
+      </PanelDrawer>
+
+      <StoreLocksModal open={locksOpen} scope={scope} onClose={() => setLocksOpen(false)} />
+    </div>
   )
 }

@@ -68,6 +68,47 @@ describe('appReducer', () => {
     expect(next.skills.dshDoc).toEqual({ status: 'idle' })
   })
 
+  it('keeps group drafts by id and clears all three on revert or save', () => {
+    let state = createAppStateFromSnapshot(createSnapshot({ revision: 5 }))
+    state = appReducer(state, { type: 'groups/nameChanged', id: 'g1', name: '重命名' })
+    state = appReducer(state, {
+      type: 'groups/draftChanged',
+      id: 'g1',
+      items: [{ kind: 'tool', name: 'read' }],
+    })
+    state = appReducer(state, {
+      type: 'groups/policyChanged',
+      id: 'g1',
+      entries: { 'bundled\u0000dsh-one': { name: 'dsh-one', source: 'bundled', state: 'off' } },
+    })
+    state = appReducer(state, {
+      type: 'bootstrap/loaded',
+      scope: { kind: 'global' },
+      snapshot: createSnapshot({ revision: 6 }),
+    })
+    expect(state.groups.nameDrafts.g1).toBe('重命名')
+    expect(state.groups.drafts.g1).toEqual([{ kind: 'tool', name: 'read' }])
+    expect(state.groups.policyDrafts.g1).toBeDefined()
+
+    const reverted = appReducer(state, { type: 'groups/draftCleared', id: 'g1' })
+    expect(reverted.groups.nameDrafts.g1).toBeUndefined()
+    expect(reverted.groups.drafts.g1).toBeUndefined()
+    expect(reverted.groups.policyDrafts.g1).toBeUndefined()
+
+    const saved = appReducer(state, { type: 'groups/saved', id: 'g1' })
+    expect(saved.groups.nameDrafts.g1).toBeUndefined()
+    expect(saved.groups.drafts.g1).toBeUndefined()
+    expect(saved.groups.policyDrafts.g1).toBeUndefined()
+
+    const other = appReducer(state, {
+      type: 'scope/changed',
+      scope: { kind: 'workspace', id: 'w1' },
+    })
+    expect(other.groups.drafts).toEqual({})
+    expect(other.groups.nameDrafts).toEqual({})
+    expect(other.groups.policyDrafts).toEqual({})
+  })
+
   it('records raised UI errors without touching write pending', () => {
     const state = appReducer(createInitialAppState(), {
       type: 'ui/errorRaised',

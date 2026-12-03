@@ -989,3 +989,177 @@ button.csmm-entity-row-main:focus-visible {
 .csmm-resource-list-item {
   padding: 2px 0;
 }
+
+/* 配置集页：列表/编辑器两栏，窄宽由 PanelDrawer 承载编辑器。 */
+.csmm-groups-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.csmm-groups-toolbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.csmm-groups-heading {
+  margin: 0 !important;
+}
+
+.csmm-groups-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+
+.csmm-groups-list-pane,
+.csmm-groups-detail-pane {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--csmm-line);
+  border-radius: var(--csmm-radius);
+  background: var(--csmm-panel);
+}
+
+.csmm-groups-list-pane {
+  position: sticky;
+  top: 0;
+  max-height: calc(100vh - 220px);
+  overflow: auto;
+}
+
+.csmm-groups-active {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--csmm-line);
+}
+
+.csmm-groups-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.csmm-groups-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.csmm-groups-name-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 220px;
+  flex: 1 1 260px;
+}
+
+.csmm-groups-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+
+.csmm-groups-selected {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--csmm-line);
+  border-radius: var(--csmm-radius);
+  background: var(--csmm-surface);
+}
+
+.csmm-groups-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--csmm-line);
+}
+
+.csmm-groups-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.csmm-groups-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px 0;
+}
+
+.csmm-groups-option-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.csmm-groups-option-meta {
+  margin-left: auto;
+  color: var(--csmm-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+
+.csmm-groups-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid var(--csmm-line);
+}
+
+@container csmm-shell (max-width: 1023px) {
+  .csmm-groups-layout {
+    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .csmm-groups-filters {
+    grid-template-columns: minmax(0, 1fr) 120px;
+  }
+
+  .csmm-groups-filters .ant-segmented {
+    grid-column: 1 / -1;
+    overflow-x: auto;
+  }
+}
+
+@container csmm-shell (max-width: 767px) {
+  .csmm-groups-toolbar {
+    flex-direction: column;
+  }
+
+  .csmm-groups-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .csmm-groups-list-pane {
+    position: static;
+    max-height: none;
+  }
+
+  .csmm-groups-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

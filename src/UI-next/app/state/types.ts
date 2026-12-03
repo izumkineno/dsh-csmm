@@ -5,6 +5,7 @@ import type {
   DshSkill,
   DshSkillDetail,
   GroupItemKind,
+  GroupItemRecord,
   GroupRecord,
   McpServerRecord,
   PromptSectionView,
@@ -19,7 +20,7 @@ import type {
   WorkspaceRecord,
   CustomPromptRecord,
 } from '../../../shared/types'
-import type { GroupsState } from '../../features/groups/state'
+import type { GroupItemFilter, GroupLane, GroupsState } from '../../features/groups/state'
 import type { McpState } from '../../features/mcp/state'
 import type { PreviewState } from '../../features/preview/state'
 import type {
@@ -29,7 +30,12 @@ import type {
   PromptSelection,
   PromptsState,
 } from '../../features/prompts/state'
-import type { SkillFilter, SkillSelection, SkillsState } from '../../features/skills/state'
+import type {
+  SkillFilter,
+  SkillPolicyEntry,
+  SkillSelection,
+  SkillsState,
+} from '../../features/skills/state'
 
 export type PageTab = 'prompt' | 'skill' | 'mcp' | 'manage'
 
@@ -158,6 +164,16 @@ export type AppAction =
   | { type: 'prompts/liveLoaded'; prompts: PromptSectionView[] }
   | { type: 'prompts/liveFailed'; error: string }
   | { type: 'groups/focusItem'; item: { kind: GroupItemKind; name: string } | null }
+  | { type: 'groups/queryChanged'; query: string }
+  | { type: 'groups/itemFilterChanged'; filter: GroupItemFilter }
+  | { type: 'groups/laneChanged'; lane: GroupLane }
+  | { type: 'groups/selected'; id: string | null }
+  | { type: 'groups/nameChanged'; id: string; name: string }
+  | { type: 'groups/draftChanged'; id: string; items: GroupItemRecord[] }
+  | { type: 'groups/draftCleared'; id: string }
+  | { type: 'groups/policyChanged'; id: string; entries: Record<string, SkillPolicyEntry> }
+  | { type: 'groups/policyPruned'; id: string; keys: string[] }
+  | { type: 'groups/saved'; id: string }
   | { type: 'skills/queryChanged'; query: string }
   | { type: 'skills/filterChanged'; filter: SkillFilter }
   | { type: 'skills/dshSourceChanged'; source: string }

@@ -1,0 +1,95 @@
+# GroupsPage（配置集页）
+
+## 路径与导出
+
+- 页面：`src/UI-next/features/groups/GroupsPage.tsx`，具名导出 `GroupsPage`，无 props。
+- 列表行：`src/UI-next/features/groups/GroupList.tsx`，具名导出 `GroupRow`、类型 `GroupListRow`、`GroupRowProps`。
+- 编辑器：`src/UI-next/features/groups/GroupEditor.tsx`，具名导出 `GroupEditor`、类型 `GroupEditorProps`。
+- 存储锁诊断：`src/UI-next/features/groups/StoreLocksModal.tsx`，具名导出 `StoreLocksModal`、类型 `StoreLocksModalProps`。
+- 纯函数：`selectors.ts`（资源合并/计数/筛选/状态/策略草稿/配置集归属）、`commands.ts`（`group.save/activate/delete/inherit/none`、`skill.policy`）。
+- 页面状态：`src/UI-next/features/groups/state.ts` 的 `GroupsState`；action 在 `src/UI-next/app/state/types.ts`，reducer 分支在 `src/UI-next/app/state/reducer.ts`。
+
+## 职责
+
+把配置集（组）的列表、编辑器与诊断接进新 UI：左侧列出配置集与生效状态，顶部可切换当前作用域的生效配置集；右侧编辑名称与四类成员（提示词段、工具、MCP 服务、插件技能），并单独维护 DSH 技能策略草稿。保存时按“配置集 → 技能策略 → 设为生效”的顺序提交，任一步失败都不推进后续步骤。空组、无工具、继承只读都在编辑器内显式提示；存储锁诊断从工具栏打开。
+
+WP5.1 只覆盖组 CRUD、四类选择、全选/清空/搜索、保存/放弃、活跃组切换、继承只读、空组语义与 store 锁诊断（G1–G11）。预览面板属于 WP5.2，不在本页展开。
+
+## Props
+
+`GroupsPage` 无 props，从 Provider 读取 host、dispatch、作用域、catalog 与命令队列。
+
+| 组件              | 名称     | 类型                 | 必填 | 语义                                         |
+| ----------------- | -------- | -------------------- | ---- | -------------------------------------------- |
+| `GroupRow`        | row      | GroupListRow         | 是   | 组记录、计数、摘要、状态与选中/生效/继承标记 |
+| `GroupRow`        | onSelect | (id: string) => void | 是   | 选中配置集                                   |
+| `GroupEditor`     | group    | GroupRecord          | 是   | 当前编辑的配置集；作用域不同则为只读         |
+| `StoreLocksModal` | open     | boolean              | 是   | 是否打开诊断弹窗                             |
+| `StoreLocksModal` | scope    | Scope                | 是   | 检查哪个作用域的锁                           |
+| `StoreLocksModal` | onClose  | () => void           | 是   | 关闭弹窗                                     |
+
+## State / 副作用
+
+- 业务状态进 `AppState.groups`：`selectedId`、`query`、`itemFilter`、`lane`、`drafts`、`nameDrafts`、`policyDrafts`、`focusItem`。草稿按组 id 保存；策略草稿按 `source + '\u0000' + name` 保存。
+- 进入页面与作用域变化时分别调用 `host.listPrompts()` 与 `host.listDshSkills(scope)`：提示词写 `prompts/live*`，DSH 目录写 `skills/dsh*`；两个 `epoch` 在作用域变化时递增，迟到响应直接丢弃。
+- 刷新与所有写操作走 `useCommandQueue().run(...)`；队列结束后自动 `host.load` + `snapshot`，页面再消费新的 `catalog.groups` 与 `session.activeGroup`。
+- 保存顺序：有名称/成员变化才发 `group.save`；策略草稿按 `on` 再 `off` 分批发 `skill.policy`；需要生效时最后发 `group.activate`。全部成功才发 `groups/saved` 清空三份草稿并提示；失败保留草稿。
+- 普通“保存草稿”只发 `group.save` 与策略命令，不切换生效组。
+- “设为生效/保存并设为生效”先弹 `useConfirm`，展示提示词段数、工具数、空组/无段/无工具警告；取消不写任何命令。
+- 删除配置集先二次确认，成功后清空选中并给 6 秒撤销提示；撤销重新保存原记录，必要时恢复生效指针。
+- 切换顶部生效下拉：`__inherit` 发 `group.inherit`，`__none` 发 `group.none`，组 id 发 `group.activate`。
+- `focusItem` 由提示词/技能页写入：页面选中包含该成员的组、切换 lane、把搜索词设为成员名，消费后清空。
+- 宽度小于 768 时编辑器移入 `PanelDrawer(440)`，首屏不自动选中，点击行才打开，关闭后焦点回到列表行；宽屏为左右两栏并自动选中生效组或首条。
+- 存储锁弹窗打开时调用 `host.listStoreLocks(scope)`；清理前二次确认，成功调用 `host.clearStoreLock(kind, id, fingerprint)` 并刷新列表，失败保留列表并提示。
+
+## 依赖
+
+- antd 6：`Alert`、`Button`、`Checkbox`、`Empty`、`Input`、`Modal`、`Segmented`、`Select`、`Space`、`Table`、`Tag`、`Typography`。
+- 共享：`ResourceListShell`、`EntityRow`、`StatusTag`、`PanelDrawer`、`useCommandQueue`、`useConfirm`、`useToast`、`scopeLabel`/`isSameScope`。
+- 传输：`src/UI-next/data/host.ts` 的 `PanelHost.load/snapshot/listPrompts/listDshSkills/listStoreLocks/clearStoreLock/send`；不直接 `fetch`。
+- 类型：`src/shared/types.ts` 的 `GroupRecord`、`GroupItemRecord`、`StoreLockInspection`、`CommandInput`；激活快照用 `src/shared/group.ts` 的 `buildActivationGroup`。
+
+## 用法
+
+```tsx
+<AppProviders host={host}>
+  <GroupsPage />
+</AppProviders>
+```
+
+纯函数可独立使用：
+
+```ts
+const resources = buildGroupResources(sections, livePrompts, servers, skills, dshSkills)
+const counts = countGroupItems(group.items, resources)
+const items = toggleGroupItem(group.items, 'tool', 'read', true)
+const commands = [
+  groupSaveCommand(scope, group, name, items),
+  ...policyEntries.map((entry) => skillPolicyCommand(scope, entry, workspacePath)),
+  groupActivateCommand(scope, group, name, items),
+]
+```
+
+## 禁忌
+
+- 不在页面里手写命令对象；`expectedRevision` 只由传输层注入。
+- 不把无生效组当成空组：无生效组表示不过滤，空组才表示拒绝全部提示词段与工具。
+- 不在保存失败后清空草稿或切换生效组；失败必须保留可重试状态。
+- 不把 DSH 技能策略塞进 `group.items`；策略只发 `skill.policy`。
+- 不跨作用域编辑组；继承来的组只读，切换作用域后由对应页面编辑。
+- 不在 render 期发 RPC 或写 ref；异步只放 effect 与事件处理器。
+- 不绕过 `epoch` 直接写迟到响应，否则作用域切换后会把旧目录写进新作用域。
+- 锁清理只能经二次确认与指纹 CAS；持有中的锁不得提供清理入口。
+
+## 测试
+
+- `tests/UI-next/features/groups/selectors.test.ts`（4）：资源合并与去前缀、成员切换/计数/筛选、策略草稿、生效值/作用域/状态/唯一名称。
+- `tests/UI-next/features/groups/commands.test.ts`（2）：保存/激活的最小 items、删除/继承/不使用、策略命令的 `cwd` 条件。
+- `tests/UI-next/features/groups/GroupsPage.test.tsx`（17）：列表与计数、全选/清空、还原、空组白名单、重命名与保存、保存并生效三条命令、仅策略保存、策略失败保留草稿、无草稿只激活、新建、删除、保存失败保留草稿、继承只读、窄宽 Drawer 与 Escape 焦点、锁接口缺失、锁清理失败、锁清理成功。
+- `tests/UI-next/app/state/reducer.test.ts`（新增 1 条）：配置集名称/成员/策略草稿按 id 保存，同作用域刷新保留，还原和保存清三份，切换作用域重置。
+- 配置集相关合计 24 条；R-A3 临时渲染 200/500 组为 734.0/899.0 ms，暂不引入虚拟化。
+
+## 变更记录
+
+- 2026-12-02 WP5.1 新建页面与组件：列表、编辑器、生效切换、DSH 策略草稿、存储锁诊断、窄宽 Drawer；共享层扩 groups 动作与 `.csmm-groups-*` 样式。
+- 与旧 UI 的差异：组记录没有描述字段，编辑器只提供名称；MCP/技能与 DSH 策略在同一页分区展示，不另开策略面板；列表按“配置集”单组展示，不嵌套作用域组；保存与生效统一走命令队列，成功后由快照刷新。
