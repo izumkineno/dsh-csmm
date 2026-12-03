@@ -7,14 +7,15 @@
 - 详情：`src/UI-next/features/skills/SkillDetail.tsx`，具名导出 `SkillDetail`、`skillTitle` 与类型 `SkillDetailProps`。
 - 编辑器：`src/UI-next/features/skills/SkillEditor.tsx`，具名导出 `SkillEditor`、类型 `SkillEditorProps`。
 - 策略确认：`src/UI-next/features/skills/SkillPolicyModal.tsx`，具名导出 `SkillPolicyModal`、类型 `SkillPolicyModalProps`。
-- 纯函数：`selectors.ts`（可见性/筛选/分组/详情/计数/策略动作/配置集归属、草稿/预览/记录构造）、`sourceLabels.ts`（来源标签、锁定文案、策略状态）、`commands.ts`（`skill.policy/toggle/delete/save/copy` 的 `CommandInput`）。
+- 纯函数：`selectors.ts`（可见性/筛选/分组/详情/计数/策略动作/配置集归属、草稿/预览/记录构造）、`sourceLabels.ts`（来源标签、锁定文案、策略状态）、`commands.ts`（`skill.policy/toggle/delete/save/copy` 的 `CommandInput`）、`importSkills.ts`（`planSkillImport`/`readSkillFileSources`：来源选择、跳过/拒绝原因、800000 字节校验、唯一 ASCII 名）。
+- 导入：`ImportDialog.tsx` 的 `ImportDialog`（antd Upload 多文件/目录、预检摘要、未受信任禁用）。
 - 页面状态：`src/UI-next/features/skills/state.ts` 的 `SkillsState`（含 `drafts: Record<string, SkillDraft>`）、`SkillSelection`、`SkillTextEntry`、`DshDocState`；action 在 `src/UI-next/app/state/types.ts`，reducer 分支在 `src/UI-next/app/state/reducer.ts`。
 
 ## 职责
 
-把插件技能与 DSH 技能目录接进新 UI：左侧按“本插件技能 + 每个 DSH 来源”分组，支持搜索、状态筛选、DSH 来源筛选、计数与折叠；右侧展示插件技能元数据与正文，或 DSH 技能的来源/根优先级/作用域策略/路径/调用策略/说明与 SKILL.md；DSH 策略经确认弹窗写入当前作用域，保存后刷新目录并提示宿主重注册。插件技能支持预览/编辑 SKILL.md、草稿偏离、保存/还原、继承时默认写当前工作区覆盖或显式写全局、启停、复制到另一作用域、删除并同步移除配置集引用。
+把插件技能与 DSH 技能目录接进新 UI：左侧按“本插件技能 + 每个 DSH 来源”分组，支持搜索、状态筛选、DSH 来源筛选、计数与折叠；右侧展示插件技能元数据与正文，或 DSH 技能的来源/根优先级/作用域策略/路径/调用策略/说明与 SKILL.md；DSH 策略经确认弹窗写入当前作用域，保存后刷新目录并提示宿主重注册。插件技能支持预览/编辑 SKILL.md、草稿偏离、保存/还原、继承时默认写当前工作区覆盖或显式写全局、启停、复制到另一作用域、删除并同步移除配置集引用、从 `.md`/`.markdown` 或含 `SKILL.md` 的目录导入并追加到本层生效组。
 
-WP4.1 覆盖列表、详情、正文加载缓存与策略（K1–K3、K6）；WP4.2 的 S1 已接入插件技能编辑、删除、复制与启停（K4–K5/K7 的编辑部分）。插件技能导入（S2）与 DSH 源文件编辑/备份（WP4.3/S3–S4）仍未接入，本页不渲染这些入口。
+WP4.1 覆盖列表、详情、正文加载缓存与策略（K1–K3、K6）；WP4.2 的 S1 已接入插件技能编辑、删除、复制与启停（K4–K5/K7 的编辑部分），S2 已接入 Markdown 导入（`.md`/`.markdown` 与含 `SKILL.md` 的目录）。DSH 源文件编辑/备份（WP4.3/S3–S4）仍未接入，本页不渲染该入口。
 
 ## Props
 
@@ -65,11 +66,12 @@ WP4.1 覆盖列表、详情、正文加载缓存与策略（K1–K3、K6）；WP
 - `SkillDetail` 的 `SKILL.md`/`编辑` 用 Tabs 切换；正文未加载或读取失败时编辑 tab 禁用，页面不生成可编辑基准，避免把空正文写成覆盖。
 - 保存只走 `useCommandQueue().run([saveSkillCommand(targetScope, record)])`：继承全局且目标是当前工作区时创建本层覆盖，显式全局保存先确认；成功清草稿、回写正文缓存并提示，失败保留草稿、详情与错误。Ctrl/Cmd+S 在无弹窗时保存本层目标。
 - 启停、复制、删除都走队列：删除本层定义时同批 `skill.delete` + 受影响配置集 `group.save`；继承定义在当前工作区删除等价于写入 `enabled:false` 的本层覆盖。复制目标为另一作用域，已在目标定义时只提示不写。
+- 导入先经 `ImportDialog` 收集文件：`readSkillFileSources` 按顺序读取正文，`planSkillImport` 复用 `selectSkillSources`/`parseSkillMarkdown` 生成候选、跳过原因与拒绝项；确认后每条候选一个 `skill.save`，用 `continueOnError` 保留已成功项并按文件路径汇总失败。成功后刷新目录、选中最后一个技能并按需加载正文；只把技能追加到当前作用域的本层生效组，继承的全局组不复制不改写。没有本层生效组时提示不会注入并提供“新建配置集并加入”；追加失败保留已保存技能并提供“重试加入配置集”。未受信任工作区在读取文件前禁用入口。
 - 作用域切换由 `appReducer` 的 `resetPageState` 重置整个 `skills` 切片，选中项、正文缓存、DSH 详情与编辑草稿不会跨作用域残留。
 
 ## 依赖
 
-- antd 6：`Alert`、`Button`、`Checkbox`、`Descriptions`、`Input`、`Modal`、`Select`、`Space`、`Tabs`、`Tag`、`Typography`。
+- antd 6：`Alert`、`Button`、`Checkbox`、`Descriptions`、`Input`、`Modal`、`Select`、`Space`、`Tabs`、`Tag`、`Typography`、`Upload`。
 - 共享：`ResourceListShell`、`EntityRow`、`StatusTag`、`DetailHeader`、`PanelDrawer`、`EmptyState`、`LoadingState`、`ErrorState`、`IconButton`、`MarkdownView`、`useCommandQueue`、`useConfirm`、`useCopy`、`useToast`。
 - 传输：`src/UI-next/data/host.ts` 的 `PanelHost.load/snapshot/listDshSkills/getSkillTexts/getDshSkill/send`；不直接 `fetch`。
 - 类型：`src/shared/types.ts` 的 `SkillSummary`、`DshSkill`、`DshSkillDetail`、`SkillCatalogResult`、`GroupRecord`、`CommandInput`。
@@ -94,6 +96,9 @@ const draft = buildSkillDraft(skill, text)
 const dirty = skillDraftDirty(draft, base)
 const preview = skillFilePreview(skill.name, draft)
 const record = skillRecordFromDraft(skill, draft, scope, bytes)
+
+const { sources } = await readSkillFileSources(files)
+const plan = planSkillImport(sources, scope, skills)
 ```
 
 ## 禁忌
@@ -109,18 +114,23 @@ const record = skillRecordFromDraft(skill, draft, scope, bytes)
 - 删除本层技能必须同批移除配置集引用；继承技能的“删除”只能生成本层停用覆盖，不能改动全局定义。
 - 复制、启停、删除都不得在 render 期触发，也不得绕过写队列直接 `host.send`。
 - 全局保存确认弹窗关闭后不再保留确认态；失败通过错误提示与草稿保留表达，不伪造成功。
+- 导入不执行文件内容，只接受 Markdown；zip、非 md、超 800000 字节与读取失败都必须带路径说明，不静默丢弃。
+- 导入只追加当前作用域本层生效组；继承的全局组不得复制或改写，追加失败必须保留已保存技能并给重试。
+- 未受信任工作区在读取文件前禁用导入入口，不先收集再拒绝。
 
 ## 测试
 
 - `tests/UI-next/features/skills/selectors.test.ts`（6）：插件/DSH 筛选与标签、来源分组与计数、策略动作与状态、生效技能/配置集归属、同名插件与 DSH 选择区分、草稿偏离/SKILL.md 预览/SkillRecord 构造。
 - `tests/UI-next/features/skills/commands.test.ts`（3）：策略命令的 `cwd` 条件、启停/删除命令、保存与复制命令。
 - `tests/UI-next/features/skills/SkillEditor.test.tsx`（4）：字段与变更回调、未修改时保存/还原禁用、继承时全局保存/还原入口、字节数与宿主错误不遮编辑器。
-- `tests/UI-next/features/skills/SkillsPage.test.tsx`（18）：列表/详情/正文加载与配置集、策略保存/失败、作用域迟到丢弃、正文失败重试、窄宽 Drawer、编辑保存/失败保留、Ctrl+S、还原、继承默认覆盖、显式全局保存、删除/取消/失败、同名 DSH 回退、复制、启停、超字节拒绝、正文缺失禁用编辑。
+- `tests/UI-next/features/skills/SkillsPage.test.tsx`（27）：列表/详情/正文加载与配置集、策略保存/失败、作用域迟到丢弃、正文失败重试、窄宽 Drawer、编辑保存/失败保留、Ctrl+S、还原、继承默认覆盖、显式全局保存、删除/取消/失败、同名 DSH 回退、复制、启停、超字节拒绝、正文缺失禁用编辑；导入成功/部分失败/未受信任/取消、无本层组新建、工作区本层组追加、继承全局组不追加、新建与追加失败重试。
+- `tests/UI-next/features/skills/importSkills.test.ts`（11）：无 frontmatter、引号与调用策略、zip/非 md、同显示名与同 ASCII 名跳过、中文唯一 ASCII、来源大小与解析后超限、目录优先 SKILL.md 与歧义目录、仅比较目标作用域、逐文件读取失败。
 - `tests/UI-next/app/state/reducer.test.ts`（2 条技能相关）：作用域切换清空技能选中与 DSH 详情缓存；技能草稿按名保留/清理。
-- 技能页相关合计 33 条（WP4.1 14 + WP4.2 19）；全套见 `npm run test:next`（44 files / 216 tests）。
+- 技能页相关合计 53 条（WP4.1 14 + WP4.2 S1 19 + WP4.2 S2 20）；全套见 `npm run test:next`（45 files / 236 tests）。
 
 ## 变更记录
 
 - 2026-12-02 WP4.1 新建页面与组件：列表、详情、正文按需加载、DSH 目录加载、策略确认与作用域重置保护；R-A3 实测 200/500 条插件技能 935.8/1206.3 ms，暂不引入虚拟化。
 - 2026-12-03 WP4.2 S1 接入技能编辑器：Tabs 预览/编辑、五字段草稿与脏标记、保存/还原/Ctrl+S、继承默认工作区覆盖与显式全局保存、800000 字节拒绝、启停、复制、本层删除并同批移除配置集引用、继承停用；新增 SkillEditor 4 条与页面 12 条，技能相关合计 33 条。
-- 与旧 UI 的差异：DSH 列表改为“本插件技能 + 按来源的扁平分组”（`DSH · 来源`），不再嵌套一层；窄宽详情统一进 `PanelDrawer`；策略不再维护草稿表，确认前不写任何状态。全局保存失败不保留确认弹窗（旧 UI 保留），改用错误提示 + 草稿保留；导入与 DSH 源编辑/备份仍留在 S2/WP4.3。
+- 2026-12-03 WP4.2 S2 接入 Markdown 导入：ImportDialog 多文件/目录、预检候选与跳过/拒绝原因、逐条 `skill.save` 且保留成功项、本层生效组追加与新建/追加失败重试、未受信任禁用；新增 importSkills 11 条与页面 9 条，技能相关合计 53 条。
+- 与旧 UI 的差异：DSH 列表改为“本插件技能 + 按来源的扁平分组”（`DSH · 来源`），不再嵌套一层；窄宽详情统一进 `PanelDrawer`；策略不再维护草稿表，确认前不写任何状态。全局保存失败不保留确认弹窗（旧 UI 保留），改用错误提示 + 草稿保留；DSH 源编辑/备份仍留在 WP4.3。

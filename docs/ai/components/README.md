@@ -40,7 +40,7 @@
 | ScopeRail                       | [ScopeRail.md](ScopeRail.md)                 | done |
 | McpPage（WP2.1）                | [McpPage.md](McpPage.md)                     | done |
 | 提示词页（WP3.1）               | [PromptPane.md](PromptPane.md)               | done |
-| 技能页/编辑器（WP4.1–4.2 编辑） | [SkillPane.md](SkillPane.md)                 | done |
+| 技能页/编辑器/导入（WP4.1–4.2） | [SkillPane.md](SkillPane.md)                 | done |
 | 配置集页（WP5.1）               | [GroupsPage.md](GroupsPage.md)               | done |
 | 上下文预览（WP5.2）             | [PreviewPane.md](PreviewPane.md)             | done |
 

@@ -81,6 +81,7 @@ function snapshot(
     skills?: SkillSummary[]
     groups?: GroupRecord[]
     workspaces?: WorkspaceRecord[]
+    activeGroup?: Record<string, string>
   } = {},
 ): Snapshot {
   return createSnapshot({
@@ -89,6 +90,7 @@ function snapshot(
       skills: data.skills ?? [plugin()],
       groups: data.groups ?? [group()],
       workspaces: data.workspaces ?? [],
+      activeGroup: data.activeGroup ?? {},
     },
   })
 }
@@ -110,6 +112,25 @@ function ScopeSwitch() {
       切换作用域
     </button>
   )
+}
+
+function markdownFile(name: string, text: string): File {
+  const file = new File([text], name, { type: 'text/markdown' })
+  Object.defineProperty(file, 'text', { value: async () => text })
+  return file
+}
+
+async function openImport(
+  user: ReturnType<typeof userEvent.setup>,
+  files: File[],
+): Promise<HTMLElement> {
+  await screen.findByText('插件 1 · DSH 1')
+  await user.click(screen.getByRole('button', { name: /导入技能/ }))
+  const dialog = await screen.findByRole('dialog')
+  const input = dialog.querySelector('input[type="file"]')
+  if (!input) throw new Error('导入弹窗没有文件输入')
+  fireEvent.change(input, { target: { files } })
+  return dialog
 }
 
 function renderPage(
@@ -545,5 +566,222 @@ describe('SkillsPage', { timeout: 15000 }, () => {
       name: 'alpha',
     })
     expect(await screen.findByText('已停用 alpha（全局）')).toBeInTheDocument()
+  })
+
+  it('imports markdown into the active local group and selects the last skill', async () => {
+    const user = userEvent.setup()
+    const host = renderPage({ data: { activeGroup: { 'global:': 'g1' } } })
+    const dialog = await openImport(user, [
+      markdownFile('fresh.md', '---\nname: fresh\n---\n\n新正文'),
+    ])
+
+    expect(await screen.findByText('可导入 1')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: /导入 1 个技能/ }))
+
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(2))
+    const calls = (host.send as ReturnType<typeof vi.fn>).mock.calls
+    expect(calls[0][0]).toMatchObject({
+      type: 'skill.save',
+      scope,
+      skill: { name: 'fresh', label: 'fresh', scope: 'global', text: '新正文' },
+    })
+    expect(calls[1][0]).toMatchObject({ type: 'group.save', scope, name: '默认组' })
+    expect(calls[1][0].group.items).toEqual([
+      { kind: 'skill', name: 'alpha' },
+      { kind: 'skill', name: 'fresh' },
+    ])
+    expect(
+      await screen.findByText('已导入 1 个技能到全局，已加入配置集「默认组」'),
+    ).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(host.getSkillTexts).toHaveBeenLastCalledWith(['fresh'], scope)
+  })
+
+  it('keeps successful imports and reports failed file paths', async () => {
+    const user = userEvent.setup()
+    const send = vi.fn().mockRejectedValueOnce(new Error('保存失败')).mockResolvedValue(undefined)
+    const host = renderPage({ hostPatch: { send } })
+    const dialog = await openImport(user, [
+      markdownFile('a.md', '---\nname: alpha-a\n---\n\nA'),
+      markdownFile('b.md', '---\nname: beta\n---\n\nB'),
+    ])
+
+    expect(await screen.findByText('可导入 2')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: /导入 2 个技能/ }))
+
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText(/失败 1 个：a\.md/)).toBeInTheDocument()
+    expect(screen.getByText(/已导入 1 个技能到全局/)).toBeInTheDocument()
+    expect(host.getSkillTexts).toHaveBeenLastCalledWith(['beta'], scope)
+  })
+
+  it('disables import when the current workspace is untrusted', async () => {
+    const user = userEvent.setup()
+    const host = renderPage({
+      initialScope: { kind: 'workspace', id: 'w1' },
+      data: {
+        workspaces: [{ id: 'w1', title: '工作区', path: '/repo', trusted: false }],
+      },
+    })
+
+    const button = await screen.findByRole('button', { name: /导入技能/ })
+    expect(button).toBeDisabled()
+    await user.click(button)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(host.send).not.toHaveBeenCalled()
+  })
+
+  it('cancels without sending any command', async () => {
+    const user = userEvent.setup()
+    const host = renderPage()
+    const dialog = await openImport(user, [markdownFile('cancel.md', '正文')])
+
+    expect(await screen.findByText('可导入 1')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: /取\s*消/ }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(host.send).not.toHaveBeenCalled()
+  })
+
+  it('offers to create a local group when no local active group exists', async () => {
+    const user = userEvent.setup()
+    const host = renderPage()
+    const dialog = await openImport(user, [
+      markdownFile('fresh.md', '---\nname: fresh\n---\n\n新正文'),
+    ])
+
+    expect(await screen.findByText('可导入 1')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: /导入 1 个技能/ }))
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(1))
+    await user.click(await screen.findByRole('button', { name: '新建配置集并加入' }))
+
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(2))
+    const command = (host.send as ReturnType<typeof vi.fn>).mock.calls[1][0]
+    expect(command).toMatchObject({
+      type: 'group.save',
+      scope,
+      name: '配置集 2',
+      group: { scope, enabled: true },
+    })
+    expect(command.group.items).toEqual([{ kind: 'skill', name: 'fresh' }])
+    expect(await screen.findByText(/已新建配置集「配置集 2」并加入 1 个技能/)).toBeInTheDocument()
+  })
+
+  it('appends imported skills to the active workspace group', async () => {
+    const user = userEvent.setup()
+    const workspaceScope: Scope = { kind: 'workspace', id: 'w1' }
+    const local = group({
+      id: 'g2',
+      name: '工作区组',
+      scope: workspaceScope,
+      items: [{ kind: 'section', name: 'intro' }],
+    })
+    const host = renderPage({
+      initialScope: workspaceScope,
+      data: {
+        groups: [local],
+        activeGroup: { 'workspace:w1': 'g2' },
+        workspaces: [{ id: 'w1', title: '工作区', path: '/repo', trusted: true }],
+      },
+    })
+    const dialog = await openImport(user, [
+      markdownFile('fresh.md', '---\nname: fresh\n---\n\n新正文'),
+    ])
+
+    expect(await screen.findByText('可导入 1')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: /导入 1 个技能/ }))
+
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(2))
+    const calls = (host.send as ReturnType<typeof vi.fn>).mock.calls
+    expect(calls[1][0]).toMatchObject({
+      type: 'group.save',
+      scope: workspaceScope,
+      group: { id: 'g2', name: '工作区组', scope: workspaceScope },
+    })
+    expect(calls[1][0].group.items).toEqual([
+      { kind: 'section', name: 'intro' },
+      { kind: 'skill', name: 'fresh' },
+    ])
+    expect(
+      await screen.findByText('已导入 1 个技能到当前工作区，已加入配置集「工作区组」'),
+    ).toBeInTheDocument()
+  })
+
+  it('does not copy imported skills into an inherited global group', async () => {
+    const user = userEvent.setup()
+    const host = renderPage({
+      initialScope: { kind: 'workspace', id: 'w1' },
+      data: {
+        activeGroup: { 'workspace:w1': 'g1' },
+        workspaces: [{ id: 'w1', title: '工作区', path: '/repo', trusted: true }],
+      },
+    })
+    const dialog = await openImport(user, [
+      markdownFile('fresh.md', '---\nname: fresh\n---\n\n新正文'),
+    ])
+
+    expect(await screen.findByText('可导入 1')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: /导入 1 个技能/ }))
+
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(1))
+    expect((host.send as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({
+      type: 'skill.save',
+      skill: { name: 'fresh', wsId: 'w1' },
+    })
+    expect(await screen.findByText(/当前没有本层生效配置集，技能不会注入/)).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '新建配置集并加入' })).toBeInTheDocument()
+  })
+
+  it('retries creating a local group after the group save fails', async () => {
+    const user = userEvent.setup()
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('配置集写入失败'))
+      .mockResolvedValueOnce(undefined)
+    renderPage({ hostPatch: { send } })
+    const dialog = await openImport(user, [
+      markdownFile('fresh.md', '---\nname: fresh\n---\n\n新正文'),
+    ])
+
+    expect(await screen.findByText('可导入 1')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: /导入 1 个技能/ }))
+    await user.click(await screen.findByRole('button', { name: '新建配置集并加入' }))
+
+    expect(await screen.findByText(/新建配置集失败：配置集写入失败/)).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: '重试新建配置集' }))
+
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(3))
+    expect(await screen.findByText(/已新建配置集「配置集 2」并加入 1 个技能/)).toBeInTheDocument()
+  }, 30000)
+
+  it('keeps the imported skills and retries appending them to the local group', async () => {
+    const user = userEvent.setup()
+    const send = vi
+      .fn()
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('配置集写入失败'))
+      .mockResolvedValueOnce(undefined)
+    renderPage({ data: { activeGroup: { 'global:': 'g1' } }, hostPatch: { send } })
+    const dialog = await openImport(user, [
+      markdownFile('fresh.md', '---\nname: fresh\n---\n\n新正文'),
+    ])
+
+    expect(await screen.findByText('可导入 1')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: /导入 1 个技能/ }))
+
+    expect(
+      await screen.findByText(/已导入 1 个技能到全局，但加入配置集「默认组」失败：配置集写入失败/),
+    ).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: '重试加入配置集' }))
+
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(3))
+    expect(
+      await screen.findByText('已导入 1 个技能到全局，已加入配置集「默认组」'),
+    ).toBeInTheDocument()
+    const retry = send.mock.calls[2][0]
+    expect(retry.group.items).toEqual([
+      { kind: 'skill', name: 'alpha' },
+      { kind: 'skill', name: 'fresh' },
+    ])
   })
 })

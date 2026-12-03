@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ReloadOutlined } from '@ant-design/icons'
-import { Alert, Button, Select, Space, Typography } from 'antd'
-import type { DshSkill, Scope, SkillSummary } from '../../../shared/types'
+import { ReloadOutlined, UploadOutlined } from '@ant-design/icons'
+import { Alert, Button, Select, Space, Tooltip, Typography } from 'antd'
+import type { DshSkill, GroupRecord, Scope, SkillSummary } from '../../../shared/types'
 import { MAX_SKILL_TEXT_BYTES, byteLengthUtf8 } from '../../../shared/skillMarkdown'
 import { formatHostError } from '../../shared/lib/errors'
 import { isSameScope } from '../../shared/lib/scope'
@@ -29,7 +29,10 @@ import {
   selectWorkspaces,
 } from '../../app/state/selectors'
 import { groupSaveCommand } from '../groups/commands'
+import { uniqueGroupName } from '../groups/selectors'
 import { SkillDetail, skillTitle } from './SkillDetail'
+import { ImportDialog } from './ImportDialog'
+import type { ImportPlan } from './importSkills'
 import { SkillRow } from './SkillList'
 import { SkillPolicyModal } from './SkillPolicyModal'
 import {
@@ -129,7 +132,9 @@ export function SkillsPage() {
   const [policyError, setPolicyError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [importOpen, setImportOpen] = useState(false)
   const returnFocusRef = useRef<HTMLElement | null>(null)
+  const scopeRef = useRef(scope)
   const listFocusRef = useRef<HTMLElement | null>(null)
   const loadEpoch = useRef(0)
   const scopeKey = scope.kind + ':' + (scope.id ?? '')
@@ -176,6 +181,22 @@ export function SkillsPage() {
     () => groups.filter((group) => isSameScope(group.scope, scope)),
     [groups, scope],
   )
+  const workspace = useMemo(
+    () =>
+      scope.kind === 'workspace'
+        ? (workspaces.find((entry) => entry.id === scope.id) ?? null)
+        : null,
+    [scope, workspaces],
+  )
+  const importRestricted = scope.kind === 'workspace' && workspace?.trusted === false
+  const localActiveGroup = useMemo(() => {
+    const id = activeGroup[scopeKey]
+    if (!id) return null
+    return groups.find((group) => group.id === id && isSameScope(group.scope, scope)) ?? null
+  }, [activeGroup, groups, scope, scopeKey])
+  useEffect(() => {
+    scopeRef.current = scope
+  }, [scope])
   const usingGroups = useMemo(
     () => (plugin ? selectGroupsUsingSkill(scopedGroups, plugin.name) : []),
     [plugin, scopedGroups],
@@ -346,6 +367,157 @@ export function SkillsPage() {
   const refresh = async () => {
     await reloadBootstrap()
     await loadDsh()
+  }
+
+  const createGroupWithImported = async (names: string[]) => {
+    const uniqueNames = [...new Set(names)]
+    if (!uniqueNames.length) return
+    const current = scopeRef.current
+    if (current.kind !== scope.kind || (current.id ?? null) !== (scope.id ?? null)) {
+      toast.error('作用域已切换，未新建配置集；请切回原作用域后重试')
+      return
+    }
+    const group: GroupRecord = {
+      id: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      name: uniqueGroupName(groups, scope),
+      scope,
+      enabled: true,
+      items: uniqueNames.map((name) => ({ kind: 'skill', name })),
+    }
+    try {
+      const result = await queue.run([groupSaveCommand(scope, group, group.name, group.items)])
+      const failed = result.failed[0]?.error
+      if (failed) {
+        toast.action('新建配置集失败：' + failed, '重试新建配置集', () => {
+          void createGroupWithImported(uniqueNames)
+        })
+        return
+      }
+      toast.success(
+        '已新建配置集「' +
+          group.name +
+          '」并加入 ' +
+          uniqueNames.length +
+          ' 个技能；尚未生效，可在配置集页设为生效',
+      )
+      await refresh()
+    } catch (caught) {
+      toast.action('新建配置集失败：' + formatHostError(caught), '重试新建配置集', () => {
+        void createGroupWithImported(uniqueNames)
+      })
+    }
+  }
+
+  const appendImportedToLocalGroup = async (
+    group: GroupRecord,
+    names: string[],
+    savedNote: string,
+    failedNote: string,
+  ) => {
+    const current = scopeRef.current
+    if (current.kind !== scope.kind || (current.id ?? null) !== (scope.id ?? null)) {
+      toast.error('作用域已切换，未加入配置集；请切回原作用域后重试')
+      return
+    }
+    const existing = new Set(
+      group.items.filter((item) => item.kind === 'skill').map((item) => item.name),
+    )
+    const additions = [...new Set(names)].filter((name) => !existing.has(name))
+    if (!additions.length) {
+      const message = savedNote + '，已在配置集「' + group.name + '」中' + failedNote
+      if (failedNote) toast.warning(message)
+      else toast.success(message)
+      return
+    }
+    try {
+      const result = await queue.run([
+        groupSaveCommand(scope, group, group.name, [
+          ...group.items,
+          ...additions.map((name) => ({ kind: 'skill' as const, name })),
+        ]),
+      ])
+      const error = result.failed[0]?.error
+      if (error) {
+        toast.action(
+          savedNote + '，但加入配置集「' + group.name + '」失败：' + error + failedNote,
+          '重试加入配置集',
+          () => {
+            void appendImportedToLocalGroup(group, names, savedNote, failedNote)
+          },
+        )
+        return
+      }
+      const message = savedNote + '，已加入配置集「' + group.name + '」' + failedNote
+      if (failedNote) toast.warning(message)
+      else toast.success(message)
+    } catch (caught) {
+      toast.action(
+        savedNote +
+          '，但加入配置集「' +
+          group.name +
+          '」失败：' +
+          formatHostError(caught) +
+          failedNote,
+        '重试加入配置集',
+        () => {
+          void appendImportedToLocalGroup(group, names, savedNote, failedNote)
+        },
+      )
+    }
+  }
+
+  const applyImport = async (plan: ImportPlan) => {
+    if (!plan.candidates.length) return
+    const where = scope.kind === 'global' ? '全局' : '当前工作区'
+    try {
+      const result = await queue.run(
+        plan.candidates.map((candidate) => saveSkillCommand(scope, candidate.skill)),
+        { continueOnError: true },
+      )
+      const failedIndexes = new Set(result.failed.map((failure) => failure.index))
+      const saved = plan.candidates.filter((_, index) => !failedIndexes.has(index))
+      const failed = plan.candidates.filter((_, index) => failedIndexes.has(index))
+      if (!saved.length) {
+        const detail = result.failed[0]?.error ?? '宿主没有写入任何技能'
+        toast.error('导入技能失败：' + detail)
+        return
+      }
+      const failedNote = failed.length
+        ? '；失败 ' + failed.length + ' 个：' + failed.map((item) => item.path).join('、')
+        : ''
+      if (result.scopeChanged) {
+        toast.success(
+          '已导入 ' + saved.length + ' 个技能到' + where + '；作用域已切换，未更新当前视图',
+        )
+        return
+      }
+
+      await refresh()
+      const last = saved[saved.length - 1]
+      dispatch({ type: 'skills/selected', selection: { kind: 'plugin', name: last.skill.name } })
+      void loadPluginText(last.skill.name)
+
+      const savedNote = '已导入 ' + saved.length + ' 个技能到' + where
+      if (!localActiveGroup) {
+        toast.action(
+          savedNote + '；当前没有本层生效配置集，技能不会注入。' + failedNote,
+          '新建配置集并加入',
+          () => {
+            void createGroupWithImported(saved.map((candidate) => candidate.skill.name))
+          },
+        )
+        return
+      }
+
+      await appendImportedToLocalGroup(
+        localActiveGroup,
+        saved.map((candidate) => candidate.skill.name),
+        savedNote,
+        failedNote,
+      )
+    } catch (caught) {
+      toast.error('导入技能失败：' + formatHostError(caught))
+    }
   }
 
   const copyPath = async (path: string) => {
@@ -718,6 +890,17 @@ export function SkillsPage() {
             disabled={dshSkills.length === 0}
             style={{ minWidth: 168 }}
           />
+          <Tooltip title={importRestricted ? '当前工作区未受信任，信任后才能导入技能' : undefined}>
+            <span>
+              <Button
+                icon={<UploadOutlined />}
+                disabled={importRestricted}
+                onClick={() => setImportOpen(true)}
+              >
+                导入技能
+              </Button>
+            </span>
+          </Tooltip>
           <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void refresh()}>
             刷新
           </Button>
@@ -787,6 +970,15 @@ export function SkillsPage() {
           </section>
         )}
       </div>
+
+      <ImportDialog
+        open={importOpen}
+        scope={scope}
+        existingSkills={skills}
+        restricted={importRestricted}
+        onClose={() => setImportOpen(false)}
+        onImport={applyImport}
+      />
 
       {policy ? (
         <SkillPolicyModal
