@@ -6,6 +6,7 @@
 - 列表行：`src/UI-next/features/skills/SkillList.tsx`，具名导出 `SkillRow`、类型 `SkillRowProps`。
 - 详情：`src/UI-next/features/skills/SkillDetail.tsx`，具名导出 `SkillDetail`、`skillTitle` 与类型 `SkillDetailProps`。
 - 编辑器：`src/UI-next/features/skills/SkillEditor.tsx`，具名导出 `SkillEditor`、类型 `SkillEditorProps`。
+- DSH 源编辑器：`src/UI-next/features/skills/SkillSourceEditor.tsx`，具名导出 `SkillSourceEditor`、类型 `SkillSourceEditorProps`。
 - 策略确认：`src/UI-next/features/skills/SkillPolicyModal.tsx`，具名导出 `SkillPolicyModal`、类型 `SkillPolicyModalProps`。
 - 纯函数：`selectors.ts`（可见性/筛选/分组/详情/计数/策略动作/配置集归属、草稿/预览/记录构造）、`sourceLabels.ts`（来源标签、锁定文案、策略状态）、`commands.ts`（`skill.policy/toggle/delete/save/copy` 的 `CommandInput`）、`importSkills.ts`（`planSkillImport`/`readSkillFileSources`：来源选择、跳过/拒绝原因、800000 字节校验、唯一 ASCII 名）。
 - 导入：`ImportDialog.tsx` 的 `ImportDialog`（antd Upload 多文件/目录、预检摘要、未受信任禁用）。
@@ -13,45 +14,49 @@
 
 ## 职责
 
-把插件技能与 DSH 技能目录接进新 UI：左侧按“本插件技能 + 每个 DSH 来源”分组，支持搜索、状态筛选、DSH 来源筛选、计数与折叠；右侧展示插件技能元数据与正文，或 DSH 技能的来源/根优先级/作用域策略/路径/调用策略/说明与 SKILL.md；DSH 策略经确认弹窗写入当前作用域，保存后刷新目录并提示宿主重注册。插件技能支持预览/编辑 SKILL.md、草稿偏离、保存/还原、继承时默认写当前工作区覆盖或显式写全局、启停、复制到另一作用域、删除并同步移除配置集引用、从 `.md`/`.markdown` 或含 `SKILL.md` 的目录导入并追加到本层生效组。
+把插件技能与 DSH 技能目录接进新 UI：左侧按“本插件技能 + 每个 DSH 来源”分组，支持搜索、状态筛选、DSH 来源筛选、计数与折叠；右侧展示插件技能元数据与正文，或 DSH 技能的来源/根优先级/作用域策略/路径/调用策略/说明与 SKILL.md；DSH 策略经确认弹窗写入当前作用域，保存后刷新目录并提示宿主重注册。插件技能支持预览/编辑 SKILL.md、草稿偏离、保存/还原、继承时默认写当前工作区覆盖或显式写全局、启停、复制到另一作用域、删除并同步移除配置集引用、从 `.md`/`.markdown` 或含 `SKILL.md` 的目录导入并追加到本层生效组。DSH 详情在预览/源文件两个 Tab 间切换；工作区 project 来源的源文件可直接编辑，保存走 SHA-256 CAS，冲突时保留本地文本，只读来源说明原因并可复制到工作区。
 
-WP4.1 覆盖列表、详情、正文加载缓存与策略（K1–K3、K6）；WP4.2 的 S1 已接入插件技能编辑、删除、复制与启停（K4–K5/K7 的编辑部分），S2 已接入 Markdown 导入（`.md`/`.markdown` 与含 `SKILL.md` 的目录）。DSH 源文件编辑/备份（WP4.3/S3–S4）仍未接入，本页不渲染该入口。
+WP4.1 覆盖列表、详情、正文加载缓存与策略（K1–K3、K6）；WP4.2 的 S1 已接入插件技能编辑、删除、复制与启停（K4–K5/K7 的编辑部分），S2 已接入 Markdown 导入（`.md`/`.markdown` 与含 `SKILL.md` 的目录）；WP4.3 的 S3 已接入 DSH 工作区 project 源文件编辑、冲突处理与只读复制入口。S4 的备份列表与恢复仍未接入。
 
 ## Props
 
 `SkillsPage` 无 props，从 Provider 读取 host、dispatch、作用域与 catalog。
 
-| 组件               | 名称                                                                | 类型                                | 必填      | 语义                                         |
-| ------------------ | ------------------------------------------------------------------- | ----------------------------------- | --------- | -------------------------------------------- | ---------------------- | ---------------------------------- |
-| `SkillRow`         | row                                                                 | SkillRow                            | 是        | 已筛选并带标签的列表行                       |
-| `SkillRow`         | selected                                                            | boolean                             | 是        | 当前选中态                                   |
-| `SkillRow`         | onSelect                                                            | (selection: SkillSelection) => void | 是        | 选中插件或 DSH 条目                          |
-| `SkillDetail`      | selection                                                           | SkillSelection                      | 是        | `{kind:'plugin'                              | 'dsh', name}`          |
-| `SkillDetail`      | plugin / dsh                                                        | SkillSummary                        | DshSkill  | null                                         | 是                     | 当前目录记录；缺失时显示不存在空态 |
-| `SkillDetail`      | pluginText                                                          | SkillTextEntry                      | null      | 是                                           | 插件正文缓存条目       |
-| `SkillDetail`      | doc                                                                 | DshDocState                         | 是        | DSH 详情正文缓存状态                         |
-| `SkillDetail`      | shadows                                                             | {name, source}[]                    | undefined | 是                                           | 宿主生成的停用影子     |
-| `SkillDetail`      | catalogStatus                                                       | idle/loading/ready/error            | 是        | 影子诊断的目录可信度                         |
-| `SkillDetail`      | groups                                                              | string[]                            | 是        | 包含该插件技能的配置集名称                   |
-| `SkillDetail`      | scopeKind                                                           | global                              | workspace | 是                                           | 标签与策略文案的作用域 |
-| `SkillDetail`      | shadowed                                                            | boolean                             | 是        | 是否被生效插件技能遮蔽                       |
-| `SkillDetail`      | policyActions                                                       | DshPolicyAction[]                   | 是        | 当前作用域可执行的策略动作                   |
-| `SkillDetail`      | onRetryText/Doc                                                     | () => void                          | 是        | 正文读取失败重试                             |
-| `SkillDetail`      | onConfigure                                                         | () => void                          | 是        | 跳到配置集并定位该技能                       |
-| `SkillDetail`      | onCopyPath                                                          | (path: string) => void              | 是        | 复制 DSH 技能路径                            |
-| `SkillDetail`      | onPolicy                                                            | (action: DshPolicyAction) => void   | 是        | 打开策略确认                                 |
-| `SkillDetail`      | draft/base                                                          | SkillDraft / SkillDraft / null      | 是        | 编辑草稿与基准；正文未加载时无草稿           |
-| `SkillDetail`      | dirty/saving/saveError                                              | boolean / boolean / string / null   | 是        | 编辑器草稿、保存中与失败原因                 |
-| `SkillDetail`      | copyTargetLabel                                                     | 当前工作区 / 全局 / null            | 是        | 复制目标；全局作用域为 null                  |
-| `SkillDetail`      | onDraftChange/onSave/onSaveGlobal/onRevert/onToggle/onCopy/onDelete | 回调                                | 是        | 编辑、保存、全局保存、还原、启停、复制、删除 |
-| `SkillEditor`      | name/draft/dirty                                                    | string / SkillDraft / boolean       | 是        | 只读名称、草稿与脏标记                       |
-| `SkillEditor`      | inherited/saving/error                                              | boolean / boolean / string / null   | 是        | 继承全局、保存中与错误                       |
-| `SkillEditor`      | onChange/onSave/onSaveGlobal/onRevert                               | 回调                                | 是        | 字段变化、保存、改为全局保存、还原           |
-| `SkillPolicyModal` | skill                                                               | DshSkill                            | 是        | 要写入策略的 DSH 技能                        |
-| `SkillPolicyModal` | action                                                              | DshPolicyAction                     | 是        | 启用/停用/继承/恢复默认                      |
-| `SkillPolicyModal` | scopeKind                                                           | global                              | workspace | 是                                           | 写入作用域说明         |
-| `SkillPolicyModal` | pending / error                                                     | boolean / string                    | null      | 是                                           | 保存中与失败原因       |
-| `SkillPolicyModal` | onCancel/onConfirm                                                  | () => void                          | 是        | 取消与确认写入                               |
+| 组件                | 名称                                                                | 类型                                | 必填      | 语义                                          |
+| ------------------- | ------------------------------------------------------------------- | ----------------------------------- | --------- | --------------------------------------------- | ---------------------- | ---------------------------------- |
+| `SkillRow`          | row                                                                 | SkillRow                            | 是        | 已筛选并带标签的列表行                        |
+| `SkillRow`          | selected                                                            | boolean                             | 是        | 当前选中态                                    |
+| `SkillRow`          | onSelect                                                            | (selection: SkillSelection) => void | 是        | 选中插件或 DSH 条目                           |
+| `SkillDetail`       | selection                                                           | SkillSelection                      | 是        | `{kind:'plugin'                               | 'dsh', name}`          |
+| `SkillDetail`       | plugin / dsh                                                        | SkillSummary                        | DshSkill  | null                                          | 是                     | 当前目录记录；缺失时显示不存在空态 |
+| `SkillDetail`       | pluginText                                                          | SkillTextEntry                      | null      | 是                                            | 插件正文缓存条目       |
+| `SkillDetail`       | doc                                                                 | DshDocState                         | 是        | DSH 详情正文缓存状态                          |
+| `SkillDetail`       | shadows                                                             | {name, source}[]                    | undefined | 是                                            | 宿主生成的停用影子     |
+| `SkillDetail`       | catalogStatus                                                       | idle/loading/ready/error            | 是        | 影子诊断的目录可信度                          |
+| `SkillDetail`       | groups                                                              | string[]                            | 是        | 包含该插件技能的配置集名称                    |
+| `SkillDetail`       | scopeKind                                                           | global                              | workspace | 是                                            | 标签与策略文案的作用域 |
+| `SkillDetail`       | shadowed                                                            | boolean                             | 是        | 是否被生效插件技能遮蔽                        |
+| `SkillDetail`       | policyActions                                                       | DshPolicyAction[]                   | 是        | 当前作用域可执行的策略动作                    |
+| `SkillDetail`       | onRetryText/Doc                                                     | () => void                          | 是        | 正文读取失败重试                              |
+| `SkillDetail`       | onConfigure                                                         | () => void                          | 是        | 跳到配置集并定位该技能                        |
+| `SkillDetail`       | onCopyPath                                                          | (path: string) => void              | 是        | 复制 DSH 技能路径                             |
+| `SkillDetail`       | onPolicy                                                            | (action: DshPolicyAction) => void   | 是        | 打开策略确认                                  |
+| `SkillDetail`       | draft/base                                                          | SkillDraft / SkillDraft / null      | 是        | 编辑草稿与基准；正文未加载时无草稿            |
+| `SkillDetail`       | dirty/saving/saveError                                              | boolean / boolean / string / null   | 是        | 编辑器草稿、保存中与失败原因                  |
+| `SkillDetail`       | copyTargetLabel                                                     | 当前工作区 / 全局 / null            | 是        | 复制目标；全局作用域为 null                   |
+| `SkillDetail`       | onDraftChange/onSave/onSaveGlobal/onRevert/onToggle/onCopy/onDelete | 回调                                | 是        | 编辑、保存、全局保存、还原、启停、复制、删除  |
+| `SkillEditor`       | name/draft/dirty                                                    | string / SkillDraft / boolean       | 是        | 只读名称、草稿与脏标记                        |
+| `SkillEditor`       | inherited/saving/error                                              | boolean / boolean / string / null   | 是        | 继承全局、保存中与错误                        |
+| `SkillEditor`       | onChange/onSave/onSaveGlobal/onRevert                               | 回调                                | 是        | 字段变化、保存、改为全局保存、还原            |
+| `SkillSourceEditor` | detail                                                              | DshSkillDetail                      | 是        | 当前 DSH 详情（raw/sha256/path 决定可编辑性） |
+| `SkillSourceEditor` | scope / workspaceTrusted                                            | Scope / boolean                     | 是        | 保存作用域与工作区信任；未受信任只读          |
+| `SkillSourceEditor` | onDetailChange / onCopyToWorkspace                                  | 回调                                | 否        | 保存/重载回写详情、复制到工作区入口           |
+| `SkillSourceEditor` | copyingToWorkspace                                                  | boolean                             | 否        | 复制按钮的加载态                              |
+| `SkillPolicyModal`  | skill                                                               | DshSkill                            | 是        | 要写入策略的 DSH 技能                         |
+| `SkillPolicyModal`  | action                                                              | DshPolicyAction                     | 是        | 启用/停用/继承/恢复默认                       |
+| `SkillPolicyModal`  | scopeKind                                                           | global                              | workspace | 是                                            | 写入作用域说明         |
+| `SkillPolicyModal`  | pending / error                                                     | boolean / string                    | null      | 是                                            | 保存中与失败原因       |
+| `SkillPolicyModal`  | onCancel/onConfirm                                                  | () => void                          | 是        | 取消与确认写入                                |
 
 ## State / 副作用
 
@@ -67,13 +72,14 @@ WP4.1 覆盖列表、详情、正文加载缓存与策略（K1–K3、K6）；WP
 - 保存只走 `useCommandQueue().run([saveSkillCommand(targetScope, record)])`：继承全局且目标是当前工作区时创建本层覆盖，显式全局保存先确认；成功清草稿、回写正文缓存并提示，失败保留草稿、详情与错误。Ctrl/Cmd+S 在无弹窗时保存本层目标。
 - 启停、复制、删除都走队列：删除本层定义时同批 `skill.delete` + 受影响配置集 `group.save`；继承定义在当前工作区删除等价于写入 `enabled:false` 的本层覆盖。复制目标为另一作用域，已在目标定义时只提示不写。
 - 导入先经 `ImportDialog` 收集文件：`readSkillFileSources` 按顺序读取正文，`planSkillImport` 复用 `selectSkillSources`/`parseSkillMarkdown` 生成候选、跳过原因与拒绝项；确认后每条候选一个 `skill.save`，用 `continueOnError` 保留已成功项并按文件路径汇总失败。成功后刷新目录、选中最后一个技能并按需加载正文；只把技能追加到当前作用域的本层生效组，继承的全局组不复制不改写。没有本层生效组时提示不会注入并提供“新建配置集并加入”；追加失败保留已保存技能并提供“重试加入配置集”。未受信任工作区在读取文件前禁用入口。
+- DSH 源编辑器按 `scopeKey:name` 挂载，本地维护 raw/dirty 与七态（idle/loading/ready/saving/saved/error/conflict）。保存只对当前工作区 `project-dsh` 且信任的详情启用，先本地拒绝空正文与超 800000 字节，再调用 `host.saveDshSkillSource(name, raw, sha256, scope)`；成功经 `onDetailChange` 回写 `skills.dshDoc`，当前会话正文不自动刷新。`E_SKILL_CONFLICT` 进入 conflict，保留本地文本并显示冲突 SHA 前 12 位，提供复制我的版本与重新载入；脏草稿重新载入前二次确认。只读来源不渲染可保存 textarea，只显示原因与复制入口。Ctrl/Cmd+S 仅在可编辑时注册。
 - 作用域切换由 `appReducer` 的 `resetPageState` 重置整个 `skills` 切片，选中项、正文缓存、DSH 详情与编辑草稿不会跨作用域残留。
 
 ## 依赖
 
 - antd 6：`Alert`、`Button`、`Checkbox`、`Descriptions`、`Input`、`Modal`、`Select`、`Space`、`Tabs`、`Tag`、`Typography`、`Upload`。
 - 共享：`ResourceListShell`、`EntityRow`、`StatusTag`、`DetailHeader`、`PanelDrawer`、`EmptyState`、`LoadingState`、`ErrorState`、`IconButton`、`MarkdownView`、`useCommandQueue`、`useConfirm`、`useCopy`、`useToast`。
-- 传输：`src/UI-next/data/host.ts` 的 `PanelHost.load/snapshot/listDshSkills/getSkillTexts/getDshSkill/send`；不直接 `fetch`。
+- 传输：`src/UI-next/data/host.ts` 的 `PanelHost.load/snapshot/listDshSkills/getSkillTexts/getDshSkill/saveDshSkillSource/send`；不直接 `fetch`。
 - 类型：`src/shared/types.ts` 的 `SkillSummary`、`DshSkill`、`DshSkillDetail`、`SkillCatalogResult`、`GroupRecord`、`CommandInput`。
 
 ## 用法
@@ -101,6 +107,18 @@ const { sources } = await readSkillFileSources(files)
 const plan = planSkillImport(sources, scope, skills)
 ```
 
+DSH 详情页的源文件 Tab 直接挂载编辑器：
+
+```tsx
+<SkillSourceEditor
+  detail={detail}
+  scope={scope}
+  workspaceTrusted={workspaceTrusted}
+  onDetailChange={onDshDetailChange}
+  onCopyToWorkspace={onCopyDshToWorkspace}
+/>
+```
+
 ## 禁忌
 
 - 不在页面里手写命令对象；`expectedRevision` 只由传输层注入。
@@ -117,20 +135,25 @@ const plan = planSkillImport(sources, scope, skills)
 - 导入不执行文件内容，只接受 Markdown；zip、非 md、超 800000 字节与读取失败都必须带路径说明，不静默丢弃。
 - 导入只追加当前作用域本层生效组；继承的全局组不得复制或改写，追加失败必须保留已保存技能并给重试。
 - 未受信任工作区在读取文件前禁用导入入口，不先收集再拒绝。
+- DSH 源保存不得跳过 `sha256` CAS、不得写非当前工作区 project 来源，也不得把只读来源渲染成可保存编辑器。
+- 冲突后不得自动覆盖或丢弃本地文本；保存按钮保持禁用，必须由用户选择复制或确认重新载入。
+- 当前会话已加载的正文不会因源文件保存自动刷新；文案不得暗示已热更新。
 
 ## 测试
 
 - `tests/UI-next/features/skills/selectors.test.ts`（6）：插件/DSH 筛选与标签、来源分组与计数、策略动作与状态、生效技能/配置集归属、同名插件与 DSH 选择区分、草稿偏离/SKILL.md 预览/SkillRecord 构造。
 - `tests/UI-next/features/skills/commands.test.ts`（3）：策略命令的 `cwd` 条件、启停/删除命令、保存与复制命令。
 - `tests/UI-next/features/skills/SkillEditor.test.tsx`（4）：字段与变更回调、未修改时保存/还原禁用、继承时全局保存/还原入口、字节数与宿主错误不遮编辑器。
-- `tests/UI-next/features/skills/SkillsPage.test.tsx`（27）：列表/详情/正文加载与配置集、策略保存/失败、作用域迟到丢弃、正文失败重试、窄宽 Drawer、编辑保存/失败保留、Ctrl+S、还原、继承默认覆盖、显式全局保存、删除/取消/失败、同名 DSH 回退、复制、启停、超字节拒绝、正文缺失禁用编辑；导入成功/部分失败/未受信任/取消、无本层组新建、工作区本层组追加、继承全局组不追加、新建与追加失败重试。
+- `tests/UI-next/features/skills/SkillSourceEditor.test.tsx`（7）：CAS 保存与回写、冲突保留与 SHA、重新载入确认/取消、空与超限本地拒绝、Ctrl+S、非冲突失败保留草稿、只读原因与复制入口。
+- `tests/UI-next/features/skills/SkillsPage.test.tsx`（28）：列表/详情/正文加载与配置集、策略保存/失败、作用域迟到丢弃、正文失败重试、窄宽 Drawer、编辑保存/失败保留、Ctrl+S、还原、继承默认覆盖、显式全局保存、删除/取消/失败、同名 DSH 回退、复制、启停、超字节拒绝、正文缺失禁用编辑；DSH 详情切源文件 Tab 并保存；导入成功/部分失败/未受信任/取消、无本层组新建、工作区本层组追加、继承全局组不追加、新建与追加失败重试。
 - `tests/UI-next/features/skills/importSkills.test.ts`（11）：无 frontmatter、引号与调用策略、zip/非 md、同显示名与同 ASCII 名跳过、中文唯一 ASCII、来源大小与解析后超限、目录优先 SKILL.md 与歧义目录、仅比较目标作用域、逐文件读取失败。
 - `tests/UI-next/app/state/reducer.test.ts`（2 条技能相关）：作用域切换清空技能选中与 DSH 详情缓存；技能草稿按名保留/清理。
-- 技能页相关合计 53 条（WP4.1 14 + WP4.2 S1 19 + WP4.2 S2 20）；全套见 `npm run test:next`（45 files / 236 tests）。
+- 技能页相关合计 61 条（WP4.1 14 + WP4.2 S1 19 + WP4.2 S2 20 + WP4.3 S3 8）；全套见 `npm run test:next`（46 files / 244 tests）。
 
 ## 变更记录
 
 - 2026-12-02 WP4.1 新建页面与组件：列表、详情、正文按需加载、DSH 目录加载、策略确认与作用域重置保护；R-A3 实测 200/500 条插件技能 935.8/1206.3 ms，暂不引入虚拟化。
 - 2026-12-03 WP4.2 S1 接入技能编辑器：Tabs 预览/编辑、五字段草稿与脏标记、保存/还原/Ctrl+S、继承默认工作区覆盖与显式全局保存、800000 字节拒绝、启停、复制、本层删除并同批移除配置集引用、继承停用；新增 SkillEditor 4 条与页面 12 条，技能相关合计 33 条。
 - 2026-12-03 WP4.2 S2 接入 Markdown 导入：ImportDialog 多文件/目录、预检候选与跳过/拒绝原因、逐条 `skill.save` 且保留成功项、本层生效组追加与新建/追加失败重试、未受信任禁用；新增 importSkills 11 条与页面 9 条，技能相关合计 53 条。
-- 与旧 UI 的差异：DSH 列表改为“本插件技能 + 按来源的扁平分组”（`DSH · 来源`），不再嵌套一层；窄宽详情统一进 `PanelDrawer`；策略不再维护草稿表，确认前不写任何状态。全局保存失败不保留确认弹窗（旧 UI 保留），改用错误提示 + 草稿保留；DSH 源编辑/备份仍留在 WP4.3。
+- 2026-12-03 WP4.3 S3 接入 DSH 源编辑器：SkillDetail 预览/源文件 Tabs、工作区 project 源文件 CAS 保存、空/超 800000 字节本地拒绝、冲突保留与 SHA/复制/重载、脏草稿重载确认、只读原因与复制入口；新增 SkillSourceEditor 7 条与页面 1 条，技能相关合计 61 条。
+- 与旧 UI 的差异：DSH 列表改为“本插件技能 + 按来源的扁平分组”（`DSH · 来源`），不再嵌套一层；窄宽详情统一进 `PanelDrawer`；策略不再维护草稿表，确认前不写任何状态。全局保存失败不保留确认弹窗（旧 UI 保留），改用错误提示 + 草稿保留；DSH 源编辑 S3 已接入，备份恢复仍留在 S4。

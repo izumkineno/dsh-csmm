@@ -970,6 +970,47 @@ button.csmm-entity-row-main:focus-visible {
   font-size: 12px;
 }
 
+.csmm-skill-source {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.csmm-skill-source-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.csmm-skill-source-sha {
+  font-family: var(--csmm-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.csmm-skill-source-text textarea {
+  font-family: var(--csmm-mono);
+  line-height: 1.6;
+}
+
+.csmm-skill-source-readonly {
+  max-height: 480px;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--csmm-line);
+  border-radius: var(--csmm-radius);
+  background: var(--csmm-panel);
+  font-family: var(--csmm-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 @container csmm-shell (max-width: 1023px) {
   .csmm-skills-layout {
     grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);

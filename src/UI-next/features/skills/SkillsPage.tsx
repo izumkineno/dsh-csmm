@@ -1,8 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ReloadOutlined, UploadOutlined } from '@ant-design/icons'
 import { Alert, Button, Select, Space, Tooltip, Typography } from 'antd'
-import type { DshSkill, GroupRecord, Scope, SkillSummary } from '../../../shared/types'
-import { MAX_SKILL_TEXT_BYTES, byteLengthUtf8 } from '../../../shared/skillMarkdown'
+import type {
+  DshSkill,
+  DshSkillDetail,
+  GroupRecord,
+  Scope,
+  SkillSummary,
+} from '../../../shared/types'
+import {
+  MAX_SKILL_TEXT_BYTES,
+  buildWorkspaceSkillFromDsh,
+  byteLengthUtf8,
+} from '../../../shared/skillMarkdown'
 import { formatHostError } from '../../shared/lib/errors'
 import { isSameScope } from '../../shared/lib/scope'
 import { useCommandQueue } from '../../shared/hooks/useCommandQueue'
@@ -62,6 +72,11 @@ import type { SkillDraft, SkillFilter, SkillSelection } from './state'
 
 export const DSH_POLICY_NOTE =
   '策略已保存；宿主重注册存活 agent，模型下一轮按新策略；已加载正文不撤回；无需刷新页面。'
+
+async function sha256Text(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
 
 const FILTER_LABEL: Record<SkillFilter, string> = {
   all: '全部',
@@ -133,6 +148,7 @@ export function SkillsPage() {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [importOpen, setImportOpen] = useState(false)
+  const [copyingDsh, setCopyingDsh] = useState(false)
   const returnFocusRef = useRef<HTMLElement | null>(null)
   const scopeRef = useRef(scope)
   const listFocusRef = useRef<HTMLElement | null>(null)
@@ -659,6 +675,104 @@ export function SkillsPage() {
     }
   }
 
+  const applyDshDetail = useCallback(
+    (detail: DshSkillDetail) => {
+      const current = scopeRef.current
+      if (current.kind !== scope.kind || (current.id ?? null) !== (scope.id ?? null)) return
+      if (selected?.kind !== 'dsh' || selected.name !== detail.name) return
+      dispatch({ type: 'skills/docLoaded', detail })
+    },
+    [dispatch, scope, selected],
+  )
+
+  const copyDshToWorkspace = async () => {
+    if (!dsh) return
+    if (dsh.origin !== 'global') {
+      toast.info('只有全局 DSH 技能可以复制到工作区')
+      return
+    }
+    if (scope.kind !== 'workspace' || !scope.id) {
+      toast.info('请先切换到目标工作区')
+      return
+    }
+    const wsId = scope.id
+    const existing = skills.find(
+      (skill) => skill.name === dsh.name && skill.scope === 'workspace' && skill.wsId === wsId,
+    )
+    if (existing) {
+      dispatch({ type: 'skills/selected', selection: { kind: 'plugin', name: dsh.name } })
+      void loadPluginText(dsh.name)
+      toast.info('当前工作区已有同名插件技能，已选中')
+      return
+    }
+    setCopyingDsh(true)
+    try {
+      let detail = dshDoc.status === 'ready' && dshDoc.name === dsh.name ? dshDoc.detail : undefined
+      if (!detail) {
+        const loaded = await host.getDshSkill(dsh.name, scope)
+        if (!loaded.skill) {
+          toast.error('读取 DSH 技能失败：' + formatHostError(loaded.errors[0] ?? '正文为空'))
+          return
+        }
+        detail = loaded.skill
+      }
+      const before = detail.sha256 ?? (await sha256Text(detail.content))
+      if (!before) {
+        toast.error('无法校验源技能 SHA-256，已取消复制')
+        return
+      }
+      const skill = {
+        ...buildWorkspaceSkillFromDsh(detail, wsId),
+        copiedFrom: {
+          from: 'global' as const,
+          name: detail.name,
+          source: detail.source,
+          sha256: before,
+          at: new Date().toISOString(),
+        },
+      }
+      const saved = await queue.run([saveSkillCommand(scope, skill)])
+      const failed = saved.failed[0]?.error
+      if (failed) {
+        toast.error('保存副本失败：' + failed)
+        return
+      }
+      const afterResult = await host.getDshSkill(dsh.name, scope)
+      const afterSkill = afterResult.skill
+      const after = afterSkill
+        ? (afterSkill.sha256 ?? (await sha256Text(afterSkill.content)))
+        : undefined
+      if (!after || after !== before) {
+        const rollback = await queue.run([deleteSkillCommand(scope, dsh.name)])
+        toast.error(
+          rollback.failed.length
+            ? '副本已保存但源已变化，请手动删除副本'
+            : '源技能在复制期间被修改，已撤销副本，请重试',
+        )
+        return
+      }
+      await refresh()
+      dispatch({ type: 'skills/selected', selection: { kind: 'plugin', name: dsh.name } })
+      void loadPluginText(dsh.name)
+      const savedNote = '已复制 ' + dsh.name + ' 到当前工作区'
+      if (!localActiveGroup) {
+        toast.action(
+          savedNote + '；当前没有本层生效配置集，技能不会注入',
+          '新建配置集并加入',
+          () => {
+            void createGroupWithImported([dsh.name])
+          },
+        )
+        return
+      }
+      await appendImportedToLocalGroup(localActiveGroup, [dsh.name], savedNote, '')
+    } catch (caught) {
+      toast.error('复制 DSH 技能失败：' + formatHostError(caught))
+    } finally {
+      setCopyingDsh(false)
+    }
+  }
+
   const removePlugin = async () => {
     if (!plugin) return
     if (!localPlugin) {
@@ -826,7 +940,9 @@ export function SkillsPage() {
       shadows={dshCatalog.shadows}
       catalogStatus={dshCatalog.status}
       groups={usingGroups}
+      scope={scope}
       scopeKind={scope.kind}
+      workspaceTrusted={scope.kind === 'workspace' ? workspace?.trusted !== false : undefined}
       shadowed={shadowed}
       policyActions={policyActions}
       onRetryText={() => {
@@ -847,6 +963,9 @@ export function SkillsPage() {
       onToggle={() => void togglePlugin()}
       onCopy={() => void copyPlugin()}
       onDelete={() => void removePlugin()}
+      onDshDetailChange={applyDshDetail}
+      onCopyDshToWorkspace={() => void copyDshToWorkspace()}
+      copyingDshToWorkspace={copyingDsh}
     />
   ) : (
     <EmptyState title="选择一个技能" description="从左侧查看插件技能、DSH 技能与作用域策略。" />

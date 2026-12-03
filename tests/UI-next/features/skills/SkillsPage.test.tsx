@@ -187,6 +187,55 @@ describe('SkillsPage', { timeout: 15000 }, () => {
     expect(screen.getAllByText('DSH 技能说明').length).toBeGreaterThan(0)
   })
 
+  it('switches the DSH detail to the source editor and saves through the page', async () => {
+    const user = userEvent.setup()
+    const workspaceScope: Scope = { kind: 'workspace', id: 'w1' }
+    const editable = dshDetail({
+      origin: 'workspace',
+      source: 'project-dsh',
+      path: '/repo/.dsh/skills/dsh-one/SKILL.md',
+      sha256: 'a'.repeat(64),
+    })
+    const saveDshSkillSource = vi.fn(async () => ({
+      path: editable.path as string,
+      sha256: 'b'.repeat(64),
+      text: editable.raw as string,
+    }))
+    const host = renderPage({
+      initialScope: workspaceScope,
+      data: { workspaces: [{ id: 'w1', title: '工作区', path: '/repo', trusted: true }] },
+      hostPatch: {
+        getDshSkill: vi.fn(async () => ({ skill: editable, errors: [] })),
+        saveDshSkillSource,
+      },
+    })
+
+    await screen.findByText('插件 1 · DSH 1')
+    await user.click(await screen.findByRole('button', { name: /^dsh-one/ }))
+    await screen.findByRole('heading', { name: 'dsh-one' })
+    await user.click(screen.getByRole('tab', { name: '源文件' }))
+
+    const textarea = await screen.findByLabelText('SKILL.md 源文件')
+    expect(textarea).toHaveValue(editable.raw)
+    fireEvent.change(textarea, { target: { value: '---\nname: dsh-one\n---\n\n保存后的正文' } })
+    await user.click(screen.getByRole('button', { name: '保存源文件' }))
+
+    await waitFor(() =>
+      expect(saveDshSkillSource).toHaveBeenCalledWith(
+        'dsh-one',
+        '---\nname: dsh-one\n---\n\n保存后的正文',
+        'a'.repeat(64),
+        workspaceScope,
+      ),
+    )
+    expect(await screen.findByText('已保存')).toBeInTheDocument()
+    expect(screen.getByText('SHA ' + 'b'.repeat(12))).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'SKILL.md' }))
+    expect(await screen.findByText('DSH 正文内容')).toBeInTheDocument()
+    expect(host.getDshSkill).toHaveBeenCalledWith('dsh-one', workspaceScope)
+  })
+
   it('saves a DSH policy after confirmation and refreshes the catalog', async () => {
     const user = userEvent.setup()
     const host = renderPage()

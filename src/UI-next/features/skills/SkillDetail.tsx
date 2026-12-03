@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CopyOutlined } from '@ant-design/icons'
 import { Alert, Button, Descriptions, Space, Tabs, Tag, Typography } from 'antd'
-import type { DshSkill, DshSkillDetail, SkillSummary } from '../../../shared/types'
+import type { DshSkill, DshSkillDetail, Scope, SkillSummary } from '../../../shared/types'
 import { DetailHeader } from '../../shared/ui/DetailHeader'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { ErrorState } from '../../shared/ui/ErrorState'
@@ -9,6 +9,7 @@ import { IconButton } from '../../shared/ui/IconButton'
 import { LoadingState } from '../../shared/ui/LoadingState'
 import { MarkdownView } from '../../shared/ui/MarkdownView'
 import { SkillEditor } from './SkillEditor'
+import { SkillSourceEditor } from './SkillSourceEditor'
 import type { DshDocState, SkillDraft, SkillSelection, SkillTextEntry } from './state'
 import type { DshPolicyAction } from './selectors'
 import {
@@ -34,7 +35,9 @@ export interface SkillDetailProps {
   shadows: Array<{ name: string; source: string }> | undefined
   catalogStatus: 'idle' | 'loading' | 'ready' | 'error'
   groups: string[]
+  scope: Scope
   scopeKind: 'global' | 'workspace'
+  workspaceTrusted?: boolean
   shadowed: boolean
   policyActions: DshPolicyAction[]
   onRetryText: () => void
@@ -49,6 +52,9 @@ export interface SkillDetailProps {
   onToggle: () => void
   onCopy: () => void
   onDelete: () => void
+  onDshDetailChange: (detail: DshSkillDetail) => void
+  onCopyDshToWorkspace?: () => void
+  copyingDshToWorkspace?: boolean
 }
 
 function pluginTags(plugin: SkillSummary, scopeKind: 'global' | 'workspace'): string[] {
@@ -137,7 +143,9 @@ export function SkillDetail({
   shadows,
   catalogStatus,
   groups,
+  scope,
   scopeKind,
+  workspaceTrusted,
   shadowed,
   policyActions,
   onRetryText,
@@ -152,6 +160,9 @@ export function SkillDetail({
   onToggle,
   onCopy,
   onDelete,
+  onDshDetailChange,
+  onCopyDshToWorkspace,
+  copyingDshToWorkspace,
 }: SkillDetailProps) {
   const [tab, setTab] = useState('preview')
   if (selection.kind === 'plugin') {
@@ -353,7 +364,39 @@ export function SkillDetail({
         ) : doc.status === 'error' ? (
           <ErrorState error={doc.error ?? '读取技能正文失败'} onRetry={onRetryDoc} />
         ) : detail ? (
-          <MarkdownView source={dshMarkdown(detail)} ariaLabel={dsh.name + ' SKILL.md'} />
+          <Tabs
+            className="csmm-skills-tabs"
+            activeKey={tab}
+            onChange={setTab}
+            items={[
+              {
+                key: 'preview',
+                label: 'SKILL.md',
+                children: (
+                  <MarkdownView source={dshMarkdown(detail)} ariaLabel={dsh.name + ' SKILL.md'} />
+                ),
+              },
+              {
+                key: 'source',
+                label: '源文件',
+                children: (
+                  <SkillSourceEditor
+                    key={
+                      (scope.kind === 'global' ? 'global' : 'workspace:' + (scope.id ?? '')) +
+                      ':' +
+                      detail.name
+                    }
+                    detail={detail}
+                    scope={scope}
+                    workspaceTrusted={workspaceTrusted}
+                    onDetailChange={onDshDetailChange}
+                    onCopyToWorkspace={onCopyDshToWorkspace}
+                    copyingToWorkspace={copyingDshToWorkspace}
+                  />
+                ),
+              },
+            ]}
+          />
         ) : (
           <EmptyState title="没有读到技能正文" description="宿主返回了空结果；可以重试。" />
         )}
