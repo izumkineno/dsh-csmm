@@ -2,7 +2,7 @@
 
 > 面向 agent 的仓库地图。**A 层**（本文件）按“我要改什么”路由到实现、契约、测试与约束；**B 层**在 [components/README.md](components/README.md)，每个组件一篇；**C 层** `symbols.json` 由 WP7.1 生成。
 >
-> 迁移状态：生产入口仍是旧 MVVM UI（`src/UI`），迁移期只读；新 UI（`src/UI-next`，antd 6）通过 `index.next.html` 对比，尚未切换。Phase 0 已完成，Phase 1 的 WP1.0 状态骨架与四页占位、WP1.0.1 单例写队列/作用域契约、WP1.1 主题与 ConfigProvider、WP1.2 Shell、WP1.3 共享 UI/hook、WP1.4 Markdown/frontmatter、WP1.5 Shell 文档种子、WP1.6 共享层冻结、Phase 1 G2（共享组件测试 + a11y 键盘走查 + 冻结复核）、Phase 2 WP2.1 MCP 页与 WP2.2 试点评估/G3 已落地；Phase 3 WP3.1 提示词页已落地（列表/详情/自定义编辑/复制/Markdown）；Phase 4 WP4.1 技能页、WP4.2 S1 技能编辑与 S2 Markdown 导入、WP4.3 S3 DSH 源编辑器与 S4 备份恢复、Phase 5 WP5.1 配置集页与 WP5.2 上下文预览、WP6.2 S5 MCP 尾部 parity（OAuth/重启/原文/配置集归属）、WP6.1 S6 四页集成与预览三态、WP6.2 S7 全量 parity 矩阵与 R-A4 备份恢复演练（含 dirty guard）已落地。路线以“旧 UI 当前实现 + 新 UI 目标落点”并列给出；新 UI 目录尚未创建的路径用行内代码标注。
+> 迁移状态：生产入口仍是旧 MVVM UI（`src/UI`），迁移期只读；新 UI（`src/UI-next`，antd 6）通过 `index.next.html` 对比，尚未切换。Phase 0 已完成，Phase 1 的 WP1.0 状态骨架与四页占位、WP1.0.1 单例写队列/作用域契约、WP1.1 主题与 ConfigProvider、WP1.2 Shell、WP1.3 共享 UI/hook、WP1.4 Markdown/frontmatter、WP1.5 Shell 文档种子、WP1.6 共享层冻结、Phase 1 G2（共享组件测试 + a11y 键盘走查 + 冻结复核）、Phase 2 WP2.1 MCP 页与 WP2.2 试点评估/G3 已落地；Phase 3 WP3.1 提示词页已落地（列表/详情/自定义编辑/复制/Markdown）；Phase 4 WP4.1 技能页、WP4.2 S1 技能编辑与 S2 Markdown 导入、WP4.3 S3 DSH 源编辑器与 S4 备份恢复、Phase 5 WP5.1 配置集页与 WP5.2 上下文预览、WP6.2 S5 MCP 尾部 parity（OAuth/重启/原文/配置集归属）、WP6.1 S6 四页集成与预览三态、WP6.2 S7 全量 parity 矩阵与 R-A4 备份恢复演练（含 dirty guard）、WP6.3 S8 三断点/主题/键盘/200%/CSP/规模走查已落地。路线以“旧 UI 当前实现 + 新 UI 目标落点”并列给出；新 UI 目录尚未创建的路径用行内代码标注。
 >
 > 维护：新增/修改页面、组件、RPC、`Command`，必须更新本文件与组件文档，并跑 `npm run index:check`。
 
@@ -34,9 +34,10 @@
   - 窄宽详情复用 [PanelDrawer.tsx](../../src/UI-next/shared/ui/PanelDrawer.tsx)，不新建 Drawer；`PreviewDrawer` 保持预览专用。
 - 测试：
   - 旧：无 `serverForm` 直接单测；[tests/UI/viewmodel/trust.test.ts](../../tests/UI/viewmodel/trust.test.ts) 只覆盖 modal 打开。
-  - 新：[serverForm.test.ts](../../tests/UI-next/features/mcp/serverForm.test.ts)（9）、[commands.test.ts](../../tests/UI-next/features/mcp/commands.test.ts)（4）、[selectors.test.ts](../../tests/UI-next/features/mcp/selectors.test.ts)（5）、[McpPage.test.tsx](../../tests/UI-next/features/mcp/McpPage.test.tsx)（18）；MCP 合计 36 条，加 `ResourceListShell` 1 条为 37 条；全套 48 files / 267 tests（含 S7 dirty guard 2 条、提示词编辑 1 条、WP3.1 提示词 18 条、WP4.1 技能页 14 条、WP4.2 技能编辑 19 条、WP4.2 导入 20 条、WP4.3 源编辑 8 条、WP4.3 备份 12 条、WP5.1 配置集 24 条、WP5.2 预览 15 条、S6 预览三态 3 条）。
+  - 新：[serverForm.test.ts](../../tests/UI-next/features/mcp/serverForm.test.ts)（9）、[commands.test.ts](../../tests/UI-next/features/mcp/commands.test.ts)（4）、[selectors.test.ts](../../tests/UI-next/features/mcp/selectors.test.ts)（5）、[McpPage.test.tsx](../../tests/UI-next/features/mcp/McpPage.test.tsx)（18）；MCP 合计 36 条，加 `ResourceListShell` 1 条为 37 条；全套 48 files / 268 tests（含 S7 dirty guard 2 条、提示词编辑 1 条、S8 CSP nonce 1 条、WP3.1 提示词 18 条、WP4.1 技能页 14 条、WP4.2 技能编辑 19 条、WP4.2 导入 20 条、WP4.3 源编辑 8 条、WP4.3 备份 12 条、WP5.1 配置集 24 条、WP5.2 预览 15 条、S6 预览三态 3 条）。
   - 试点证据：[parity.md](parity.md)（S1–S6/P1–P8/K1–K10/M1–M9/GR1–GR11/V1–V4/X1–X7 共 55 行，含 R-A4 备份恢复演练）与仓库内 `.omd/specs/ui-migration-pilot.md`。
 - S7 导航守卫：`DirtyProvider` 汇总页面/编辑器未保存状态；`PageTabs`、刷新、作用域切换共用 `useDirtyGuard` + antd 确认，放弃后才继续。
+- S8 走查：320/768/1440 三断点与 768 四页详情抽屉截图归档 `.omd/baseline`，30 项 `overflowX=false`；浅/深色、Tab/Enter/Escape、200% 缩放无 P0；500 组/技能 134–174/300–318ms；严格 CSP 下 64 个 style 全部带 nonce、console 零违规；滚动条改为细圆角主题色并加稳定 gutter，320/768 新建弹窗无窗口滚动条。
 - 约束：密钥值不回显，只暴露环境变量/请求头名称；名称只允许 `[A-Za-z0-9_-]{1,32}` 且编辑态锁定；保存前不把无效 URL 落盘；写操作一律走 `useCommandQueue`；测试连接结果不直接写 catalog；工具搜索/全选只作用于当前结果；OAuth 切换走 `mcp.save` 且继承定义保存为本层副本；重启只反馈不调宿主；原文只显示键名与脱敏 URL，绝不输出 env/headers 值；Modal/Drawer 打开时 `.csmm-main` 锁滚动，关闭后焦点回触发控件（G3 证据见 [parity.md](parity.md)）。
 
 ### 改提示词页
@@ -99,10 +100,11 @@
 
 - 新 UI Shell（WP1.2 已落地）：[AppShell.tsx](../../src/UI-next/app/AppShell.tsx)、[PanelRoot.tsx](../../src/UI-next/app/PanelRoot.tsx)、[Bootstrap.tsx](../../src/UI-next/app/Bootstrap.tsx)、[TopBar.tsx](../../src/UI-next/app/TopBar.tsx)、[PageTabs.tsx](../../src/UI-next/app/PageTabs.tsx)、[ScopeRail.tsx](../../src/UI-next/app/ScopeRail.tsx)、[ErrorBoundary.tsx](../../src/UI-next/app/ErrorBoundary.tsx)、[usePanelNavigation.ts](../../src/UI-next/app/usePanelNavigation.ts)、[PanelHostProvider.tsx](../../src/UI-next/app/PanelHostProvider.tsx)。
 - 新 UI 主题（WP1.1 已落地）：[tokens.ts](../../src/UI-next/theme/tokens.ts)、[ThemeBridge.tsx](../../src/UI-next/theme/ThemeBridge.tsx)、[AppProviders.tsx](../../src/UI-next/app/AppProviders.tsx)、[styles/index.css](../../src/UI-next/styles/index.css)。
+- CSP（S8）：`ThemeBridge` 读取页面首个 `script[nonce]` 并传给 antd `ConfigProvider csp`；严格 `script-src`/`style-src` 只用 nonce 的实测见 `.omd/specs/ui-migration-s8-evidence.md`。宿主需在 HTML/响应头提供同一 nonce。
 - 旧 UI 参考：[App.tsx](../../src/UI/view/App.tsx)、[styles.css](../../src/UI/styles.css)、[Modals.tsx](../../src/UI/view/components/Modals.tsx)、[Toast.tsx](../../src/UI/view/components/Toast.tsx)。
 - 测试：[tokens.test.ts](../../tests/UI-next/theme/tokens.test.ts)、[ThemeBridge.test.tsx](../../tests/UI-next/theme/ThemeBridge.test.tsx)、[PanelRoot.test.tsx](../../tests/UI-next/app/PanelRoot.test.tsx)、[PageTabs.test.tsx](../../tests/UI-next/app/PageTabs.test.tsx)、[Shell.test.tsx](../../tests/UI-next/app/Shell.test.tsx)、[ErrorBoundary.test.tsx](../../tests/UI-next/app/ErrorBoundary.test.tsx)。
 - 组件文档（WP1.5）：[AppShell.md](components/AppShell.md)、[PageTabs.md](components/PageTabs.md)、[ScopeRail.md](components/ScopeRail.md)。
-- 约束：`prefixCls="csmm"`；`getPopupContainer` 挂回面板；共享层无业务语义；Modal/Drawer 焦点与滚动锁走查。
+- 约束：`prefixCls="csmm"`；`getPopupContainer` 挂回面板；共享层无业务语义；Modal/Drawer 焦点与滚动锁走查；严格 CSP 下由宿主提供 `script[nonce]`，不得把 `unsafe-inline` 作为样式来源。
 
 ### 改共享 UI / hooks
 

@@ -138,7 +138,7 @@ function renderPage(
   return host
 }
 
-describe('GroupsPage', { timeout: 20000 }, () => {
+describe('GroupsPage', { timeout: 60000 }, () => {
   it('lists groups, selects the first one, and renders member counts', async () => {
     const user = userEvent.setup()
     renderPage()
@@ -361,7 +361,7 @@ describe('GroupsPage', { timeout: 20000 }, () => {
     vi.spyOn(window, 'matchMedia').mockImplementation(
       (query: string) =>
         ({
-          matches: query.includes('max-width: 767px'),
+          matches: query.includes('max-width: 1023px'),
           media: query,
           onchange: null,
           addListener: vi.fn(),

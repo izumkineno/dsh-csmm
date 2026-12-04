@@ -16,6 +16,13 @@ export function ThemeBridge({ children }: { children: ReactNode }) {
   const dark = useColorScheme() === 'dark'
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
   const theme = useMemo(() => buildThemeConfig(dark ? 'dark' : 'light'), [dark])
+  const cspNonce = useMemo(
+    () =>
+      typeof document === 'undefined'
+        ? undefined
+        : document.querySelector<HTMLScriptElement>('script[nonce]')?.nonce || undefined,
+    [],
+  )
   const getPopupContainer = useCallback(() => root ?? document.body, [root])
 
   return (
@@ -25,6 +32,7 @@ export function ThemeBridge({ children }: { children: ReactNode }) {
           prefixCls="csmm"
           iconPrefixCls="csmm-icon"
           locale={zhCN}
+          csp={cspNonce ? { nonce: cspNonce } : undefined}
           getPopupContainer={getPopupContainer}
           theme={theme}
         >

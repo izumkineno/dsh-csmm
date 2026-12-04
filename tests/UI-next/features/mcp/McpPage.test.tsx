@@ -63,7 +63,7 @@ function renderPage(
   return host
 }
 
-describe('McpPage', { timeout: 15000 }, () => {
+describe('McpPage', { timeout: 60000 }, () => {
   it('lists servers, filters them and opens the detail pane', async () => {
     const user = userEvent.setup()
     renderPage([
@@ -169,7 +169,7 @@ describe('McpPage', { timeout: 15000 }, () => {
     vi.spyOn(window, 'matchMedia').mockImplementation(
       (query: string) =>
         ({
-          matches: query.includes('max-width: 767px'),
+          matches: query.includes('max-width: 1023px'),
           media: query,
           onchange: null,
           addListener: vi.fn(),

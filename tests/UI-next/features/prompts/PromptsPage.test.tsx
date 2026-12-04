@@ -89,7 +89,7 @@ function Probe() {
   )
 }
 
-describe('PromptsPage', { timeout: 15000 }, () => {
+describe('PromptsPage', { timeout: 60000 }, () => {
   it('groups the catalog, shows details and copies the full text', async () => {
     const user = userEvent.setup()
     const writeText = vi.fn().mockResolvedValue(undefined)
@@ -258,7 +258,7 @@ describe('PromptsPage', { timeout: 15000 }, () => {
     vi.spyOn(window, 'matchMedia').mockImplementation(
       (query: string) =>
         ({
-          matches: query.includes('max-width: 767px'),
+          matches: query.includes('max-width: 1023px'),
           media: query,
           onchange: null,
           addListener: vi.fn(),

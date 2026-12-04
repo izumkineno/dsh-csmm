@@ -47,7 +47,7 @@ import type { PromptFilter, PromptSelection } from './state'
 function useNarrowPanel() {
   const ref = useRef<HTMLDivElement>(null)
   const [narrow, setNarrow] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches,
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches,
   )
 
   useEffect(() => {
@@ -55,7 +55,7 @@ function useNarrowPanel() {
     if (!element) return
     const update = () => {
       const width = element.getBoundingClientRect().width
-      setNarrow(width > 0 ? width < 768 : window.matchMedia('(max-width: 767px)').matches)
+      setNarrow(width > 0 ? width < 1024 : window.matchMedia('(max-width: 1023px)').matches)
     }
     update()
     if (typeof ResizeObserver === 'undefined') {

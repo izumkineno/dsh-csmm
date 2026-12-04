@@ -66,6 +66,20 @@ describe('ThemeBridge', () => {
     expect(screen.getByRole('option', { name: 'Alpha' })).toBeInTheDocument()
   })
 
+  it('forwards a page CSP nonce to antd style tags', () => {
+    const script = document.createElement('script')
+    script.setAttribute('nonce', 's8-nonce')
+    document.head.appendChild(script)
+    render(
+      <ThemeBridge>
+        <Button>保存</Button>
+      </ThemeBridge>,
+    )
+    const styles = [...document.querySelectorAll<HTMLStyleElement>('style[nonce]')]
+    expect(styles.some((style) => style.nonce === 's8-nonce')).toBe(true)
+    script.remove()
+  })
+
   it('uses Chinese locale for built-in labels', () => {
     render(
       <ThemeBridge>

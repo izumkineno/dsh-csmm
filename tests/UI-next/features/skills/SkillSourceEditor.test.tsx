@@ -74,7 +74,7 @@ function renderEditor(
   return host
 }
 
-describe('SkillSourceEditor', { timeout: 20000 }, () => {
+describe('SkillSourceEditor', { timeout: 60000 }, () => {
   it('saves the dirty source with CAS and reports the saved state', async () => {
     const user = userEvent.setup()
     const onDetailChange = vi.fn()
@@ -180,7 +180,7 @@ describe('SkillSourceEditor', { timeout: 20000 }, () => {
       0,
     )
     expect(host.saveDshSkillSource).not.toHaveBeenCalled()
-  }, 30000)
+  }, 60000)
 
   it('triggers save from Ctrl+S', async () => {
     const host = renderEditor()

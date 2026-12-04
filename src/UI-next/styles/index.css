@@ -72,6 +72,55 @@
   }
 }
 
+/* 滚动条：细、圆角、跟随主题；避免默认白色轨道在深色面板上突兀。 */
+@supports (-moz-appearance: none) {
+  .csmm-root,
+  .csmm-root * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--csmm-line-strong) transparent;
+  }
+}
+
+.csmm-root ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.csmm-root ::-webkit-scrollbar-button {
+  display: none;
+}
+
+.csmm-root ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.csmm-root ::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--csmm-line-strong);
+  background-clip: padding-box;
+}
+
+.csmm-root ::-webkit-scrollbar-thumb:hover {
+  border-width: 2px;
+  background: var(--csmm-muted);
+  background-clip: padding-box;
+}
+
+.csmm-root ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* 滚动条出现/锁定时不改变内容宽度。 */
+.csmm-main,
+.csmm-scope,
+.csmm-mcp-list-pane,
+.csmm-prompts-list-pane,
+.csmm-skills-list-pane,
+.csmm-groups-list-pane {
+  scrollbar-gutter: stable;
+}
+
 /* Shell: 顶部导航 + 左作用域 + 主区；列内各自滚动。 */
 .csmm-shell {
   display: flex;
@@ -762,7 +811,7 @@ button.csmm-entity-row-main:focus-visible {
   }
 }
 
-@container csmm-shell (max-width: 767px) {
+@container csmm-shell (max-width: 1023px) {
   .csmm-mcp-toolbar {
     flex-direction: column;
   }
@@ -852,7 +901,18 @@ button.csmm-entity-row-main:focus-visible {
 
 .csmm-prompts-footnote {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  text-align: right;
+}
+
+.csmm-prompts-footnote > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.csmm-prompts-footnote .csmm-typography {
+  overflow-wrap: anywhere;
 }
 
 .csmm-prompts-form-errors {
@@ -866,7 +926,7 @@ button.csmm-entity-row-main:focus-visible {
   }
 }
 
-@container csmm-shell (max-width: 767px) {
+@container csmm-shell (max-width: 1023px) {
   .csmm-prompts-toolbar {
     flex-direction: column;
   }
@@ -939,6 +999,12 @@ button.csmm-entity-row-main:focus-visible {
   width: 96px;
   color: var(--csmm-muted);
   font-size: 12px;
+}
+
+.csmm-skills-facts .csmm-descriptions-item-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .csmm-skills-policy-actions {
@@ -1054,7 +1120,7 @@ button.csmm-entity-row-main:focus-visible {
   }
 }
 
-@container csmm-shell (max-width: 767px) {
+@container csmm-shell (max-width: 1023px) {
   .csmm-skills-toolbar {
     flex-direction: column;
   }
@@ -1255,7 +1321,7 @@ button.csmm-entity-row-main:focus-visible {
   }
 }
 
-@container csmm-shell (max-width: 767px) {
+@container csmm-shell (max-width: 1023px) {
   .csmm-groups-toolbar {
     flex-direction: column;
   }

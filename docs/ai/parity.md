@@ -93,15 +93,15 @@
 
 ## X1–X7 跨页
 
-| ID  | 旧行为                              | 新实现                                                                       | 状态 | 验证方式与证据                                                                                                                                |
-| --- | ----------------------------------- | ---------------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| X1  | 错误展示 code/message、重试、不泄露 | `formatHostError` + `ErrorState`/Alert；页面错误可重试                       | pass | `McpPage.test.tsx` 失败重试；`PromptsPage.test.tsx` live retry；`SkillSourceEditor.test.tsx` 非冲突错误；`errors.test.ts`                     |
-| X2  | 加载/骨架无布局跳动                 | `ResourceListShell` 固定行 Skeleton；`LoadingState` 固定 rows；预览固定 rows | p1   | `ResourceListShell.test.tsx`、`PreviewPanel.test.tsx`；无独立 CLS 像素测量，记录为无差异（骨架固定高度），acceptedBy：记录无差异，S8 视觉复核 |
-| X3  | 键盘/焦点全流程，焦点可见           | antd 原语 + skip link/主区焦点；Drawer 关闭回触发控件；Ctrl+S                | pass | `a11y.test.tsx` 15 控件键盘；`PanelDrawer.test.tsx`；Shell/三页窄宽 Escape 焦点用例                                                           |
-| X4  | 深色对比度/边框/弹层                | ThemeBridge token + 面板容器；浅/深截图已归档                                | pass | `ThemeBridge.test.tsx`；`.omd/baseline/next-g2-light.png`、`next-wp22-*.png`、`next-wp31/41/51/52-*.png`；S8 复走查                           |
-| X5  | 包体不超预算                        | minify + `check:bundle`；新 UI 由 Vite 构建                                  | pass | `npm run check:bundle`：index 52,760/300,000 B、gzip 16,173/100,000 B；client 311,061/1,600,000 B、gzip 76,346/500,000 B                      |
-| X6  | UI/日志/快照无 secrets              | 密钥只进 secrets；原文 allowlist 仅键名；快照只暴露 envKeys/headerKeys       | pass | `McpPage.test.tsx` 原文脱敏/复制；`commands.test.ts` secrets 不入 server；host secret 测试；`check-fixtures-secrets`                          |
-| X7  | 迁移期旧 UI 不改                    | 旧 `src/UI` 只读；生产挂载未动                                               | pass | `git diff --stat -- src/UI` 为空；`git status` 只含新 UI 与文档                                                                               |
+| ID  | 旧行为                              | 新实现                                                                       | 状态 | 验证方式与证据                                                                                                                                                                          |
+| --- | ----------------------------------- | ---------------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| X1  | 错误展示 code/message、重试、不泄露 | `formatHostError` + `ErrorState`/Alert；页面错误可重试                       | pass | `McpPage.test.tsx` 失败重试；`PromptsPage.test.tsx` live retry；`SkillSourceEditor.test.tsx` 非冲突错误；`errors.test.ts`                                                               |
+| X2  | 加载/骨架无布局跳动                 | `ResourceListShell` 固定行 Skeleton；`LoadingState` 固定 rows；预览固定 rows | p1   | `ResourceListShell.test.tsx`、`PreviewPanel.test.tsx`；无独立 CLS 像素测量，记录为无差异（骨架固定高度），acceptedBy：记录无差异，S8 视觉复核（320/768/1440 截图与 768 详情抽屉无跳动） |
+| X3  | 键盘/焦点全流程，焦点可见           | antd 原语 + skip link/主区焦点；Drawer 关闭回触发控件；Ctrl+S                | pass | `a11y.test.tsx` 15 控件键盘；`PanelDrawer.test.tsx`；Shell/三页窄宽 Escape 焦点用例                                                                                                     |
+| X4  | 深色对比度/边框/弹层                | ThemeBridge token + 面板容器；浅/深截图已归档                                | pass | `ThemeBridge.test.tsx`；`.omd/baseline/next-g2-light.png`、`next-wp22-*.png`、`next-wp31/41/51/52-*.png`；S8 复走查                                                                     |
+| X5  | 包体不超预算                        | minify + `check:bundle`；新 UI 由 Vite 构建                                  | pass | `npm run check:bundle`：index 52,760/300,000 B、gzip 16,173/100,000 B；client 311,061/1,600,000 B、gzip 76,346/500,000 B                                                                |
+| X6  | UI/日志/快照无 secrets              | 密钥只进 secrets；原文 allowlist 仅键名；快照只暴露 envKeys/headerKeys       | pass | `McpPage.test.tsx` 原文脱敏/复制；`commands.test.ts` secrets 不入 server；host secret 测试；`check-fixtures-secrets`                                                                    |
+| X7  | 迁移期旧 UI 不改                    | 旧 `src/UI` 只读；生产挂载未动                                               | pass | `git diff --stat -- src/UI` 为空；`git status` 只含新 UI 与文档                                                                                                                         |
 
 ## R-A4 备份/恢复演练（2026-12-04）
 
@@ -116,4 +116,5 @@
 - 全表 55 行：S1–S6、P1–P8、K1–K10、M1–M9、GR1–GR11、V1–V4、X1–X7 均有旧行为、新实现、状态与证据；未覆盖项 0。
 - P0 行全部 pass；M5 与旧 UI 一致（只显示宿主 testMsg，无耗时字段），未发现 P0 差异。X2 是唯一记录为 p1 的跨页视觉项：骨架行数固定，未做 CLS 像素测量，S8 视觉走查复核。
 - S5 的 MCP 4 项尾部行为已关闭；S6 四页/预览三态已通过；S7 新增的 dirty guard 覆盖页签、刷新、作用域切换与源编辑器。
+- S8 复核：320/768/1440 与 768 详情抽屉 30 项 `overflowX=false`；浅/深色、键盘、200% 缩放无 P0；X2 维持 p1（无 CLS 像素测量，视觉复核无跳动）；严格 CSP nonce 实测见 `.omd/specs/ui-migration-s8-evidence.md`。
 - G4：行为 parity 通过。G5：行为 parity 通过；最终签字等待 S8 的 320/768/1440、浅/深色、键盘、200% 缩放、CSP 与规模走查。
