@@ -107,4 +107,5 @@ const command = saveServerCommand(values, base, { kind: 'workspace', id })
 
 - WP2.1：新增 MCP 页、表单纯函数、命令构造、页面 selectors 与 25 条测试；复用 `PanelDrawer` 处理窄宽详情；`ResourceListShell` 修复“无已保存折叠状态时清空搜索导致全部折叠”的共享层缺陷。
 - WP2.2：补 G3 证据与 7 条页面测试（新建/删除/删除失败/启停/焦点/连接失败/加载恢复）；Modal 关闭名随 `ThemeBridge` 中文化；宿主 `.csmm-main` 滚动锁与焦点归还落地。
-- WP6.2 S5：补 OAuth 登录/断开（`toggleOAuthCommand`）、重启反馈、脱敏原文 Modal/复制、配置集归属与 manage 跳转；`McpPage.test.tsx` 增 5 条，MCP 相关合计 37 条，全套 47 files / 261 tests。
+- WP6.2 S5：补 OAuth 登录/断开（`toggleOAuthCommand`）、重启反馈、脱敏原文 Modal/复制、配置集归属与 manage 跳转；`McpPage.test.tsx` 增 5 条，MCP 相关合计 37 条，全套 48 files / 268 tests。
+- 2026-12-04 WP6.4 S9：复核 S5 后全套计数为 48 files / 268 tests；页面 18 条与 INDEX 一致。

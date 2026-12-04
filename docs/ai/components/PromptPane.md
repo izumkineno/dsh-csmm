@@ -79,10 +79,11 @@ const record = buildCustomPrompt(scope, { title: '审查口径', text: '先看�
 - `tests/UI-next/features/prompts/selectors.test.ts`（4）：四组去重、过滤/计数、详情优先级、配置集归属。
 - `tests/UI-next/features/prompts/customPrompt.test.ts`（4）：默认编号、空/超长/重名校验、记录构造、更新保留 id/scope/enabled。
 - `tests/UI-next/features/prompts/commands.test.ts`（2）：保存复制 scope、启停/删除命令。
-- `tests/UI-next/features/prompts/PromptsPage.test.tsx`（7）：分组详情/复制、新建校验与保存、保存失败保留草稿、启停/删除确认、配置集跳转、窄宽 Drawer、live 读取失败重试。
-- 合计 17 条；全套见 `npm run test:next`。
+- `tests/UI-next/features/prompts/PromptsPage.test.tsx`（8）：分组详情/复制、新建校验与保存、保存失败保留草稿、启停/删除确认、配置集跳转、窄宽 Drawer、live 读取失败重试、编辑现有自定义并回填初始值。
+- 合计 18 条；全套见 `npm run test:next`。
 
 ## 变更记录
 
 - WP3.1 新建页面与组件；提示词页 parity P1–P8 的 P0 路径已覆盖，P1 复制有成功/失败提示。
 - 与旧 UI 的差异：详情正文由纯文本改为 Markdown；新建改用 Modal（旧 UI 为立即创建后内联编辑）；删除改为确认框且不提供 6 秒撤销（旧 UI 的撤销依赖定时器，新 UI 以确认替代）。
+- 2026-12-04 WP6.4 S9：按实际用例把 PromptsPage 7→8、合计 17→18，补编辑现有自定义的覆盖说明；文档结构与测试计数复核。

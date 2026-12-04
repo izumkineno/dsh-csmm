@@ -35,6 +35,7 @@
 | EntityRow                                   | [EntityRow.md](EntityRow.md)                 | done |
 | KeyValueEditor                              | [KeyValueEditor.md](KeyValueEditor.md)       | done |
 | MarkdownView                                | [MarkdownView.md](MarkdownView.md)           | done |
+| AppRuntime（NextApp/Provider/主题）         | [AppRuntime.md](AppRuntime.md)               | done |
 | AppShell                                    | [AppShell.md](AppShell.md)                   | done |
 | PageTabs                                    | [PageTabs.md](PageTabs.md)                   | done |
 | ScopeRail                                   | [ScopeRail.md](ScopeRail.md)                 | done |

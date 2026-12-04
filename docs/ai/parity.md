@@ -2,7 +2,7 @@
 
 > 本文件是 WP6.2 全量 parity 的唯一落点。范围覆盖 S1–S6、P1–P8、K1–K10、M1–M9、GR1–GR11、V1–V4、X1–X7；每行绑定旧行为、新实现与可复现证据。
 > 状态：`pass` 已验证；`p1` 有记录的差异（含理由与 acceptedBy）；`n/a` 不适用。本表没有未覆盖项。
-> 证据命令于 2026-12-04 实跑：`npm run verify` exit 0；test:next 48 files / 267 tests；test:legacy 357 pass；typecheck/lint/format/index 通过。截图在 `.omd/baseline/`。
+> 证据命令于 2026-12-04 实跑：`npm run verify` exit 0；test:next 48 files / 268 tests；test:legacy 357 pass；typecheck/lint/format/index 通过。截图在 `.omd/baseline/`。
 
 ## 范围与代码
 
@@ -117,4 +117,4 @@
 - P0 行全部 pass；M5 与旧 UI 一致（只显示宿主 testMsg，无耗时字段），未发现 P0 差异。X2 是唯一记录为 p1 的跨页视觉项：骨架行数固定，未做 CLS 像素测量，S8 视觉走查复核。
 - S5 的 MCP 4 项尾部行为已关闭；S6 四页/预览三态已通过；S7 新增的 dirty guard 覆盖页签、刷新、作用域切换与源编辑器。
 - S8 复核：320/768/1440 与 768 详情抽屉 30 项 `overflowX=false`；浅/深色、键盘、200% 缩放无 P0；X2 维持 p1（无 CLS 像素测量，视觉复核无跳动）；严格 CSP nonce 实测见 `.omd/specs/ui-migration-s8-evidence.md`。
-- G4：行为 parity 通过。G5：行为 parity 通过；最终签字等待 S8 的 320/768/1440、浅/深色、键盘、200% 缩放、CSP 与规模走查。
+- G4：行为 parity 通过。G5：行为 parity 通过；S8 的 320/768/1440、浅/深色、键盘、200% 缩放、CSP 与规模走查已完成，最终签字等待 S15 后的独立 verifier。

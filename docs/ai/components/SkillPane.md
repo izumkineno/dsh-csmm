@@ -159,7 +159,7 @@ DSH 详情页的源文件 Tab 直接挂载编辑器：
 - `tests/UI-next/features/skills/SkillsPage.test.tsx`（28）：列表/详情/正文加载与配置集、策略保存/失败、作用域迟到丢弃、正文失败重试、窄宽 Drawer、编辑保存/失败保留、Ctrl+S、还原、继承默认覆盖、显式全局保存、删除/取消/失败、同名 DSH 回退、复制、启停、超字节拒绝、正文缺失禁用编辑；DSH 详情切源文件 Tab 并保存；导入成功/部分失败/未受信任/取消、无本层组新建、工作区本层组追加、继承全局组不追加、新建与追加失败重试。
 - `tests/UI-next/features/skills/importSkills.test.ts`（11）：无 frontmatter、引号与调用策略、zip/非 md、同显示名与同 ASCII 名跳过、中文唯一 ASCII、来源大小与解析后超限、目录优先 SKILL.md 与歧义目录、仅比较目标作用域、逐文件读取失败。
 - `tests/UI-next/app/state/reducer.test.ts`（2 条技能相关）：作用域切换清空技能选中与 DSH 详情缓存；技能草稿按名保留/清理。
-- 技能页相关合计 73 条（WP4.1 14 + WP4.2 S1 19 + WP4.2 S2 20 + WP4.3 S3 8 + S4 12）；全套见 `npm run test:next`（47 files / 256 tests）。
+- 技能页相关合计 73 条（WP4.1 14 + WP4.2 S1 19 + WP4.2 S2 20 + WP4.3 S3 8 + S4 12）；全套见 `npm run test:next`（48 files / 268 tests）。
 
 ## 变更记录
 
@@ -169,3 +169,4 @@ DSH 详情页的源文件 Tab 直接挂载编辑器：
 - 2026-12-03 WP4.3 S3 接入 DSH 源编辑器：SkillDetail 预览/源文件 Tabs、工作区 project 源文件 CAS 保存、空/超 800000 字节本地拒绝、冲突保留与 SHA/复制/重载、脏草稿重载确认、只读原因与复制入口；新增 SkillSourceEditor 7 条与页面 1 条，技能相关合计 61 条。
 - 2026-12-04 WP4.3 S4 接入备份列表与恢复：仅当前工作区 project-dsh、加载/空/错误与重试、二次确认后带当前 SHA 恢复、成功回写并刷新、失败保留草稿、非工作区不请求、迟到列表/恢复丢弃；新增 SkillBackups 10 条与源编辑器集成 2 条，技能相关合计 73 条。
 - 与旧 UI 的差异：DSH 列表改为“本插件技能 + 按来源的扁平分组”（`DSH · 来源`），不再嵌套一层；窄宽详情统一进 `PanelDrawer`；策略不再维护草稿表，确认前不写任何状态。全局保存失败不保留确认弹窗（旧 UI 保留），改用错误提示 + 草稿保留；DSH 源编辑与备份恢复均已接入。
+- 2026-12-04 WP6.4 S9：全套计数从 47 files / 256 tests 更新为 48 files / 268 tests；复核技能页 73 条与各子组件计数。
