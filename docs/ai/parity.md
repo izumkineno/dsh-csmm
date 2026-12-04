@@ -117,4 +117,5 @@
 - P0 行全部 pass；M5 与旧 UI 一致（只显示宿主 testMsg，无耗时字段），未发现 P0 差异。X2 是唯一记录为 p1 的跨页视觉项：骨架行数固定，未做 CLS 像素测量，S8 视觉走查复核。
 - S5 的 MCP 4 项尾部行为已关闭；S6 四页/预览三态已通过；S7 新增的 dirty guard 覆盖页签、刷新、作用域切换与源编辑器。
 - S8 复核：320/768/1440 与 768 详情抽屉 30 项 `overflowX=false`；浅/深色、键盘、200% 缩放无 P0；X2 维持 p1（无 CLS 像素测量，视觉复核无跳动）；严格 CSP nonce 实测见 `.omd/specs/ui-migration-s8-evidence.md`。
+- S11 复核：生产入口已切到 UI-next（`index.html` + `src/client/index.tsx`）；真实宿主 3080 在 1440×900 下四页可用、四页 `overflowX=false`，提示词与配置集抽屉正常；截图与哈希见 `.omd/specs/ui-migration-s11-evidence.md`。
 - G4：行为 parity 通过。G5：行为 parity 通过；S8 的 320/768/1440、浅/深色、键盘、200% 缩放、CSP 与规模走查已完成，最终签字等待 S15 后的独立 verifier。

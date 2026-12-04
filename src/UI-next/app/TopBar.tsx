@@ -28,11 +28,6 @@ export function TopBar({ refreshing, onRefresh }: TopBarProps) {
         {appTag ? <Tag color="processing">{appTag}</Tag> : null}
       </div>
       <div className="csmm-topbar-actions">
-        {import.meta.env.DEV ? (
-          <Button type="link" size="small" href="/index.html" target="_blank" rel="noreferrer">
-            对比旧版
-          </Button>
-        ) : null}
         <Button icon={<ReloadOutlined />} loading={refreshing} onClick={onRefresh}>
           刷新
         </Button>

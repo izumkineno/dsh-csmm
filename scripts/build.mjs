@@ -43,6 +43,24 @@ const client = await build({
 
 await writeFile(join(metaDir, 'meta.client.json'), JSON.stringify(client.metafile ?? {}, null, 2))
 
+// The plugin slot bridge must bundle the UI-next surface, never the legacy UI.
+const clientInputs = Object.keys(client.metafile?.inputs ?? {}).map((path) =>
+  path.replaceAll('\\', '/'),
+)
+const requiredNextInputs = ['src/UI-next/app/NextApp.tsx', 'src/UI-next/app/PanelRoot.tsx']
+const missingNextInputs = requiredNextInputs.filter(
+  (required) => !clientInputs.some((input) => input.endsWith(required)),
+)
+if (missingNextInputs.length) {
+  throw new Error(`client bundle missing UI-next input: ${missingNextInputs.join(', ')}`)
+}
+const legacyInputs = clientInputs.filter(
+  (input) => input.startsWith('src/UI/') || input.includes('/src/UI/'),
+)
+if (legacyInputs.length) {
+  throw new Error(`client bundle still includes legacy UI: ${legacyInputs.join(', ')}`)
+}
+
 const output = client.outputFiles?.[0]
 if (!output) throw new Error('esbuild produced no client output')
 

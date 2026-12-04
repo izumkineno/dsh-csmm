@@ -41,28 +41,28 @@
       "symbol": "PANEL_ID",
       "kind": "const",
       "file": "src/client/index.tsx",
-      "line": 7,
+      "line": 8,
       "exported": true
     },
     {
       "symbol": "inject",
       "kind": "const",
       "file": "src/client/index.tsx",
-      "line": 8,
+      "line": 9,
       "exported": true
     },
     {
       "symbol": "ClientContext",
       "kind": "interface",
       "file": "src/client/index.tsx",
-      "line": 24,
+      "line": 25,
       "exported": true
     },
     {
       "symbol": "apply",
       "kind": "function",
       "file": "src/client/index.tsx",
-      "line": 119,
+      "line": 94,
       "exported": true
     },
     {

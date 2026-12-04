@@ -95,7 +95,7 @@ pages 的每一条写命令必须经过 `useCommandQueue`；所有未保存状�
 - `StateProvider`：九个 context 嵌套；selector hooks 只对各自切片做 `useMemo`。
 - `DirtyProvider`：`Set<string>` 本地状态；`setDirty` 稳定；`dirty = keys.size > 0`。
 - `CommandQueueProvider`：`useState` 建一次队列；`host` 变化时 `setHost`，作用域变化时 `setScopeKey`；队列回调分别 dispatch `write/started`、`write/succeeded`、`bootstrap/loaded`、`write/failed` 与 `ui/errorRaised`。
-- `TopBar`：读 `session` 与 `copy`，显示作用域标签、可选 app 标签与刷新；DEV 下额外显示“对比旧版”链接。
+- `TopBar`：读 `session` 与 `copy`，显示作用域标签、可选 app 标签与刷新。
 - `ErrorBoundary`：class 组件，`getDerivedStateFromError` 保存错误，`componentDidCatch` 只记 console，`reset` 清空错误后重试子树。
 - `BootScreen`：纯展示；loading 用 `role="status"`，error 用 `Result` 和重试按钮。
 
@@ -108,7 +108,7 @@ pages 的每一条写命令必须经过 `useCommandQueue`；所有未保存状�
 
 ## 用法
 
-入口必须等首个快照后再挂 `PanelRoot`：
+入口在首个快照前渲染 `PanelRoot` 的 loading 门；快照回来后 ready 分支才挂 `NextApp`：
 
 ```tsx
 const host = createPanelHost()
@@ -133,6 +133,8 @@ async function bootPanel(): Promise<void> {
   }
 }
 ```
+
+生产 slot 入口 `src/client/index.tsx` 不走 `view/main.tsx`：`PanelRoot` 在组件内 `useState(() => createPanelHost())`，effect 中 `ensureStyles()` 注入 `styles/index.css`，第二个 effect 取 `host.snapshot({kind:'global'})` 并 `setBoot`；重试递增 attempt 重跑，外层容器固定 `height:100%;min-height:0;overflow:hidden`。`view/main.tsx` 仅用于 `index.next.html` 独立预览。
 
 页面测试若只要状态层，可自行组合 `AppProviders`；不要在页面内再包一层 `AppProviders`，否则会出现第二条写队列。
 
@@ -166,3 +168,4 @@ async function bootPanel(): Promise<void> {
 - WP6.2 S7：`useRegisterDirty` 接入页签、刷新与作用域切换的确认；Shell/PageTabs 增加脏状态用例。
 - WP6.3 S8：`ThemeBridge` 读取 `script[nonce]` 并传 antd `csp`，新增 CSP nonce 测试；细滚动条与稳定 gutter 在全局样式层。
 - WP6.4 S9：补本篇运行时文档，登记全部 app/theme 级导出、Provider 层级与测试覆盖。
+- WP7.2a S11：生产入口切到 `src/client/index.tsx`（createPanelHost + PanelRoot + NextApp、样式注入、启动门与重试）；`TopBar` 移除 DEV“对比旧版”链接；build guard 拒绝旧 UI 输入。
