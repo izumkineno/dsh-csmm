@@ -7,7 +7,7 @@
 
 ## 职责
 
-渲染提示词、技能、MCP、配置集四个页面页签及计数徽标，并把点击转为 `ui/tabChanged`。不渲染页面内容，也不持有当前页签副本。
+渲染提示词、技能、MCP、配置集四个页面页签及计数徽标，并把点击转为 `ui/tabChanged`。不渲染页面内容，也不持有当前页签副本；切换前用 `DirtyProvider`/`useDirtyGuard` 确认未保存更改。
 
 ## Props
 
@@ -18,13 +18,15 @@
 - `useCatalogSelector(selectCatalogCounts)` 读取计数；`useUiSelector(selectUiTab)` 读取当前页签；`useDispatch` 发送切换。
 - 无本地 state、无 effect、无 RPC。
 - 计数口径固定：提示词 = sections + contexts + tools + customs；技能 = pluginSkills + dshSkills；MCP = servers；配置集 = groups。
-- `Tabs` 为受控组件；`onChange` 先用 `isPageTab` 守卫，再 dispatch，未知 key 直接忽略。
+- `Tabs` 为受控组件；`onChange` 先用 `isPageTab` 与同页守卫，`await guard()` 通过后才 dispatch，未知 key 或取消直接忽略。
+- `useAnyDirty()` 判断是否有页面/编辑器登记的脏状态；`useConfirm()` 提供“有未保存的更改”确认，放弃后才切换。
 
 ## 依赖
 
 - antd 6：`Badge`、`Tabs`
 - `PageTab` 类型、`selectCatalogCounts`、`selectUiTab`
 - `useCatalogSelector`、`useUiSelector`、`useDispatch`
+- `useAnyDirty`、`useDirtyGuard`、`useConfirm`
 
 ## 用法
 
@@ -43,9 +45,10 @@
 
 ## 测试
 
-`tests/UI-next/app/PageTabs.test.tsx`（1 条）：四个页签存在；提示词/技能/MCP/配置集计数分别为 3/2/1/4；点击技能后 `aria-selected` 切换。
+`tests/UI-next/app/PageTabs.test.tsx`（2 条）：四个页签存在；提示词/技能/MCP/配置集计数分别为 3/2/1/4；点击技能后 `aria-selected` 切换。第二条用 `DirtyProbe` 登记脏状态，切页签先确认，取消保持原页，确认“放弃更改并切换”后才切换。
 
 ## 变更记录
 
 - WP1.2：新增受控四页签与计数徽标。
 - WP1.5：补充组件文档与计数口径。
+- WP6.2 S7：页签切换接入 dirty guard；补脏页签用例。

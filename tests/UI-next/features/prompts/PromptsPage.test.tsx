@@ -159,6 +159,33 @@ describe('PromptsPage', { timeout: 15000 }, () => {
     expect(await screen.findByText('自定义提示词已保存')).toBeInTheDocument()
   })
 
+  it('edits an existing custom prompt with its initial values', async () => {
+    const user = userEvent.setup()
+    const host = renderPage({ customs: [custom()], sections: [section()] })
+    const send = host.send as ReturnType<typeof vi.fn>
+    await screen.findByRole('heading', { name: '现有自定义' })
+
+    await user.click(screen.getByRole('button', { name: '编辑自定义提示词' }))
+    const dialog = await screen.findByRole('dialog')
+    const title = within(dialog).getByPlaceholderText('例如 代码审查口径')
+    const body = within(dialog).getByPlaceholderText('支持 Markdown；保存后在启用状态下参与装配。')
+    expect(title).toHaveValue('现有自定义')
+    expect(body).toHaveValue('自定义正文')
+
+    await user.clear(title)
+    await user.type(title, '更新后的自定义')
+    await user.clear(body)
+    await user.type(body, '更新后的正文')
+    await user.click(within(dialog).getByRole('button', { name: /保.?存/ }))
+
+    await waitFor(() => expect(send).toHaveBeenCalledTimes(1))
+    expect(send.mock.calls[0][0]).toMatchObject({
+      type: 'custom.save',
+      scope: { kind: 'global' },
+      custom: { id: 'c1', title: '更新后的自定义', text: '更新后的正文' },
+    })
+  })
+
   it('keeps the custom prompt form and draft when saving fails', async () => {
     const user = userEvent.setup()
     const host = renderPage(

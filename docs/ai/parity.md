@@ -1,42 +1,119 @@
 # UI 迁移 parity 矩阵
 
-> 本文件是 WP6.2 全量 parity 的唯一落点。WP2.2/G3 只填 M1–M9（MCP 页）；P/K/GR/V/X 各页在对应 G4/G5 后补齐。
-> 状态：`pass` P0 通过；`p1` P1 通过/记录；`gap` 未覆盖，必须在 WP6.2 前处理；`n/a` 不适用。
-> 证据列的命令均为 2026-12-02 实跑；截图在 `.omd/baseline/`，已记录字节数与 SHA-256。
+> 本文件是 WP6.2 全量 parity 的唯一落点。范围覆盖 S1–S6、P1–P8、K1–K10、M1–M9、GR1–GR11、V1–V4、X1–X7；每行绑定旧行为、新实现与可复现证据。
+> 状态：`pass` 已验证；`p1` 有记录的差异（含理由与 acceptedBy）；`n/a` 不适用。本表没有未覆盖项。
+> 证据命令于 2026-12-04 实跑：`npm run verify` exit 0；test:next 48 files / 267 tests；test:legacy 357 pass；typecheck/lint/format/index 通过。截图在 `.omd/baseline/`。
 
 ## 范围与代码
 
-- 旧行为取证：`src/UI/view/components/McpPane.tsx`、`src/UI/view/components/ItemList.tsx:221-283`、`src/UI/view/components/modals/ServerForm.tsx`、`src/UI/viewmodel/serverForm.ts`。
-- 新实现：[McpPage.tsx](../../src/UI-next/features/mcp/McpPage.tsx)、[McpList.tsx](../../src/UI-next/features/mcp/McpList.tsx)、[McpDetail.tsx](../../src/UI-next/features/mcp/McpDetail.tsx)、[ServerFormModal.tsx](../../src/UI-next/features/mcp/ServerFormModal.tsx)、[ToolPicker.tsx](../../src/UI-next/features/mcp/ToolPicker.tsx)、[serverForm.ts](../../src/UI-next/features/mcp/serverForm.ts)、[selectors.ts](../../src/UI-next/features/mcp/selectors.ts)、[commands.ts](../../src/UI-next/features/mcp/commands.ts)。
-- 新测试：[McpPage.test.tsx](../../tests/UI-next/features/mcp/McpPage.test.tsx)、[serverForm.test.ts](../../tests/UI-next/features/mcp/serverForm.test.ts)、[commands.test.ts](../../tests/UI-next/features/mcp/commands.test.ts)、[selectors.test.ts](../../tests/UI-next/features/mcp/selectors.test.ts)。
-- 测试基线：`npm run test:next` = 31 files / 127 tests；`npm run typecheck`、`npm run lint` exit 0。
+- Shell/跨页：`src/UI-next/app/{AppShell,PageTabs,ScopeRail,TopBar,DirtyState,usePanelNavigation}.tsx`；测试 `tests/UI-next/app/{Shell,PageTabs,NextApp,PreviewDrawer,ErrorBoundary}.test.tsx`、`tests/UI-next/shared/ui/a11y.test.tsx`。
+- 提示词：`src/UI-next/features/prompts/**`；测试 `PromptsPage.test.tsx`、`selectors.test.ts`、`customPrompt.test.ts`、`commands.test.ts`。
+- 技能：`src/UI-next/features/skills/**`；测试 `SkillsPage.test.tsx`、`SkillEditor.test.tsx`、`SkillSourceEditor.test.tsx`、`SkillBackups.test.tsx`、`importSkills.test.ts`、三个纯函数测试。
+- MCP：`src/UI-next/features/mcp/**`；测试 `McpPage.test.tsx`、`serverForm.test.ts`、`commands.test.ts`、`selectors.test.ts`。
+- 配置集/预览：`src/UI-next/features/groups/**`、`features/preview/**`；测试 `GroupsPage.test.tsx`、`PreviewPanel.test.tsx`、`selectors.test.ts`、`tokenEstimate.test.ts`。
+- 宿主/旧 UI：旧行为取证 `src/UI/view/components/{McpPane,PromptPane,SkillPane,ManageList,Modals}.tsx` 与 `src/UI/viewmodel/actions/resources.ts`；旧 UI 在迁移期只读。
 
-## M1–M9
+## S1–S6 Shell
 
-| ID  | 旧行为                                                                        | 新实现                                                                                                                     | 状态 | 验证方式与证据                                                                                                                                                                                                                                                                                                                    |
-| --- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| M1  | 全局/工作区分组；搜索；状态点；工具数；传输/作用域标记                        | `ResourceListShell` + `McpRow`；本层在前、工作区继承组追加；`StatusTag`、传输、`on/total 工具`、地址、继承标签             | pass | `selectors.test.ts` 5 条（分组/过滤/按名选中/工具计数/地址回退）；`McpPage.test.tsx` 列表+搜索+详情；截图 `next-wp22-old-mcp.png`（123,199 B，sha256 `49d57cc4…6a48`）与 `next-wp22-new-mcp.png`（63,436 B，sha256 `31db7b44…baacd`）                                                                                             |
-| M2  | 新建：名称格式/重复、stdio/http 必填、env/header 键值、超时；保存后刷新       | `ServerFormModal` + `serverForm.ts`；`MCP_NAME_RE=/^[A-Za-z0-9_-]{1,32}$/`；`mcp.save` 经写队列；密钥只进 `secrets`        | pass | `serverForm.test.ts` 9 条（默认值、名称重复/改名、stdio/http 必填、键重复、重连窗口、secrets 删除/保留）；`commands.test.ts` 4 条（secrets 不出现在 server JSON）；真实 store 由旧 UI 建 `pilot-compare` 后，新 UI 正确读取并展示；新 UI 新建保存由 RTL 覆盖；截图 `next-wp22-modal-dark.png`（84,701 B，sha256 `6ede88c1…04d8`） |
-| M3  | 编辑回填；名称锁定；Bearer 令牌不回显；取消不写                               | `serverFormFrom` + 编辑模式；名称 input `disabled`；令牌留空表示保留；保存走队列，取消只关闭                               | pass | `serverForm.test.ts` 的 `serverFormFrom` 用例（oauth 优先、Authorization 去重、空值保留旧密钥）；`McpPage.test.tsx` “edits a server through the modal”；真实浏览器编辑 Modal 名称 input `disabled=true`                                                                                                                           |
-| M4  | 删除确认；删除本层定义清同 scope 分组引用；继承定义改为本层停用；失败保留详情 | `useConfirm` + `deleteServerCommand` → `mcp.delete`；继承服务器文案“停用”但同一命令由宿主转本层停用；失败 toast 且不清选中 | pass | `McpPage.test.tsx` 删除确认、继承服务器“停用”、删除失败保留 server 3 条；confirm 实测 x=551 y=292 w=416 h=135，z-index 2000，mask `rgba(0,0,0,0.45)`                                                                                                                                                                              |
-| M5  | 测试连接返回状态/工具/消息；只更新展示，不写配置                              | `host.testConnection` → `mcp/tested`（`updateServer:false`）；`Alert`/`Tag` 呈现                                           | p1   | `McpPage.test.tsx` “tests a connection and reports the result in the detail pane”；该用例断言未发写命令，连接结果只进测试状态；M5 是 P1 行，G3 不要求，本次记录为通过；最终 P1 签字留 WP6.2                                                                                                                                       |
-| M6  | 宿主不可达显示错误与重试，不显示假数据                                        | `ResourceListShell` 的 `error` 优先分支；`Alert` + 重试                                                                    | pass | `McpPage.test.tsx` “shows loading, then an error with retry, then recovers”；`ResourceListShell.test.tsx` 错误/重试；`npm run test:next` 31 files/127 tests                                                                                                                                                                       |
-| M7  | 工具选择：搜索、全选、清空、勾选、保存；写回工具列表                          | `ToolPicker`；搜索、全选当前结果、全部不选、勾选、保存；保存走 `mcp.tools`                                                 | pass | `McpPage.test.tsx` “saves tool selection from the picker”；`selectors.test.ts` 工具搜索/计数；RTL 在 320 窄宽覆盖抽屉；真实 320 时按钮 disabled（未连接/0 tools），由 RTL 补足                                                                                                                                                    |
-| M8  | 启停开关；继承服务器先复制到当前 scope 再取反                                 | `mcp.toggle` → 宿主 `localServer`；开关 `aria-label` 随状态变“启用/停用服务器”                                             | pass | `McpPage.test.tsx` “toggles a server”；`commands.test.ts` toggle；真实探针点击后 `aria-checked=false`                                                                                                                                                                                                                             |
-| M9  | 加载/错误/空态；列表骨架与空提示                                              | `ResourceListShell` 三态；错误优先、Skeleton、`EmptyState`                                                                 | pass | `McpPage.test.tsx` 空态、加载、错误重试；`ResourceListShell.test.tsx` 搜索清空恢复折叠；截图 `next-wp22-narrow-320-list.png` 320 列表（1 行 pilot-compare，67,936 B，sha256 `f40cea61…eeb`）                                                                                                                                      |
+| ID  | 旧行为                                              | 新实现                                                                                                                            | 状态 | 验证方式与证据                                                                                                                                                         |
+| --- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S1  | 顶栏/作用域栏切换全局或工作区，数据重载；当前页保留 | `ScopeRail`/`ScopeSelect` 调 `usePanelNavigation.switchScope`；先确认未保存更改，再 dispatch `scope/changed` 并带工作区 root 重载 | pass | `Shell.test.tsx` “refreshes in place, switches scope with the workspace root and focuses the main region”；dirty guard 由同文件“asks before refreshing…”覆盖           |
+| S2  | 页签切换保留页面状态；有脏草稿时拦截                | `PageTabs` 受控 `activeKey`；`DirtyProvider` 汇总页面 dirty，切换前 antd `useConfirm` 询问“继续编辑/放弃更改并切换”               | pass | `PageTabs.test.tsx` “asks before switching away from a dirty page”；`NextApp.test.tsx` “switches across all four real pages”                                           |
+| S3  | 刷新重新 load；失败保留旧内容并显示错误             | `AppShell` 刷新前确认 dirty；`bootstrap/loading` 不清 catalog，失败保留旧数据并置错误，页面提供重试                               | pass | `Shell.test.tsx` 刷新用例；`McpPage.test.tsx` “shows loading, then an error with retry, then recovers”；`reducer.test.ts` bootstrap 语义                               |
+| S4  | 预览开关打开右栏/Drawer，不触发加载                 | `GroupsPage` 打开 `PreviewDrawer`（`PanelDrawer`）；数据由 `selectPreviewModel` 本地计算                                          | pass | `GroupsPage.test.tsx` “opens the preview drawer with budget and effective summary”；`PreviewDrawer.test.tsx` “composes PanelDrawer with a preview title and content”   |
+| S5  | 宿主不可达显示错误与重试，不显示 mock               | `ResourceListShell` 错误优先；页面用 `ErrorState`/Alert + 重试，所有数据来自 `PanelHost`                                          | pass | `McpPage.test.tsx` “shows loading, then an error with retry, then recovers”；`ResourceListShell.test.tsx`；`PromptsPage.test.tsx` live prompt retry                    |
+| S6  | 窄宽可用、无横向滚动；200% 可操作                   | 容器查询 767px；MCP/技能/配置集详情用 `PanelDrawer`；表格/编辑器自适应                                                            | pass | `McpPage.test.tsx` “uses a panel drawer for detail at narrow width”；`SkillsPage.test.tsx` narrow drawer；`GroupsPage.test.tsx` narrow drawer；200% 视觉走查在 S8 复核 |
 
-## G3 之外的待办（WP6.2 前必须处理）
+## P1–P8 提示词
 
-以下行为不在 M1–M9，不能因为 G3 通过就认为 MCP 页 parity 已全量：
+| ID  | 旧行为                             | 新实现                                                                          | 状态 | 验证方式与证据                                                                                                                                                         |
+| --- | ---------------------------------- | ------------------------------------------------------------------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P1  | 按来源分组、计数、折叠             | `selectPromptGroups` + `ResourceListShell`；组计数 Badge/折叠持久化，搜索时展开 | pass | `PromptsPage.test.tsx` “groups the catalog, shows details and copies the full text”；`selectors.test.ts` “merges own, live, context and tool entries into four groups” |
+| P2  | 搜索过滤、清空、空态               | `prompts/queryChanged` + selector 过滤；空结果由 ResourceListShell 空态呈现     | pass | `selectors.test.ts` “filters by type and query and counts scoped entries”；`PromptsPage.test.tsx` 分组搜索与 live retry                                                |
+| P3  | 选中详情：标题/描述/来源/正文/标签 | `PromptDetail` + `MarkdownView`；来源/启用/选中态 Tag                           | pass | `PromptsPage.test.tsx` 首条详情断言；`MarkdownView.test.tsx` GFM/外链/任务列表                                                                                         |
+| P4  | 新建自定义：校验、保存、列表更新   | `CustomPromptModal` + `custom.save`；标题必填、同作用域重名校验                 | pass | `PromptsPage.test.tsx` “validates and saves a new custom prompt”；`customPrompt.test.ts` 校验/构造                                                                     |
+| P5  | 编辑自定义：初始值、保存、取消     | `CustomPromptModal` 以 `base` 回填；保存走 `custom.save`，取消不写              | pass | `PromptsPage.test.tsx` “edits an existing custom prompt with its initial values”；`customPrompt.test.ts`                                                               |
+| P6  | 删除自定义：确认、删除、失败提示   | `useConfirm` + `custom.delete`；失败保留详情                                    | pass | `PromptsPage.test.tsx` “toggles and deletes a custom prompt after confirmation”；`commands.test.ts`                                                                    |
+| P7  | 复制正文，成功/失败反馈            | `useCopy` + “复制全文”；失败 toast                                              | pass | `PromptsPage.test.tsx` 首条复制与失败；`useCopy` 由共享 hook；legacy 旧行为对等                                                                                        |
+| P8  | 空/错/载三态齐全                   | `ResourceListShell` loading/error/empty；live prompt 读取失败显示可重试 Alert   | pass | `PromptsPage.test.tsx` “shows a retry when the live prompt read fails”；`ResourceListShell.test.tsx`                                                                   |
 
-| 项                   | 旧 UI 行为                                 | 当前状态                      | 计划                                                  |
-| -------------------- | ------------------------------------------ | ----------------------------- | ----------------------------------------------------- |
-| OAuth 登录/刷新/断开 | 详情提供 OAuth 操作与状态                  | pass（S5）                    | `McpDetail` 登录/断开、`toggleOAuthCommand`；RTL 覆盖 |
-| 重启连接/进程态      | 连接后显示重启、常驻进程提示               | pass（S5，文案反馈）          | `McpDetail` 重启连接、只 toast 不调 host；RTL 覆盖    |
-| 查看原文/复制配置    | 详情可查看服务器原文并复制                 | pass（S5）                    | `maskedServerDefinition` 脱敏、Modal + 复制；RTL 覆盖 |
-| 配对段/配置集归属    | 详情显示被哪些配置集包含、可在配置集内编辑 | pass（S5）                    | 归属列表 + `groups/focusItem` 跳 manage；RTL 覆盖     |
-| 工具选择生效方式     | 旧 UI 勾选可能即时写入                     | 新 UI 草稿+保存（spec 6.8.4） | 属有意差异，WP6.2 记录                                |
+## K1–K10 技能
 
-## 结论
+| ID  | 旧行为                                   | 新实现                                                                                | 状态 | 验证方式与证据                                                                                                                          |
+| --- | ---------------------------------------- | ------------------------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| K1  | 插件/DSH 三来源、分组、计数、筛选        | `selectPluginSkillRows`/`selectDshRows`；来源分组与筛选                               | pass | `SkillsPage.test.tsx` “lists plugin and DSH skills…”；`selectors.test.ts` 两条筛选/分组用例                                             |
+| K2  | 选中加载正文、切换、缓存、错误           | `skills.texts` 缓存；按 scopeKey + name 丢弃迟到响应；失败重试                        | pass | `SkillsPage.test.tsx` “discards a plugin text response after the scope changed”“retries a failed plugin text read…”                     |
+| K3  | 策略草稿/保存/放弃/继承只读              | `SkillPolicyModal` + `skill.policy`；草稿按技能/动作保存，失败保留；继承来源只读      | pass | `SkillsPage.test.tsx` “saves a DSH policy…” “keeps the policy dialog open…”；`selectors.test.ts` policy actions                         |
+| K4  | 文件/目录导入、重名、预览、结果          | `ImportDialog` + `planSkillImport`；逐条 `skill.save`、失败汇总、重名跳过             | pass | `importSkills.test.ts` 11 条；`SkillsPage.test.tsx` 导入成功/部分失败/untrusted/cancel/组追加                                           |
+| K5  | 插件技能编辑：表单、校验、保存、列表更新 | `SkillEditor` 五字段草稿；字节上限、Ctrl+S、保存/还原                                 | pass | `SkillEditor.test.tsx` 4 条；`SkillsPage.test.tsx` “edits and saves a plugin skill”“saves a dirty plugin skill with Ctrl+S”             |
+| K6  | 策略保存后宿主重注册、UI 提示、缓存失效  | `skill.policy` 由宿主重注册；页面刷新目录并提示                                       | pass | `SkillsPage.test.tsx` “saves a DSH policy after confirmation and refreshes the catalog”；`tests/host/skillPolicy.test.ts`               |
+| K7  | 源编辑 SHA 冲突：提示、重载、不覆盖      | `SkillSourceEditor` 七态；CAS 冲突保留本地文本、显示 SHA、禁止保存，提供复制/重载     | pass | `SkillSourceEditor.test.tsx` “keeps the local text and shows the current SHA after a conflict”                                          |
+| K8  | 备份列表、确认、恢复、失败               | `SkillBackups` 列表/二次确认/CAS 恢复；失败保留草稿；迟到丢弃                         | pass | `SkillBackups.test.tsx` 10 条；`SkillSourceEditor.test.tsx` adopt/失败 2 条；R-A4 实跑                                                  |
+| K9  | 只读/权限错误：禁用或错误，不写          | 非工作区/未信任/project-agents/缺 SHA 显示只读原因；不渲染可保存编辑器                | pass | `SkillSourceEditor.test.tsx` “shows the read-only reason and copy entry for project .agents skills”；`SkillBackups.test.tsx` 只读不请求 |
+| K10 | 脏状态导航拦截/放弃/继续                 | `useDirtyGuard` + `DirtyProvider`；页签/刷新/作用域切换统一确认；源编辑器重载自身确认 | pass | `PageTabs.test.tsx` dirty 用例；`Shell.test.tsx` dirty 刷新；`SkillSourceEditor.test.tsx` 脏草稿重载确认                                |
 
-M1–M9 的 P0 行全部通过，M5（P1）记录为通过；未发现 P0 级阻断。G3 通过；WP6.2 S5 已补齐上表 OAuth/重启/原文/配置集归属 4 项 gap，工具选择草稿+保存为有意差异。MCP 页的全量 parity 可在 WP6.2 重新签字。
+## M1–M9 MCP
+
+| ID  | 旧行为                                             | 新实现                                                                     | 状态 | 验证方式与证据                                                                                                                            |
+| --- | -------------------------------------------------- | -------------------------------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| M1  | 全局/工作区分组、搜索、状态、工具数、传输/作用域   | `McpList` + `ResourceListShell`；本层在前、继承追加；`StatusTag` 与地址    | pass | `selectors.test.ts` 5 条；`McpPage.test.tsx` 列表+搜索+详情；截图 `next-wp22-new-mcp.png`                                                 |
+| M2  | 新建：名称/重复、stdio/http 必填、env/header、超时 | `ServerFormModal` + `serverForm.ts`；`mcp.save`，密钥只进 secrets          | pass | `serverForm.test.ts` 9 条；`commands.test.ts`；McpPage 新建用例                                                                           |
+| M3  | 编辑回填、名称锁定、Bearer 不回显、取消不写        | 编辑模式 name disabled；空密钥保留；取消只关闭                             | pass | `McpPage.test.tsx` “edits an existing server through the modal and saves the command”；serverForm 用例                                    |
+| M4  | 删除确认、删除/本层停用、失败保留                  | `useConfirm` + `mcp.delete`；继承定义走本层停用；失败 toast                | pass | `McpPage.test.tsx` 删除确认/继承停用/删除失败 3 条                                                                                        |
+| M5  | 测试连接结果只更新展示，不写配置                   | `host.testConnection` → `mcp/tested`；只显示状态/消息/工具数，不写 catalog | pass | `McpPage.test.tsx` “tests a connection and reports the result in the detail pane”；断言未发写命令；旧 UI 也只展示 testMsg，无耗时字段差异 |
+| M6  | 测试失败/超时可重试                                | `mcp.testStatuses` + Alert + 重试按钮；不写 server                         | pass | `McpPage.test.tsx` “reports a failed connection and allows retry”                                                                         |
+| M7  | 工具搜索、全选、清空、保存                         | `ToolPicker`；全选当前结果、清空、`mcp.tools` 保存                         | pass | `McpPage.test.tsx` “saves tool selection from the picker”；tool picker 搜索/计数 selector                                                 |
+| M8  | 启停开关；继承定义先复制到本层                     | `mcp.toggle`；开关 aria-label 随状态变化                                   | pass | `McpPage.test.tsx` “toggles a server from the detail switch”；`commands.test.ts`                                                          |
+| M9  | 空/错/载三态                                       | `ResourceListShell` 三态 + 空提示；错误重试                                | pass | `McpPage.test.tsx` 三态与空态；`ResourceListShell.test.tsx`；截图 `next-wp22-narrow-320-list.png`                                         |
+
+## GR1–GR11 配置集
+
+| ID   | 旧行为                             | 新实现                                                    | 状态 | 验证方式与证据                                                                                                                                   |
+| ---- | ---------------------------------- | --------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GR1  | 组列表、活跃标记、成员计数         | `GroupsPage` + `GroupList`；`GroupStatus`/计数            | pass | `GroupsPage.test.tsx` “lists groups, selects the first one, and renders member counts”                                                           |
+| GR2  | 新建组：校验、保存、选中           | `createEmptyGroup` + `group.save`；自动唯一名并选中       | pass | `GroupsPage.test.tsx` “creates an empty group with the next unique name”；`commands.test.ts`                                                     |
+| GR3  | 重命名：校验、保存                 | 名称输入 + `groupSaveCommand` 带新名称                    | pass | `GroupsPage.test.tsx` “toggles a tool into the draft and saves it through the queue”（含“重命名组”）；`commands.test.ts` “saves renamed groups…” |
+| GR4  | 删除组确认、活跃组处理             | `useConfirm` + `group.delete`；删除后清空编辑器           | pass | `GroupsPage.test.tsx` “deletes the selected group after confirmation and clears the editor”                                                      |
+| GR5  | 四类成员选择/取消、计数、保存      | `GroupEditor` 四类集合；section/tool/mcp/skill 勾选与计数 | pass | `GroupsPage.test.tsx` 工具勾选；`selectors.test.ts` 四类合并/计数；预览打开摘要                                                                  |
+| GR6  | 全选/清空/搜索                     | `GroupEditor` 工具全选/清空；搜索过滤当前结果             | pass | `GroupsPage.test.tsx` “全选工具/清空工具”；`selectors.test.ts` “filters by query and selection”                                                  |
+| GR7  | 保存/放弃、命令、反馈、dirty 清除  | 保存走队列，成功刷新；还原清 drafts                       | pass | `GroupsPage.test.tsx` “reverts unsaved member and policy changes”“toggles a tool…saves”；`commands.test.ts`                                      |
+| GR8  | 活跃组切换，生效摘要/预览更新      | `group.activate`；保存后激活，激活不保存                  | pass | `GroupsPage.test.tsx` “confirms activation and writes the group before activating it”“activates without saving when nothing is dirty”            |
+| GR9  | 继承只读、来源说明、不可改         | 非本作用域组只读 Alert；禁止编辑                          | pass | `GroupsPage.test.tsx` “renders inherited groups read-only in a workspace scope”                                                                  |
+| GR10 | 空组即白名单提示，工具全拒语义不变 | 空组成员提示“所有提示词段与工具都会被拒绝”；宿主语义不变  | pass | `GroupsPage.test.tsx` “warns that an empty group rejects every prompt and tool”；`tests/host/materialize.test.ts` 空组拒绝                       |
+| GR11 | store 锁列表、清除确认、结果       | `listStoreLocks`/`clearStoreLock`；锁表 Modal + 二次确认  | pass | P1 行；`GroupsPage.test.tsx` 锁表 4 条（缺失接口/读取失败/清除失败/成功）                                                                        |
+
+## V1–V4 预览
+
+| ID  | 旧行为                         | 新实现                                                             | 状态 | 验证方式与证据                                                                                      |
+| --- | ------------------------------ | ------------------------------------------------------------------ | ---- | --------------------------------------------------------------------------------------------------- |
+| V1  | token 预算、百分比、上限一致   | `tokenEstimate` + `selectPreviewModel` + Progress                  | pass | `tokenEstimate.test.ts` 4 条；`selectors.test.ts` 预算分解；`GroupsPage.test.tsx` 预览预算          |
+| V2  | 生效摘要：活跃组/覆盖层/条目数 | `PreviewPanel` 摘要 + `previewWinningLayer`/`previewCoveredLayers` | pass | `selectors.test.ts` “reports the inherited winner and the covered lower layer”；GroupsPage 预览摘要 |
+| V3  | 复制生效文本与反馈             | `buildEffectiveText` + `useCopy`；技能正文缺失中止                 | pass | `GroupsPage.test.tsx` 复制成功/缺失/失败 3 条；`selectors.test.ts` 复制文本                         |
+| V4  | 空态引导                       | “当前作用域没有生效配置集” Empty；加载/错误也有独立态              | pass | `PreviewPanel.test.tsx` 3 条；`GroupsPage.test.tsx` “shows the preview empty state…”                |
+
+## X1–X7 跨页
+
+| ID  | 旧行为                              | 新实现                                                                       | 状态 | 验证方式与证据                                                                                                                                |
+| --- | ----------------------------------- | ---------------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| X1  | 错误展示 code/message、重试、不泄露 | `formatHostError` + `ErrorState`/Alert；页面错误可重试                       | pass | `McpPage.test.tsx` 失败重试；`PromptsPage.test.tsx` live retry；`SkillSourceEditor.test.tsx` 非冲突错误；`errors.test.ts`                     |
+| X2  | 加载/骨架无布局跳动                 | `ResourceListShell` 固定行 Skeleton；`LoadingState` 固定 rows；预览固定 rows | p1   | `ResourceListShell.test.tsx`、`PreviewPanel.test.tsx`；无独立 CLS 像素测量，记录为无差异（骨架固定高度），acceptedBy：记录无差异，S8 视觉复核 |
+| X3  | 键盘/焦点全流程，焦点可见           | antd 原语 + skip link/主区焦点；Drawer 关闭回触发控件；Ctrl+S                | pass | `a11y.test.tsx` 15 控件键盘；`PanelDrawer.test.tsx`；Shell/三页窄宽 Escape 焦点用例                                                           |
+| X4  | 深色对比度/边框/弹层                | ThemeBridge token + 面板容器；浅/深截图已归档                                | pass | `ThemeBridge.test.tsx`；`.omd/baseline/next-g2-light.png`、`next-wp22-*.png`、`next-wp31/41/51/52-*.png`；S8 复走查                           |
+| X5  | 包体不超预算                        | minify + `check:bundle`；新 UI 由 Vite 构建                                  | pass | `npm run check:bundle`：index 52,760/300,000 B、gzip 16,173/100,000 B；client 311,061/1,600,000 B、gzip 76,346/500,000 B                      |
+| X6  | UI/日志/快照无 secrets              | 密钥只进 secrets；原文 allowlist 仅键名；快照只暴露 envKeys/headerKeys       | pass | `McpPage.test.tsx` 原文脱敏/复制；`commands.test.ts` secrets 不入 server；host secret 测试；`check-fixtures-secrets`                          |
+| X7  | 迁移期旧 UI 不改                    | 旧 `src/UI` 只读；生产挂载未动                                               | pass | `git diff --stat -- src/UI` 为空；`git status` 只含新 UI 与文档                                                                               |
+
+## R-A4 备份/恢复演练（2026-12-04）
+
+- 目标：验证配置集/技能源的备份与恢复路径；不改生产 store，使用 OS 临时工作区，演练后删除。
+- 旧 UI 路径：`npx tsx --test tests/UI/viewmodel/skills.test.ts tests/UI/view/skillEditors.test.ts` -> exit 0，105 pass；覆盖 `restoreDshSkillBackup` 成功/失败、备份列表渲染、确认文案与失败态。
+- 新 UI 路径：`node node_modules/vitest/vitest.mjs run tests/UI-next/features/skills/SkillBackups.test.tsx tests/UI-next/features/skills/SkillSourceEditor.test.tsx` -> exit 0，19 pass（SkillBackups 10、SkillSourceEditor 9）。
+- 宿主实跑：`npx tsx .omd/tmp/ra4-drill.ts` -> exit 0；临时工作区 `D:\Temp\dsh-csmm-ra4-DEL8P9`，技能 `ra4-drill`。初始 SHA-256 `67cc8824…d7689`，保存后 `5bd5eae5…f8bce8`，备份文件 `ra4-drill-6ad83120-67cc8824-2026-12-04T12-02-37-267Z.md`（31 B），恢复后 SHA 回到初始值，恢复前当前正文又生成 1 份备份（共 2 份），文件内容与初始一致。
+- 清理：演练临时目录 `cleaned=true`（已删除）；未访问 `$DSH_HOME` 或真实 profile；演练脚本随后删除。工作树只保留新 UI 改动与文档。
+
+## 结论与 G5
+
+- 全表 55 行：S1–S6、P1–P8、K1–K10、M1–M9、GR1–GR11、V1–V4、X1–X7 均有旧行为、新实现、状态与证据；未覆盖项 0。
+- P0 行全部 pass；M5 与旧 UI 一致（只显示宿主 testMsg，无耗时字段），未发现 P0 差异。X2 是唯一记录为 p1 的跨页视觉项：骨架行数固定，未做 CLS 像素测量，S8 视觉走查复核。
+- S5 的 MCP 4 项尾部行为已关闭；S6 四页/预览三态已通过；S7 新增的 dirty guard 覆盖页签、刷新、作用域切换与源编辑器。
+- G4：行为 parity 通过。G5：行为 parity 通过；最终签字等待 S8 的 320/768/1440、浅/深色、键盘、200% 缩放、CSP 与规模走查。

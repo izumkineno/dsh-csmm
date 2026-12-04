@@ -8,8 +8,8 @@ dsh-csmm 是 DSH 插件：在全局 / 工作区两个作用域里管理提示词
 
 - 迁移进行中：生产入口仍是旧 MVVM UI（`src/UI`），迁移期只读；新 React UI 在 `src/UI-next`，使用 Ant Design 6，通过 `index.next.html` 与旧 UI 对比，尚未切换。
 - 已完成 Phase 0 的 WP0.1–WP0.6：基线、host-wire golden、`src/client/rpc.ts` 与 `PanelHost`、ESLint/Prettier/Vitest/RTL/build minify/包体预算、AI 索引 A 层、host 差分/契约测试。
-- Phase 1 的 WP1.0 已落地九切片状态层、slice-scoped selectors 与四页占位；WP1.0.1 已完成单例写队列、`CommandInput` 与作用域/迟到响应测试；WP1.1 已完成 antd 6 ConfigProvider、`prefixCls="csmm"`、弹层挂载与浅/深主题 token；WP1.2 已完成 Shell（AppShell/PanelRoot/Bootstrap、四页签、作用域栏、刷新、跳转主内容与窄宽容器查询）；WP1.3 已完成共享 UI/hook（PanelDrawer、ResourceListShell、确认/Toast/本地存储、复制/媒体/快捷键/脏数据守卫与共享原语）；WP1.4 已完成 MarkdownView 与 frontmatter 解析（GFM 表格/任务列表/嵌套列表/围栏语言/外链白名单）；WP1.5 已完成 AppShell/PageTabs/ScopeRail 三篇组件文档；WP1.6 已建立 `.omd/specs/ui-migration-freeze.md` 并签字；Phase 1 G2 已完成（共享组件测试、a11y 键盘走查、WP1.0 账本复核与冻结记录）；Phase 2 WP2.1 MCP 页已完成（列表/搜索/表单/启停/测试连接/工具选择/窄宽 PanelDrawer）；WP2.2 试点评估/G3 已完成（M1–M9 parity、Modal/Drawer 滚动锁与焦点、320 视口、包体与 CSP），WP3.1 提示词页已完成（列表/分组/搜索/详情/自定义新建编辑启停删除/复制/Markdown/三态/窄宽 Drawer）；WP4.1 技能页已完成（插件/DSH 列表与来源分组、详情与 SKILL.md、正文按需加载与作用域迟到丢弃、DSH 策略确认/重注册提示/失败保留、窄宽 Drawer）；WP5.1 配置集页已完成（列表/编辑器/四类成员/DSH 策略草稿/保存并生效/空组与继承提示/存储锁诊断/窄宽 Drawer）；WP5.2 上下文预览已完成（预算/生效摘要/明细/复制/空态/宽窄 Drawer）；WP4.2 S1 技能编辑已完成（Tabs 预览/编辑、草稿与脏标记、继承默认工作区覆盖/显式全局保存、800000 字节拒绝、删除并同步移除配置集引用、复制、启停）；WP4.2 S2 Markdown 导入已完成（多文件/目录预检、逐条保存保留成功项、本层生效组追加、新建/追加失败重试、未受信任禁用）；WP4.3 S3 DSH 源编辑器已完成（预览/源文件 Tabs、工作区 project 源 CAS 保存、空/超 800000 拒绝、冲突保留与 SHA/复制/重载、只读复制入口）；WP4.3 S4 备份恢复已完成（仅工作区 project-dsh、加载/空/错误、二次确认带当前 SHA 恢复、失败保留草稿、迟到响应丢弃）；WP6.2 S5 MCP 尾部 parity 已完成（OAuth 登录/断开、重启反馈、脱敏原文/复制、配置集归属跳转）；WP6.1 S6 四页集成已完成（四页真实组件切换与关键控件冒烟、预览 loading/error/retry 三态），下一步 S7。
-- `npm test` = 旧 `test:legacy` 357 条 + 新 `test:next` 264 条；旧 `src/UI` 的 336 条测试已逐条登记在 `.omd/specs/ui-migration-test-ledger.md`，随页面迁移更新为 done/waived。
+- Phase 1 的 WP1.0 已落地九切片状态层、slice-scoped selectors 与四页占位；WP1.0.1 已完成单例写队列、`CommandInput` 与作用域/迟到响应测试；WP1.1 已完成 antd 6 ConfigProvider、`prefixCls="csmm"`、弹层挂载与浅/深主题 token；WP1.2 已完成 Shell（AppShell/PanelRoot/Bootstrap、四页签、作用域栏、刷新、跳转主内容与窄宽容器查询）；WP1.3 已完成共享 UI/hook（PanelDrawer、ResourceListShell、确认/Toast/本地存储、复制/媒体/快捷键/脏数据守卫与共享原语）；WP1.4 已完成 MarkdownView 与 frontmatter 解析（GFM 表格/任务列表/嵌套列表/围栏语言/外链白名单）；WP1.5 已完成 AppShell/PageTabs/ScopeRail 三篇组件文档；WP1.6 已建立 `.omd/specs/ui-migration-freeze.md` 并签字；Phase 1 G2 已完成（共享组件测试、a11y 键盘走查、WP1.0 账本复核与冻结记录）；Phase 2 WP2.1 MCP 页已完成（列表/搜索/表单/启停/测试连接/工具选择/窄宽 PanelDrawer）；WP2.2 试点评估/G3 已完成（M1–M9 parity、Modal/Drawer 滚动锁与焦点、320 视口、包体与 CSP），WP3.1 提示词页已完成（列表/分组/搜索/详情/自定义新建编辑启停删除/复制/Markdown/三态/窄宽 Drawer）；WP4.1 技能页已完成（插件/DSH 列表与来源分组、详情与 SKILL.md、正文按需加载与作用域迟到丢弃、DSH 策略确认/重注册提示/失败保留、窄宽 Drawer）；WP5.1 配置集页已完成（列表/编辑器/四类成员/DSH 策略草稿/保存并生效/空组与继承提示/存储锁诊断/窄宽 Drawer）；WP5.2 上下文预览已完成（预算/生效摘要/明细/复制/空态/宽窄 Drawer）；WP4.2 S1 技能编辑已完成（Tabs 预览/编辑、草稿与脏标记、继承默认工作区覆盖/显式全局保存、800000 字节拒绝、删除并同步移除配置集引用、复制、启停）；WP4.2 S2 Markdown 导入已完成（多文件/目录预检、逐条保存保留成功项、本层生效组追加、新建/追加失败重试、未受信任禁用）；WP4.3 S3 DSH 源编辑器已完成（预览/源文件 Tabs、工作区 project 源 CAS 保存、空/超 800000 拒绝、冲突保留与 SHA/复制/重载、只读复制入口）；WP4.3 S4 备份恢复已完成（仅工作区 project-dsh、加载/空/错误、二次确认带当前 SHA 恢复、失败保留草稿、迟到响应丢弃）；WP6.2 S5 MCP 尾部 parity 已完成（OAuth 登录/断开、重启反馈、脱敏原文/复制、配置集归属跳转）；WP6.1 S6 四页集成已完成（四页真实组件切换与关键控件冒烟、预览 loading/error/retry 三态）；WP6.2 S7 全量 parity 与 R-A4 备份恢复演练已完成（55 行矩阵、dirty guard、旧/新 UI 备份恢复证据），下一步 S8 三断点/主题/键盘/200%/CSP/规模走查。
+- `npm test` = 旧 `test:legacy` 357 条 + 新 `test:next` 267 条；旧 `src/UI` 的 336 条测试已逐条登记在 `.omd/specs/ui-migration-test-ledger.md`，随页面迁移更新为 done/waived。
 - [README.md](README.md) 是当前实现的权威说明（安装、存储、RPC、开发、限制）。
 - [docs/ai/INDEX.md](docs/ai/INDEX.md) 是 UI/功能路由的 AI 索引入口；新增或修改界面前先读它。
 - [SPEC.md](SPEC.md) 是早期规范草案，仅作设计参考，不再是实现契约。
@@ -20,9 +20,9 @@ dsh-csmm 是 DSH 插件：在全局 / 工作区两个作用域里管理提示词
 
 ```bash
 npm install
-npm test                 # 旧 357 + 新 264
+npm test                 # 旧 357 + 新 267
 npm run test:legacy      # 旧 tsx --test，迁移期保留
-npm run test:next        # Vitest + RTL（jsdom，264 条）
+npm run test:next        # Vitest + RTL（jsdom，267 条）
 npm run typecheck        # 三份 tsc：host / ui / client
 npm run lint             # ESLint flat config
 npm run format:check     # Prettier

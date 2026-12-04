@@ -7,7 +7,7 @@
 
 ## 职责
 
-面板的固定骨架：跳转主内容链接、顶栏、作用域栏/窄宽作用域选择、四页签与主内容区，并用列级 `ErrorBoundary` 隔离故障。它只组合 Shell 组件，不承载页面业务。
+面板的固定骨架：跳转主内容链接、顶栏、作用域栏/窄宽作用域选择、四页签与主内容区，并用列级 `ErrorBoundary` 隔离故障。它只组合 Shell 组件，不承载页面业务；刷新与作用域切换前通过 `DirtyProvider`/`useDirtyGuard` 统一确认未保存更改。
 
 ## Props
 
@@ -18,6 +18,7 @@
 ## State / 副作用
 
 - 只调用一次 `usePanelNavigation()`，得到 `refresh`、`switchScope`、`refreshing`；`TopBar` 与 `ScopeRail` 通过 props 使用同一实例，避免两处各自维护请求序号。
+- `useAnyDirty()` 读取页面/编辑器登记的未保存状态；刷新和作用域切换先 `await guard()`，取消时保持原页面与数据，确认后才调用导航 hook。
 - `useUiSelector(selectMainFocusRequest)` 读取焦点请求；`useEffect` 在请求值变化后把焦点移到 `main#csmm-main`。初始值 0 不抢焦点。
 - 刷新或切换作用域时，`usePanelNavigation` 递增请求序号并依次 `host.load(scope, root)`、`host.snapshot()`、`bootstrap/loaded`；迟到响应按序号丢弃。AppShell 本身不发 RPC。
 - 刷新期间 `.csmm-shell-body` 的 `aria-busy` 为 true。
@@ -28,6 +29,7 @@
 - React：`useEffect`、`useRef`
 - Shell 子组件：`TopBar`、`ScopeRail`/`ScopeSelect`、`PageTabs`、`ErrorBoundary`
 - `usePanelNavigation`、`useUiSelector`、`selectMainFocusRequest`
+- `useConfirm`、`useDirtyGuard`、`useAnyDirty`（`DirtyProvider` 由 `AppProviders` 提供）
 - 无直接 antd 依赖；弹层与主题由外层 `AppProviders` 提供
 
 ## 用法
@@ -52,7 +54,7 @@
 
 ## 测试
 
-- `tests/UI-next/app/Shell.test.tsx`（1 条）：skip link 指向 `#csmm-main`；全局刷新就地更新 revision；切到工作区时把工作区根路径传给 `host.load`；切页签后主区域获得焦点。
+- `tests/UI-next/app/Shell.test.tsx`（2 条）：skip link 指向 `#csmm-main`；全局刷新就地更新 revision；切到工作区时把工作区根路径传给 `host.load`；切页签后主区域获得焦点。第二条覆盖有未保存更改时刷新先确认，取消不调用 host，确认后才重载。
 - `tests/UI-next/app/PanelRoot.test.tsx`（3 条）：首个快照的 loading/error/ready 门与重试回调；AppShell 只在 ready 后挂载。
 - WP1.2 真实入口测量：1518px 宽时 `.csmm-shell-body` 为 `220px 1298px` 两列；容器宽 700/500px 时退为单列、作用域栏隐藏且作用域 Select 出现，无横向溢出（jsdom 无布局，窄宽证据来自真实入口）。
 
@@ -60,3 +62,4 @@
 
 - WP1.2：新增 AppShell，集中单例 `usePanelNavigation`、跳转主内容与列级错误边界；窄宽改用容器查询。
 - WP1.5：补充组件文档与测试/布局证据。
+- WP6.2 S7：刷新/作用域切换接入 dirty guard；补 dirty 刷新用例。
