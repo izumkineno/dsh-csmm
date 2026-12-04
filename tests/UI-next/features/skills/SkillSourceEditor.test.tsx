@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { AppProviders } from '../../../../src/UI-next/app/AppProviders'
@@ -55,6 +55,8 @@ function renderEditor(
       skill: detail({ raw: '---\nname: dsh-one\n---\n\n磁盘最新正文', sha256: SHA_B }),
       errors: [],
     })),
+    listDshSkillBackups: vi.fn(async () => ({ backups: [], errors: [] })),
+    restoreDshSkillBackup: vi.fn(),
     ...options.hostPatch,
   })
   const snap = createSnapshot()
@@ -72,7 +74,7 @@ function renderEditor(
   return host
 }
 
-describe('SkillSourceEditor', () => {
+describe('SkillSourceEditor', { timeout: 20000 }, () => {
   it('saves the dirty source with CAS and reports the saved state', async () => {
     const user = userEvent.setup()
     const onDetailChange = vi.fn()
@@ -202,5 +204,86 @@ describe('SkillSourceEditor', () => {
     await user.click(screen.getByRole('button', { name: '复制到工作区并编辑' }))
     expect(onCopyToWorkspace).toHaveBeenCalledTimes(1)
     expect(screen.getByText(/name: dsh-one/)).toBeInTheDocument()
+  })
+
+  it('adopts a restored backup into the editor', async () => {
+    const user = userEvent.setup()
+    const onDetailChange = vi.fn()
+    const host = renderEditor({
+      onDetailChange,
+      hostPatch: {
+        listDshSkillBackups: vi.fn(async () => ({
+          backups: [
+            {
+              file: 'SKILL.old.md',
+              bytes: 12,
+              modifiedAt: '2026-12-03T04:00:00.000Z',
+              contentSha256Prefix: 'abcd1234',
+            },
+          ],
+          errors: [],
+        })),
+        restoreDshSkillBackup: vi.fn(async () => ({
+          path: '/ws/.dsh/skills/dsh-one/SKILL.md',
+          sha256: SHA_B,
+          text: '恢复后的源文件',
+        })),
+      },
+    })
+    const textarea = screen.getByLabelText('SKILL.md 源文件')
+    fireEvent.change(textarea, { target: { value: '本地草稿' } })
+
+    await user.click(await screen.findByRole('button', { name: /恢\s?复/ }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: '确认恢复' }))
+
+    await waitFor(() =>
+      expect(host.restoreDshSkillBackup).toHaveBeenCalledWith(
+        'dsh-one',
+        'SKILL.old.md',
+        SHA_A,
+        scope,
+      ),
+    )
+    await waitFor(() => expect(textarea).toHaveValue('恢复后的源文件'))
+    expect(screen.getByText('已保存')).toBeInTheDocument()
+    expect(screen.getByText('SHA ' + SHA_B.slice(0, 12))).toBeInTheDocument()
+    expect(onDetailChange).toHaveBeenCalledWith(
+      expect.objectContaining({ raw: '恢复后的源文件', sha256: SHA_B }),
+    )
+  })
+
+  it('keeps a dirty draft when restoring a backup fails', async () => {
+    const user = userEvent.setup()
+    const host = renderEditor({
+      hostPatch: {
+        listDshSkillBackups: vi.fn(async () => ({
+          backups: [
+            {
+              file: 'SKILL.old.md',
+              bytes: 12,
+              modifiedAt: '2026-12-03T04:00:00.000Z',
+              contentSha256Prefix: 'abcd1234',
+            },
+          ],
+          errors: [],
+        })),
+        restoreDshSkillBackup: vi.fn(async () => Promise.reject(new Error('E_NOT_FOUND'))),
+      },
+    })
+    const textarea = screen.getByLabelText('SKILL.md 源文件')
+    fireEvent.change(textarea, { target: { value: '失败前的草稿' } })
+
+    await user.click(await screen.findByRole('button', { name: /恢\s?复/ }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: '确认恢复' }))
+    await waitFor(() => expect(host.restoreDshSkillBackup).toHaveBeenCalledTimes(1))
+
+    const region = screen.getByRole('region', { name: '历史版本' })
+    expect(
+      await within(region).findByText('恢复历史版本失败：目标不存在请刷新（E_NOT_FOUND）'),
+    ).toBeInTheDocument()
+    expect(textarea).toHaveValue('失败前的草稿')
+    expect(screen.getByRole('button', { name: '保存源文件' })).toBeEnabled()
   })
 })

@@ -7,6 +7,7 @@ import { useConfirm } from '../../shared/hooks/useConfirm'
 import { useToast } from '../../shared/hooks/useToast'
 import { formatHostError } from '../../shared/lib/errors'
 import { usePanelHost } from '../../app/PanelHostProvider'
+import { SkillBackups } from './SkillBackups'
 
 type SourceStatus = 'idle' | 'loading' | 'ready' | 'saving' | 'saved' | 'error' | 'conflict'
 
@@ -129,6 +130,16 @@ export function SkillSourceEditor({
       onDetailChange?.(next)
     },
     [onDetailChange],
+  )
+
+  const handleRestored = useCallback(
+    (next: DshSkillDetail) => {
+      adopt(next)
+      setStatus('saved')
+      setError(null)
+      setConflictSha(null)
+    },
+    [adopt],
   )
 
   const save = useCallback(async () => {
@@ -330,6 +341,13 @@ export function SkillSourceEditor({
           ) : null}
         </>
       )}
+
+      <SkillBackups
+        detail={current}
+        scope={scope}
+        workspaceTrusted={workspaceTrusted}
+        onRestored={handleRestored}
+      />
     </div>
   )
 }

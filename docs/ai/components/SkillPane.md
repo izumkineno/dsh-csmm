@@ -7,6 +7,7 @@
 - 详情：`src/UI-next/features/skills/SkillDetail.tsx`，具名导出 `SkillDetail`、`skillTitle` 与类型 `SkillDetailProps`。
 - 编辑器：`src/UI-next/features/skills/SkillEditor.tsx`，具名导出 `SkillEditor`、类型 `SkillEditorProps`。
 - DSH 源编辑器：`src/UI-next/features/skills/SkillSourceEditor.tsx`，具名导出 `SkillSourceEditor`、类型 `SkillSourceEditorProps`。
+- 备份：`src/UI-next/features/skills/SkillBackups.tsx`，具名导出 `SkillBackups`、类型 `SkillBackupsProps`。
 - 策略确认：`src/UI-next/features/skills/SkillPolicyModal.tsx`，具名导出 `SkillPolicyModal`、类型 `SkillPolicyModalProps`。
 - 纯函数：`selectors.ts`（可见性/筛选/分组/详情/计数/策略动作/配置集归属、草稿/预览/记录构造）、`sourceLabels.ts`（来源标签、锁定文案、策略状态）、`commands.ts`（`skill.policy/toggle/delete/save/copy` 的 `CommandInput`）、`importSkills.ts`（`planSkillImport`/`readSkillFileSources`：来源选择、跳过/拒绝原因、800000 字节校验、唯一 ASCII 名）。
 - 导入：`ImportDialog.tsx` 的 `ImportDialog`（antd Upload 多文件/目录、预检摘要、未受信任禁用）。
@@ -16,7 +17,7 @@
 
 把插件技能与 DSH 技能目录接进新 UI：左侧按“本插件技能 + 每个 DSH 来源”分组，支持搜索、状态筛选、DSH 来源筛选、计数与折叠；右侧展示插件技能元数据与正文，或 DSH 技能的来源/根优先级/作用域策略/路径/调用策略/说明与 SKILL.md；DSH 策略经确认弹窗写入当前作用域，保存后刷新目录并提示宿主重注册。插件技能支持预览/编辑 SKILL.md、草稿偏离、保存/还原、继承时默认写当前工作区覆盖或显式写全局、启停、复制到另一作用域、删除并同步移除配置集引用、从 `.md`/`.markdown` 或含 `SKILL.md` 的目录导入并追加到本层生效组。DSH 详情在预览/源文件两个 Tab 间切换；工作区 project 来源的源文件可直接编辑，保存走 SHA-256 CAS，冲突时保留本地文本，只读来源说明原因并可复制到工作区。
 
-WP4.1 覆盖列表、详情、正文加载缓存与策略（K1–K3、K6）；WP4.2 的 S1 已接入插件技能编辑、删除、复制与启停（K4–K5/K7 的编辑部分），S2 已接入 Markdown 导入（`.md`/`.markdown` 与含 `SKILL.md` 的目录）；WP4.3 的 S3 已接入 DSH 工作区 project 源文件编辑、冲突处理与只读复制入口。S4 的备份列表与恢复仍未接入。
+WP4.1 覆盖列表、详情、正文加载缓存与策略（K1–K3、K6）；WP4.2 的 S1 已接入插件技能编辑、删除、复制与启停（K4–K5/K7 的编辑部分），S2 已接入 Markdown 导入（`.md`/`.markdown` 与含 `SKILL.md` 的目录）；WP4.3 的 S3 已接入 DSH 工作区 project 源文件编辑、冲突处理与只读复制入口；S4 已接入同一来源的历史备份列表、二次确认恢复与迟到响应丢弃。
 
 ## Props
 
@@ -52,6 +53,9 @@ WP4.1 覆盖列表、详情、正文加载缓存与策略（K1–K3、K6）；WP
 | `SkillSourceEditor` | scope / workspaceTrusted                                            | Scope / boolean                     | 是        | 保存作用域与工作区信任；未受信任只读          |
 | `SkillSourceEditor` | onDetailChange / onCopyToWorkspace                                  | 回调                                | 否        | 保存/重载回写详情、复制到工作区入口           |
 | `SkillSourceEditor` | copyingToWorkspace                                                  | boolean                             | 否        | 复制按钮的加载态                              |
+| `SkillBackups`      | detail                                                              | DshSkillDetail                      | 是        | 当前 DSH 详情；决定来源、路径与 CAS SHA       |
+| `SkillBackups`      | scope / workspaceTrusted                                            | Scope / boolean                     | 是        | 只有工作区作用域且受信任时请求备份            |
+| `SkillBackups`      | onRestored                                                          | (detail: DshSkillDetail) => void    | 否        | 恢复成功回写编辑器与 dshDoc                   |
 | `SkillPolicyModal`  | skill                                                               | DshSkill                            | 是        | 要写入策略的 DSH 技能                         |
 | `SkillPolicyModal`  | action                                                              | DshPolicyAction                     | 是        | 启用/停用/继承/恢复默认                       |
 | `SkillPolicyModal`  | scopeKind                                                           | global                              | workspace | 是                                            | 写入作用域说明         |
@@ -73,14 +77,15 @@ WP4.1 覆盖列表、详情、正文加载缓存与策略（K1–K3、K6）；WP
 - 启停、复制、删除都走队列：删除本层定义时同批 `skill.delete` + 受影响配置集 `group.save`；继承定义在当前工作区删除等价于写入 `enabled:false` 的本层覆盖。复制目标为另一作用域，已在目标定义时只提示不写。
 - 导入先经 `ImportDialog` 收集文件：`readSkillFileSources` 按顺序读取正文，`planSkillImport` 复用 `selectSkillSources`/`parseSkillMarkdown` 生成候选、跳过原因与拒绝项；确认后每条候选一个 `skill.save`，用 `continueOnError` 保留已成功项并按文件路径汇总失败。成功后刷新目录、选中最后一个技能并按需加载正文；只把技能追加到当前作用域的本层生效组，继承的全局组不复制不改写。没有本层生效组时提示不会注入并提供“新建配置集并加入”；追加失败保留已保存技能并提供“重试加入配置集”。未受信任工作区在读取文件前禁用入口。
 - DSH 源编辑器按 `scopeKey:name` 挂载，本地维护 raw/dirty 与七态（idle/loading/ready/saving/saved/error/conflict）。保存只对当前工作区 `project-dsh` 且信任的详情启用，先本地拒绝空正文与超 800000 字节，再调用 `host.saveDshSkillSource(name, raw, sha256, scope)`；成功经 `onDetailChange` 回写 `skills.dshDoc`，当前会话正文不自动刷新。`E_SKILL_CONFLICT` 进入 conflict，保留本地文本并显示冲突 SHA 前 12 位，提供复制我的版本与重新载入；脏草稿重新载入前二次确认。只读来源不渲染可保存 textarea，只显示原因与复制入口。Ctrl/Cmd+S 仅在可编辑时注册。
+- 备份列表只在可恢复时调用 `host.listDshSkillBackups(name, scope)`；恢复前二次确认，确认后以当前 `detail.sha256` 调用 `host.restoreDshSkillBackup(name, file, sha256, scope)`。成功用 `onRestored` 回写 raw/sha/path 并刷新列表；失败保留当前草稿与 restoreError。列表与恢复都带 generation key，作用域、技能或刷新变化后的迟到响应不写入。
 - 作用域切换由 `appReducer` 的 `resetPageState` 重置整个 `skills` 切片，选中项、正文缓存、DSH 详情与编辑草稿不会跨作用域残留。
 
 ## 依赖
 
-- antd 6：`Alert`、`Button`、`Checkbox`、`Descriptions`、`Input`、`Modal`、`Select`、`Space`、`Tabs`、`Tag`、`Typography`、`Upload`。
+- antd 6：`Alert`、`Button`、`Checkbox`、`Descriptions`、`Input`、`Modal`、`Select`、`Space`、`Table`、`Tabs`、`Tag`、`Typography`、`Upload`。
 - 共享：`ResourceListShell`、`EntityRow`、`StatusTag`、`DetailHeader`、`PanelDrawer`、`EmptyState`、`LoadingState`、`ErrorState`、`IconButton`、`MarkdownView`、`useCommandQueue`、`useConfirm`、`useCopy`、`useToast`。
-- 传输：`src/UI-next/data/host.ts` 的 `PanelHost.load/snapshot/listDshSkills/getSkillTexts/getDshSkill/saveDshSkillSource/send`；不直接 `fetch`。
-- 类型：`src/shared/types.ts` 的 `SkillSummary`、`DshSkill`、`DshSkillDetail`、`SkillCatalogResult`、`GroupRecord`、`CommandInput`。
+- 传输：`src/UI-next/data/host.ts` 的 `PanelHost.load/snapshot/listDshSkills/getSkillTexts/getDshSkill/saveDshSkillSource/listDshSkillBackups/restoreDshSkillBackup/send`；不直接 `fetch`。
+- 类型：`src/shared/types.ts` 的 `SkillSummary`、`DshSkill`、`DshSkillDetail`、`SkillSourceBackup`、`SkillCatalogResult`、`GroupRecord`、`CommandInput`。
 
 ## 用法
 
@@ -119,6 +124,8 @@ DSH 详情页的源文件 Tab 直接挂载编辑器：
 />
 ```
 
+`SkillBackups` 由 `SkillSourceEditor` 内部固定挂载，页面只需保证传入的 `detail`、`scope`、`workspaceTrusted` 是最新值；恢复成功通过 `onRestored` 回写详情。
+
 ## 禁忌
 
 - 不在页面里手写命令对象；`expectedRevision` 只由传输层注入。
@@ -138,17 +145,21 @@ DSH 详情页的源文件 Tab 直接挂载编辑器：
 - DSH 源保存不得跳过 `sha256` CAS、不得写非当前工作区 project 来源，也不得把只读来源渲染成可保存编辑器。
 - 冲突后不得自动覆盖或丢弃本地文本；保存按钮保持禁用，必须由用户选择复制或确认重新载入。
 - 当前会话已加载的正文不会因源文件保存自动刷新；文案不得暗示已热更新。
+- 备份只对当前工作区 `project-dsh` 技能开放；全局、插件、用户源与未受信任工作区不请求列表，也不显示可恢复按钮。
+- 恢复必须带当前 `detail.sha256` 并由二次确认触发；不得自动恢复或跳过 CAS；失败保留当前草稿，不把错误当成已恢复。
+- 列表与恢复响应必须按技能、作用域与刷新代次丢弃；切换后不得把旧备份或旧详情写进新选择。
 
 ## 测试
 
 - `tests/UI-next/features/skills/selectors.test.ts`（6）：插件/DSH 筛选与标签、来源分组与计数、策略动作与状态、生效技能/配置集归属、同名插件与 DSH 选择区分、草稿偏离/SKILL.md 预览/SkillRecord 构造。
 - `tests/UI-next/features/skills/commands.test.ts`（3）：策略命令的 `cwd` 条件、启停/删除命令、保存与复制命令。
 - `tests/UI-next/features/skills/SkillEditor.test.tsx`（4）：字段与变更回调、未修改时保存/还原禁用、继承时全局保存/还原入口、字节数与宿主错误不遮编辑器。
-- `tests/UI-next/features/skills/SkillSourceEditor.test.tsx`（7）：CAS 保存与回写、冲突保留与 SHA、重新载入确认/取消、空与超限本地拒绝、Ctrl+S、非冲突失败保留草稿、只读原因与复制入口。
+- `tests/UI-next/features/skills/SkillSourceEditor.test.tsx`（9）：CAS 保存与回写、冲突保留与 SHA、重新载入确认/取消、空与超限本地拒绝、Ctrl+S、非冲突失败保留草稿、只读原因与复制入口、备份恢复回写、恢复失败保留草稿。
+- `tests/UI-next/features/skills/SkillBackups.test.tsx`（10）：列表时间/字节/SHA 与恢复动作、加载、空态、错误重试、取消确认、成功恢复与列表刷新、失败保留、非工作区不请求、迟到列表与迟到恢复丢弃。
 - `tests/UI-next/features/skills/SkillsPage.test.tsx`（28）：列表/详情/正文加载与配置集、策略保存/失败、作用域迟到丢弃、正文失败重试、窄宽 Drawer、编辑保存/失败保留、Ctrl+S、还原、继承默认覆盖、显式全局保存、删除/取消/失败、同名 DSH 回退、复制、启停、超字节拒绝、正文缺失禁用编辑；DSH 详情切源文件 Tab 并保存；导入成功/部分失败/未受信任/取消、无本层组新建、工作区本层组追加、继承全局组不追加、新建与追加失败重试。
 - `tests/UI-next/features/skills/importSkills.test.ts`（11）：无 frontmatter、引号与调用策略、zip/非 md、同显示名与同 ASCII 名跳过、中文唯一 ASCII、来源大小与解析后超限、目录优先 SKILL.md 与歧义目录、仅比较目标作用域、逐文件读取失败。
 - `tests/UI-next/app/state/reducer.test.ts`（2 条技能相关）：作用域切换清空技能选中与 DSH 详情缓存；技能草稿按名保留/清理。
-- 技能页相关合计 61 条（WP4.1 14 + WP4.2 S1 19 + WP4.2 S2 20 + WP4.3 S3 8）；全套见 `npm run test:next`（46 files / 244 tests）。
+- 技能页相关合计 73 条（WP4.1 14 + WP4.2 S1 19 + WP4.2 S2 20 + WP4.3 S3 8 + S4 12）；全套见 `npm run test:next`（47 files / 256 tests）。
 
 ## 变更记录
 
@@ -156,4 +167,5 @@ DSH 详情页的源文件 Tab 直接挂载编辑器：
 - 2026-12-03 WP4.2 S1 接入技能编辑器：Tabs 预览/编辑、五字段草稿与脏标记、保存/还原/Ctrl+S、继承默认工作区覆盖与显式全局保存、800000 字节拒绝、启停、复制、本层删除并同批移除配置集引用、继承停用；新增 SkillEditor 4 条与页面 12 条，技能相关合计 33 条。
 - 2026-12-03 WP4.2 S2 接入 Markdown 导入：ImportDialog 多文件/目录、预检候选与跳过/拒绝原因、逐条 `skill.save` 且保留成功项、本层生效组追加与新建/追加失败重试、未受信任禁用；新增 importSkills 11 条与页面 9 条，技能相关合计 53 条。
 - 2026-12-03 WP4.3 S3 接入 DSH 源编辑器：SkillDetail 预览/源文件 Tabs、工作区 project 源文件 CAS 保存、空/超 800000 字节本地拒绝、冲突保留与 SHA/复制/重载、脏草稿重载确认、只读原因与复制入口；新增 SkillSourceEditor 7 条与页面 1 条，技能相关合计 61 条。
-- 与旧 UI 的差异：DSH 列表改为“本插件技能 + 按来源的扁平分组”（`DSH · 来源`），不再嵌套一层；窄宽详情统一进 `PanelDrawer`；策略不再维护草稿表，确认前不写任何状态。全局保存失败不保留确认弹窗（旧 UI 保留），改用错误提示 + 草稿保留；DSH 源编辑 S3 已接入，备份恢复仍留在 S4。
+- 2026-12-04 WP4.3 S4 接入备份列表与恢复：仅当前工作区 project-dsh、加载/空/错误与重试、二次确认后带当前 SHA 恢复、成功回写并刷新、失败保留草稿、非工作区不请求、迟到列表/恢复丢弃；新增 SkillBackups 10 条与源编辑器集成 2 条，技能相关合计 73 条。
+- 与旧 UI 的差异：DSH 列表改为“本插件技能 + 按来源的扁平分组”（`DSH · 来源`），不再嵌套一层；窄宽详情统一进 `PanelDrawer`；策略不再维护草稿表，确认前不写任何状态。全局保存失败不保留确认弹窗（旧 UI 保留），改用错误提示 + 草稿保留；DSH 源编辑与备份恢复均已接入。

@@ -1011,6 +1011,22 @@ button.csmm-entity-row-main:focus-visible {
   overflow-wrap: anywhere;
 }
 
+.csmm-skill-backups {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--csmm-line);
+}
+
+.csmm-skill-backups-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 @container csmm-shell (max-width: 1023px) {
   .csmm-skills-layout {
     grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);

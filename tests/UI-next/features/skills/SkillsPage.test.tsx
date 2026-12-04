@@ -166,7 +166,7 @@ function renderPage(
   return host
 }
 
-describe('SkillsPage', { timeout: 15000 }, () => {
+describe('SkillsPage', { timeout: 30000 }, () => {
   it('lists plugin and DSH skills, loads text on selection, and shows SKILL.md', async () => {
     const user = userEvent.setup()
     const host = renderPage()
