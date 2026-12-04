@@ -9,8 +9,8 @@ import { createSnapshot } from '../fixtures/snapshot'
 
 const snapshot = createSnapshot({ revision: 3 })
 
-describe('NextApp', () => {
-  it('shows the four tabs, reads bootstrap and switches to MCP', async () => {
+describe('NextApp', { timeout: 20000 }, () => {
+  it('switches across all four real pages', async () => {
     const user = userEvent.setup()
     render(
       <AppProviders
@@ -23,7 +23,18 @@ describe('NextApp', () => {
     expect(screen.getByRole('tab', { name: /提示词/ })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: /MCP/ })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '提示词' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /新建自定义/ })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: /技能/ }))
+    expect(screen.getByRole('heading', { name: '技能' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /导入技能/ })).toBeInTheDocument()
+
     await user.click(screen.getByRole('tab', { name: /MCP/ }))
     expect(screen.getByRole('heading', { name: 'MCP 服务器' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /新建服务器/ })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: /配置集/ }))
+    expect(screen.getByRole('heading', { name: '配置集' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /新配置集/ })).toBeInTheDocument()
   })
 })

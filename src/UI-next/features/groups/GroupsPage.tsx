@@ -463,6 +463,9 @@ export function GroupsPage() {
           model={previewModel}
           copying={previewCopying}
           onCopy={() => void copyPreview()}
+          loading={bootstrapStatus === 'loading'}
+          error={bootstrapError}
+          onRetry={() => void reloadBootstrap()}
         />
       </PreviewDrawer>
 

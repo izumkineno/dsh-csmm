@@ -1,4 +1,6 @@
 import { Button, Card, Collapse, Descriptions, Empty, Progress, Space, Tag, Typography } from 'antd'
+import { ErrorState } from '../../shared/ui/ErrorState'
+import { LoadingState } from '../../shared/ui/LoadingState'
 import type { PreviewModel, PreviewRow } from './selectors'
 import { budgetPercentText, formatWindow } from './tokenEstimate'
 
@@ -6,6 +8,9 @@ export interface PreviewPanelProps {
   model: PreviewModel
   copying?: boolean
   onCopy: () => void
+  loading?: boolean
+  error?: unknown
+  onRetry?: () => void
 }
 
 const LEVEL_TEXT: Record<PreviewModel['level'], { label: string; tone: string }> = {
@@ -49,7 +54,28 @@ function PreviewRowView({ row }: { row: PreviewRow }) {
   )
 }
 
-export function PreviewPanel({ model, copying = false, onCopy }: PreviewPanelProps) {
+export function PreviewPanel({
+  model,
+  copying = false,
+  onCopy,
+  loading = false,
+  error,
+  onRetry,
+}: PreviewPanelProps) {
+  if (error !== null && error !== undefined) {
+    return (
+      <div className="csmm-preview-panel" aria-label="上下文预览">
+        <ErrorState error={error} title="预览数据读取失败" onRetry={onRetry} />
+      </div>
+    )
+  }
+  if (loading) {
+    return (
+      <div className="csmm-preview-panel" aria-label="上下文预览">
+        <LoadingState label="正在读取预览数据" rows={4} />
+      </div>
+    )
+  }
   const budget = model.breakdown
   const level = LEVEL_TEXT[model.level]
   const composition: Array<[string, number]> = [
