@@ -22,6 +22,7 @@ import { useToast } from '../../shared/hooks/useToast'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { PanelDrawer } from '../../shared/ui/PanelDrawer'
 import { ResourceListShell } from '../../shared/ui/ResourceListShell'
+import { useRegisterDirty } from '../../app/DirtyState'
 import { usePanelHost } from '../../app/PanelHostProvider'
 import { useDispatch } from '../../app/state/DispatchContext'
 import {
@@ -236,6 +237,7 @@ export function SkillsPage() {
   }, [plugin, pluginText])
   const pluginDraft = plugin ? (drafts[plugin.name] ?? pluginBase) : null
   const pluginDirty = Boolean(pluginDraft && pluginBase && skillDraftDirty(pluginDraft, pluginBase))
+  useRegisterDirty('skills-plugin-draft', pluginDirty)
   const inherited = Boolean(plugin && plugin.scope === 'global' && scope.kind === 'workspace')
   const localPlugin = Boolean(
     plugin &&

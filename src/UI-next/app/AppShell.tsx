@@ -7,11 +7,24 @@ import { TopBar } from './TopBar'
 import { selectMainFocusRequest } from './state/selectors'
 import { useUiSelector } from './state/StateContext'
 import { usePanelNavigation } from './usePanelNavigation'
+import { useConfirm } from '../shared/hooks/useConfirm'
+import { useDirtyGuard } from '../shared/hooks/useDirtyGuard'
+import { useAnyDirty } from './DirtyState'
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { refresh, switchScope, refreshing } = usePanelNavigation()
   const mainFocusRequest = useUiSelector(selectMainFocusRequest)
   const mainRef = useRef<HTMLElement>(null)
+  const confirm = useConfirm()
+  const dirty = useAnyDirty()
+  const guard = useDirtyGuard(dirty, () =>
+    confirm({
+      title: '有未保存的更改',
+      content: '刷新或切换作用域会丢失当前未保存的编辑。',
+      okText: '放弃更改并继续',
+      cancelText: '继续编辑',
+    }),
+  )
 
   useEffect(() => {
     if (mainFocusRequest === 0) return
@@ -19,10 +32,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [mainFocusRequest])
 
   const handleRefresh = () => {
-    void refresh()
+    void guard().then((ok) => {
+      if (ok) void refresh()
+    })
   }
   const handleSwitchScope = (scope: Scope) => {
-    void switchScope(scope)
+    void guard().then((ok) => {
+      if (ok) void switchScope(scope)
+    })
   }
 
   return (

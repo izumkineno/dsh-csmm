@@ -13,6 +13,7 @@ import { useCommandQueue } from '../../shared/hooks/useCommandQueue'
 import { useConfirm } from '../../shared/hooks/useConfirm'
 import { useToast } from '../../shared/hooks/useToast'
 import { useDispatch } from '../../app/state/DispatchContext'
+import { useRegisterDirty } from '../../app/DirtyState'
 import { useCatalog, useGroups, useSession } from '../../app/state/StateContext'
 import {
   buildGroupResources,
@@ -86,6 +87,7 @@ export function GroupEditor({ group }: GroupEditorProps) {
   const policyDrafts = groups.policyDrafts[group.id]
   const policyCount = selectPolicyDraftCount(policyDrafts)
   const dirty = name !== group.name || groupItemsDirty(items, group.items) || policyCount > 0
+  useRegisterDirty('group-editor:' + group.id, dirty && editable)
   const status = groupStatusLabel(group, activeGroupId, scope)
 
   const resources = useMemo(

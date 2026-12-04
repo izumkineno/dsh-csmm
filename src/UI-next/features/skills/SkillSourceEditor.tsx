@@ -3,6 +3,7 @@ import { Alert, Button, Input, Space, Tag, Typography } from 'antd'
 import type { DshSkillDetail, Scope } from '../../../shared/types'
 import { MAX_SKILL_TEXT_BYTES, byteLengthUtf8 } from '../../../shared/skillMarkdown'
 import { useCopy } from '../../shared/hooks/useCopy'
+import { useRegisterDirty } from '../../app/DirtyState'
 import { useConfirm } from '../../shared/hooks/useConfirm'
 import { useToast } from '../../shared/hooks/useToast'
 import { formatHostError } from '../../shared/lib/errors'
@@ -120,6 +121,7 @@ export function SkillSourceEditor({
     Boolean(detail.path)
   const hasRaw = current.raw !== undefined
   const dirty = hasRaw && raw !== current.raw
+  useRegisterDirty('skill-source:' + detail.name, dirty)
   const busy = status === 'loading' || status === 'saving'
   const reason = readOnlyReason(detail, scope, workspaceTrusted)
 

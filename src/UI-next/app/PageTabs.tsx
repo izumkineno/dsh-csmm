@@ -10,6 +10,9 @@ import {
 } from './state/selectors'
 import { useCatalogSelector, useSessionSelector, useUiSelector } from './state/StateContext'
 import { useDispatch } from './state/DispatchContext'
+import { useConfirm } from '../shared/hooks/useConfirm'
+import { useDirtyGuard } from '../shared/hooks/useDirtyGuard'
+import { useAnyDirty } from './DirtyState'
 
 function countBadge(count: number) {
   return (
@@ -30,6 +33,16 @@ export function PageTabs() {
   const promptCount = selectPromptCounts(customs, sections, live, scope).all
   const tab = useUiSelector(selectUiTab)
   const dispatch = useDispatch()
+  const confirm = useConfirm()
+  const dirty = useAnyDirty()
+  const guard = useDirtyGuard(dirty, () =>
+    confirm({
+      title: '有未保存的更改',
+      content: '切换页签会丢失当前未保存的编辑。',
+      okText: '放弃更改并切换',
+      cancelText: '继续编辑',
+    }),
+  )
   const items = [
     {
       key: 'prompt',
@@ -62,7 +75,10 @@ export function PageTabs() {
         activeKey={tab}
         items={items}
         onChange={(key) => {
-          if (isPageTab(key)) dispatch({ type: 'ui/tabChanged', tab: key })
+          if (!isPageTab(key) || key === tab) return
+          void guard().then((ok) => {
+            if (ok) dispatch({ type: 'ui/tabChanged', tab: key })
+          })
         }}
         tabBarGutter={18}
         tabBarStyle={{ marginBottom: 0 }}
