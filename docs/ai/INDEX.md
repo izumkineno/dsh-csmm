@@ -1,8 +1,8 @@
 # AI 索引
 
-> 面向 agent 的仓库地图。**A 层**（本文件）按“我要改什么”路由到实现、契约、测试与约束；**B 层**在 [components/README.md](components/README.md)，每个组件一篇；**C 层** `symbols.json` 由 WP7.1 生成。
+> 面向 agent 的仓库地图。**A 层**（本文件）按“我要改什么”路由到实现、契约、测试与约束；**B 层**在 [components/README.md](components/README.md)，每个组件一篇；**C 层** [symbols.json](symbols.json) 由 `npm run symbols:gen` 从 src 导出生成，`npm run symbols:check` 校验与源码一致。
 >
-> 迁移状态：生产入口仍是旧 MVVM UI（`src/UI`），迁移期只读；新 UI（`src/UI-next`，antd 6）通过 `index.next.html` 对比，尚未切换。Phase 0 已完成，Phase 1 的 WP1.0 状态骨架与四页占位、WP1.0.1 单例写队列/作用域契约、WP1.1 主题与 ConfigProvider、WP1.2 Shell、WP1.3 共享 UI/hook、WP1.4 Markdown/frontmatter、WP1.5 Shell 文档种子、WP1.6 共享层冻结、Phase 1 G2（共享组件测试 + a11y 键盘走查 + 冻结复核）、Phase 2 WP2.1 MCP 页与 WP2.2 试点评估/G3 已落地；Phase 3 WP3.1 提示词页已落地（列表/详情/自定义编辑/复制/Markdown）；Phase 4 WP4.1 技能页、WP4.2 S1 技能编辑与 S2 Markdown 导入、WP4.3 S3 DSH 源编辑器与 S4 备份恢复、Phase 5 WP5.1 配置集页与 WP5.2 上下文预览、WP6.2 S5 MCP 尾部 parity（OAuth/重启/原文/配置集归属）、WP6.1 S6 四页集成与预览三态、WP6.2 S7 全量 parity 矩阵与 R-A4 备份恢复演练（含 dirty guard）、WP6.3 S8 三断点/主题/键盘/200%/CSP/规模走查已落地；WP6.4 S9 组件文档覆盖与索引门禁已落地。路线以“旧 UI 当前实现 + 新 UI 目标落点”并列给出；新 UI 目录尚未创建的路径用行内代码标注。
+> 迁移状态：生产入口仍是旧 MVVM UI（`src/UI`），迁移期只读；新 UI（`src/UI-next`，antd 6）通过 `index.next.html` 对比，尚未切换。Phase 0 已完成，Phase 1 的 WP1.0 状态骨架与四页占位、WP1.0.1 单例写队列/作用域契约、WP1.1 主题与 ConfigProvider、WP1.2 Shell、WP1.3 共享 UI/hook、WP1.4 Markdown/frontmatter、WP1.5 Shell 文档种子、WP1.6 共享层冻结、Phase 1 G2（共享组件测试 + a11y 键盘走查 + 冻结复核）、Phase 2 WP2.1 MCP 页与 WP2.2 试点评估/G3 已落地；Phase 3 WP3.1 提示词页已落地（列表/详情/自定义编辑/复制/Markdown）；Phase 4 WP4.1 技能页、WP4.2 S1 技能编辑与 S2 Markdown 导入、WP4.3 S3 DSH 源编辑器与 S4 备份恢复、Phase 5 WP5.1 配置集页与 WP5.2 上下文预览、WP6.2 S5 MCP 尾部 parity（OAuth/重启/原文/配置集归属）、WP6.1 S6 四页集成与预览三态、WP6.2 S7 全量 parity 矩阵与 R-A4 备份恢复演练（含 dirty guard）、WP6.3 S8 三断点/主题/键盘/200%/CSP/规模走查已落地；WP6.4 S9 组件文档覆盖与索引门禁已落地；WP7.1 S10 symbols 索引生成与例外清单已落地（826 symbols/157 files，空例外）。路线以“旧 UI 当前实现 + 新 UI 目标落点”并列给出；新 UI 目录尚未创建的路径用行内代码标注。
 >
 > 维护：新增/修改页面、组件、RPC、`Command`，必须更新本文件与组件文档，并跑 `npm run index:check`。
 
@@ -11,7 +11,7 @@
 - [AGENTS.md](../../AGENTS.md)：硬规则、命令、提交规范。
 - [README.md](../../README.md)：安装、存储布局、RPC、限制。
 - [components/README.md](components/README.md)：组件文档模板与清单。
-- [exceptions.json](exceptions.json)：索引豁免及到期工作包。
+- [exceptions.json](exceptions.json)：索引豁免清单（当前为空；每条必须 path/reason，不得用于普通组件）。
 - [docs/SKILL-PROMPT-SEMANTICS.md](../SKILL-PROMPT-SEMANTICS.md)：技能与提示词语义。
 
 ## 按任务路由
@@ -124,13 +124,14 @@
 
 ### 改构建 / 测试 / 规范
 
-- [vite.config.ts](../../vite.config.ts)（双入口 + RPC 代理）、[scripts/build.mjs](../../scripts/build.mjs)（host/client 两段 minify + metafile）、[scripts/check-bundle.mjs](../../scripts/check-bundle.mjs)（预算）、[scripts/check-ai-index.mjs](../../scripts/check-ai-index.mjs)（本索引检查）。
-- [package.json](../../package.json)：`verify` 是总门禁；`test:legacy` 迁移期保留。
+- [vite.config.ts](../../vite.config.ts)（双入口 + RPC 代理）、[scripts/build.mjs](../../scripts/build.mjs)（host/client 两段 minify + metafile）、[scripts/check-bundle.mjs](../../scripts/check-bundle.mjs)（预算）、[scripts/gen-ai-symbols.mjs](../../scripts/gen-ai-symbols.mjs)（符号索引生成/校验）、[scripts/check-ai-index.mjs](../../scripts/check-ai-index.mjs)（本索引与 symbols 必填检查）。
+- [package.json](../../package.json)：`verify` 是总门禁；`symbols:gen` / `symbols:check` 维护 C 层；`test:legacy` 迁移期保留。
 - [eslint.config.js](../../eslint.config.js)、[.prettierrc](../../.prettierrc)、[vitest.config.ts](../../vitest.config.ts)、[tests/setup.ts](../../tests/setup.ts)。
 - 约束：新增依赖先量 raw/gzip；client 预算 1.6 MB raw / 500 KB gzip；build 必须 minify；旧测试账本在 `.omd/specs/ui-migration-test-ledger.md`。
 
 ### 改 AI 索引 / 文档
 
-- 本文件是 A 层唯一入口；组件文档模板在 [components/README.md](components/README.md)；豁免在 [exceptions.json](exceptions.json)。
-- 检查器：[scripts/check-ai-index.mjs](../../scripts/check-ai-index.mjs)。
-- 规则：新增导出组件必须有组件文档；新增页面必须有路由行；链接必须可点；`npm run index:check` 必须过。
+- 本文件是 A 层唯一入口；组件文档模板在 [components/README.md](components/README.md)；C 层符号索引在 [symbols.json](symbols.json)；豁免在 [exceptions.json](exceptions.json)。
+- 生成器：[scripts/gen-ai-symbols.mjs](../../scripts/gen-ai-symbols.mjs)；修改 `src/` 导出后跑 `npm run symbols:gen`，不要手改 `symbols.json`。
+- 检查器：[scripts/check-ai-index.mjs](../../scripts/check-ai-index.mjs)；`npm run index:check` 先跑 `symbols:check`，再检查链接/必填文件/组件标题。
+- 规则：新增导出组件必须有组件文档；新增页面必须有路由行；链接必须可点；symbols 必须与源码一致；`npm run index:check` 必须过。

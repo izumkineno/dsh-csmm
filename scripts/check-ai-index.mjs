@@ -7,6 +7,7 @@ const indexPath = resolve(root, 'docs/ai/INDEX.md')
 const componentsDir = resolve(root, 'docs/ai/components')
 const componentsReadme = resolve(componentsDir, 'README.md')
 const exceptionsPath = resolve(root, 'docs/ai/exceptions.json')
+const symbolsPath = resolve(root, 'docs/ai/symbols.json')
 const agentsPath = resolve(root, 'AGENTS.md')
 const requireLinks = process.argv.includes('--require-links')
 
@@ -16,6 +17,7 @@ const required = [
   [indexPath, 'docs/ai/INDEX.md'],
   [componentsReadme, 'docs/ai/components/README.md'],
   [exceptionsPath, 'docs/ai/exceptions.json'],
+  [symbolsPath, 'docs/ai/symbols.json'],
 ]
 
 for (const [path, label] of required) {
