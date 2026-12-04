@@ -635,6 +635,26 @@ button.csmm-entity-row-main:focus-visible {
   font-size: 12px;
 }
 
+.csmm-mcp-group-link {
+  height: auto;
+  padding-inline: 0;
+}
+
+.csmm-mcp-raw {
+  max-height: 50vh;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--csmm-line);
+  border-radius: var(--csmm-radius);
+  background: var(--csmm-panel-2);
+  font-family: var(--csmm-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .csmm-mcp-instructions {
   margin-bottom: 0 !important;
 }

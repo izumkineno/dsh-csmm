@@ -3,9 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { AppProviders } from '../../../../src/UI-next/app/AppProviders'
 import { createAppStateFromSnapshot } from '../../../../src/UI-next/app/state/reducer'
+import { useGroups, useUi } from '../../../../src/UI-next/app/state/StateContext'
 import type { PanelHost } from '../../../../src/UI-next/data/host'
 import { McpPage } from '../../../../src/UI-next/features/mcp/McpPage'
-import type { McpServerRecord, Scope, Snapshot } from '../../../../src/shared/types'
+import type { GroupRecord, McpServerRecord, Scope, Snapshot } from '../../../../src/shared/types'
 import { createFakePanelHost } from '../../fixtures/host'
 import { createBootstrap, createSnapshot } from '../../fixtures/snapshot'
 
@@ -29,18 +30,34 @@ function server(patch: Partial<McpServerRecord> = {}): McpServerRecord {
   }
 }
 
-function snapshot(servers: McpServerRecord[]): Snapshot {
-  return createSnapshot({ revision: 7, bootstrap: { servers } })
+function snapshot(servers: McpServerRecord[], groups: GroupRecord[] = []): Snapshot {
+  return createSnapshot({ revision: 7, bootstrap: { servers, groups } })
+}
+
+function StateProbe() {
+  const ui = useUi()
+  const groups = useGroups()
+  const focus = groups.focusItem
+  return (
+    <output data-testid="probe">
+      {ui.tab}|{focus ? `${focus.kind}:${focus.name}` : 'none'}
+    </output>
+  )
 }
 
 function renderPage(
   servers: McpServerRecord[],
   host: PanelHost = createFakePanelHost(),
   scope: Scope = { kind: 'global' },
+  groups: GroupRecord[] = [],
 ) {
   render(
-    <AppProviders host={host} initialState={createAppStateFromSnapshot(snapshot(servers), scope)}>
+    <AppProviders
+      host={host}
+      initialState={createAppStateFromSnapshot(snapshot(servers, groups), scope)}
+    >
       <McpPage />
+      <StateProbe />
     </AppProviders>,
   )
   return host
@@ -327,5 +344,128 @@ describe('McpPage', { timeout: 15000 }, () => {
     await user.click(screen.getByRole('button', { name: /重\s*试/ }))
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2))
     expect(await screen.findByRole('button', { name: /^本地文件/ })).toBeInTheDocument()
+  })
+
+  it('toggles OAuth through mcp.save and reports the new state', async () => {
+    const user = userEvent.setup()
+    const host = renderPage([server({ auth: 'oauth', oauth: false })])
+    const send = host.send as ReturnType<typeof vi.fn>
+
+    await user.click(screen.getByRole('button', { name: /^本地文件/ }))
+    const detail = screen.getByRole('region', { name: '服务器详情' })
+    expect(within(detail).getByText('OAuth（未登录）')).toBeInTheDocument()
+    await user.click(within(detail).getByRole('button', { name: 'OAuth 登录' }))
+
+    await waitFor(() => expect(send).toHaveBeenCalled())
+    expect(send.mock.calls[0][0]).toMatchObject({
+      type: 'mcp.save',
+      scope: { kind: 'global' },
+      server: { name: 'local', scope: 'global', oauth: true },
+    })
+    expect(await screen.findByText('OAuth 已开启。')).toBeInTheDocument()
+  })
+
+  it('reports a restart without pretending the host reconnected', async () => {
+    const user = userEvent.setup()
+    const host = renderPage([server()])
+
+    await user.click(screen.getByRole('button', { name: /^本地文件/ }))
+    const detail = screen.getByRole('region', { name: '服务器详情' })
+    await user.click(within(detail).getByRole('button', { name: '重启连接' }))
+
+    expect(await screen.findByText('正在重启服务器…')).toBeInTheDocument()
+    expect(host.send).not.toHaveBeenCalled()
+  })
+
+  it('shows a masked server definition and copies it', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.fn(async (_text: string) => undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    })
+    const raw = {
+      ...server({
+        name: 'remote',
+        label: '远程服务',
+        transport: 'http',
+        url: 'https://user:pass@mcp.example/mcp?token=secret&mode=fast',
+        auth: 'bearer',
+        envKeys: ['API_KEY'],
+        headerKeys: ['Authorization'],
+      }),
+      env: { API_KEY: 'sk-live-secret' },
+      headers: { Authorization: 'Bearer top-secret' },
+    } as unknown as McpServerRecord
+    try {
+      renderPage([raw])
+      await user.click(screen.getByRole('button', { name: /^远程服务/ }))
+      const detail = screen.getByRole('region', { name: '服务器详情' })
+      await user.click(within(detail).getByRole('button', { name: '查看原文' }))
+
+      const dialog = await screen.findByRole('dialog')
+      const text = dialog.textContent ?? ''
+      expect(text).toContain('"envKeys"')
+      expect(text).toContain('API_KEY')
+      expect(text).toContain('Authorization')
+      expect(text).toContain('token=***')
+      expect(text).not.toContain('sk-live-secret')
+      expect(text).not.toContain('top-secret')
+      expect(text).not.toContain('user:pass')
+
+      await user.click(within(dialog).getByRole('button', { name: '复制 JSON' }))
+      await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
+      expect(String(writeText.mock.calls[0][0])).toContain('"transport": "http"')
+      expect(await screen.findByText('已复制服务器原文')).toBeInTheDocument()
+    } finally {
+      Reflect.deleteProperty(navigator, 'clipboard')
+    }
+  })
+
+  it('lists the groups containing the server and focuses one in manage', async () => {
+    const user = userEvent.setup()
+    const groups: GroupRecord[] = [
+      {
+        id: 'g1',
+        name: '默认配置集',
+        scope: { kind: 'global' },
+        enabled: true,
+        items: [{ kind: 'mcp', name: 'local' }],
+      },
+      {
+        id: 'g2',
+        name: '其他配置集',
+        scope: { kind: 'global' },
+        enabled: true,
+        items: [{ kind: 'mcp', name: 'other' }],
+      },
+    ]
+    renderPage([server()], createFakePanelHost(), { kind: 'global' }, groups)
+
+    await user.click(screen.getByRole('button', { name: /^本地文件/ }))
+    const detail = screen.getByRole('region', { name: '服务器详情' })
+    expect(within(detail).getByRole('button', { name: '默认配置集' })).toBeInTheDocument()
+    expect(within(detail).queryByRole('button', { name: '其他配置集' })).not.toBeInTheDocument()
+
+    await user.click(within(detail).getByRole('button', { name: '默认配置集' }))
+    await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('manage|mcp:local'))
+  })
+
+  it('shows an unlisted hint when no group contains the server', async () => {
+    const user = userEvent.setup()
+    const groups: GroupRecord[] = [
+      {
+        id: 'g2',
+        name: '其他配置集',
+        scope: { kind: 'global' },
+        enabled: true,
+        items: [{ kind: 'mcp', name: 'other' }],
+      },
+    ]
+    renderPage([server()], createFakePanelHost(), { kind: 'global' }, groups)
+
+    await user.click(screen.getByRole('button', { name: /^本地文件/ }))
+    const detail = screen.getByRole('region', { name: '服务器详情' })
+    expect(within(detail).getByText('未列入配置集')).toBeInTheDocument()
   })
 })

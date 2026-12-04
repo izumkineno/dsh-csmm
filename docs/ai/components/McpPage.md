@@ -12,7 +12,7 @@
 
 ## 职责
 
-把 MCP 服务器从列表到详情的完整操作流接进新 UI：本层/继承分组、搜索、新建/编辑、启停、测试连接、删除确认、工具白名单选择与保存。页面只编排状态与命令，表单校验、地址回退、状态文案都放在可单测的纯函数里。
+把 MCP 服务器从列表到详情的完整操作流接进新 UI：本层/继承分组、搜索、新建/编辑、启停、测试连接、删除确认、工具白名单选择与保存。页面只编排状态与命令，表单校验、地址回退、状态文案都放在可单测的纯函数里。另补齐 MCP 尾部 parity：OAuth 登录/断开（走 `mcp.save`，继承定义保存为本层副本）、重启连接反馈（只提示，不伪造宿主重连）、查看脱敏原文并复制、显示所属配置集并跳转 manage。
 
 ## Props
 
@@ -32,6 +32,10 @@
 | `McpDetail`       | testing                                    | boolean                                     | 是   | 测试按钮 loading                  |
 | `McpDetail`       | testMessage                                | string                                      | 是   | 测试结果说明                      |
 | `McpDetail`       | onEdit/onToggle/onDelete/onTools/onTest    | () => void                                  | 是   | 详情动作                          |
+| `McpDetail`       | onOAuth                                    | () => void                                  | 是   | OAuth 登录/断开                   |
+| `McpDetail`       | onRestart                                  | () => void                                  | 是   | 重启连接反馈                      |
+| `McpDetail`       | groups                                     | GroupRecord[]                               | 是   | 包含该 MCP 的配置集               |
+| `McpDetail`       | onFocusGroup                               | (group: GroupRecord) => void                | 是   | 聚焦配置集并切 manage             |
 | `ServerFormModal` | open                                       | boolean                                     | 是   | 是否显示                          |
 | `ServerFormModal` | base                                       | McpServerRecord \| null                     | 是   | null 为新建，否则编辑             |
 | `ServerFormModal` | existingNames                              | string[]                                    | 是   | 名称重复校验                      |
@@ -48,6 +52,8 @@
 ## State / 副作用
 
 - 页面只保留 UI 局部状态：列表折叠键 `activeKeys`、工具保存中 `toolSaving`、工具弹窗 `toolOpen`；业务状态全部进 `AppState.mcp`。
+- `McpDetail` 本地 `rawOpen` 控制原文 Modal；JSON 由 `maskedServerDefinition` 构造，URL 账号/密码与敏感 query 值替换为 `***`，env/headers 只输出键名；复制走 `useCopy`，成功/失败都 toast。
+- OAuth 切换通过 `queue.run([toggleOAuthCommand(scope, server)])` 发 `mcp.save`，继承的全局定义会按当前作用域保存成本层副本；重启只 toast 复用 `copy.restart`，不调用 host；点击归属配置集 dispatch `groups/selected`、`groups/focusItem` 与 `ui/tabChanged('manage')`。
 - `useNarrowPanel` 用 `ResizeObserver` 观察页面根宽度；宽度小于 768 时详情改用 `PanelDrawer`，否则右侧内联详情。窗口没有 `ResizeObserver` 时退回 `window.resize`。
 - `reload` 由刷新/重试事件调用：先 dispatch `bootstrap/loading`，再 `host.load(scope, root)` 与 `host.snapshot()`，最后 dispatch `bootstrap/loaded`；没有渲染期 RPC。
 - 写操作全部走 `useCommandQueue().run([...])`：保存、启停、删除、工具保存各发一条 `CommandInput`；队列成功后自动 reload 快照。
@@ -58,9 +64,9 @@
 ## 依赖
 
 - antd 6：`Button`、`Space`、`Typography`、`Alert`、`Descriptions`、`Switch`、`Modal`、`Form`、`Input`、`Select`、`Collapse`、`Checkbox`、`Empty`、`Tag`。
-- 共享：`ResourceListShell`、`PanelDrawer`、`EntityRow`、`DetailHeader`、`StatusTag`、`EmptyState`、`ErrorState`、`IconButton`、`KeyValueEditor`、`useCommandQueue`、`useConfirm`、`useToast`。
+- 共享：`ResourceListShell`、`PanelDrawer`、`EntityRow`、`DetailHeader`、`StatusTag`、`EmptyState`、`ErrorState`、`IconButton`、`KeyValueEditor`、`useCommandQueue`、`useConfirm`、`useToast`、`useCopy`。
 - 传输：`src/UI-next/data/host.ts` 的 `PanelHost.load/snapshot/testConnection`；不直接 `fetch`。
-- 类型：`src/shared/types.ts` 的 `McpServerRecord`、`ToolRecord`、`ConnectionOutcome`、`CommandInput`。
+- 类型：`src/shared/types.ts` 的 `McpServerRecord`、`ToolRecord`、`GroupRecord`、`ConnectionOutcome`、`CommandInput`。
 
 ## 用法
 
@@ -91,7 +97,7 @@ const command = saveServerCommand(values, base, { kind: 'workspace', id })
 - `tests/UI-next/features/mcp/serverForm.test.ts`（9 条）：默认值/名称规则、编辑回填不回显密钥、oauth 优先、名称重复与改名、stdio/http 必填、键重复与重连窗口、stdio trim 与 secret 删除、bearer 去重 Authorization、空密钥保留。
 - `tests/UI-next/features/mcp/commands.test.ts`（4 条）：`mcp.save` 的 secrets 不进入 server、toggle/delete 的 scope、`mcp.tools` 全量工具、stdio/http 地址回退。
 - `tests/UI-next/features/mcp/selectors.test.ts`（5 条）：本层/继承分组、global 无继承组、按名选中、工具搜索与计数、状态/测试覆盖。
-- `tests/UI-next/features/mcp/McpPage.test.tsx`（13 条）：列表搜索与详情、编辑保存、测试连接、继承服务器停用确认、窄宽 PanelDrawer、工具选择保存、新建/删除/删除失败、启停、焦点归还、连接失败重试、加载→错误→恢复。
+- `tests/UI-next/features/mcp/McpPage.test.tsx`（18 条）：列表搜索与详情、编辑保存、测试连接、继承服务器停用确认、窄宽 PanelDrawer、工具选择保存、新建/删除/删除失败、启停、焦点归还、连接失败重试、加载→错误→恢复；S5 增 OAuth 切换写入、重启只反馈、原文脱敏与复制、配置集归属与跳转、无归属提示。
 - `tests/UI-next/shared/ui/ResourceListShell.test.tsx` 新增 1 条：未保存折叠状态时搜索再清空仍显示全部分组。
 - WP2.1 合计 25 条；WP2.2 增 `McpPage` 7 条，MCP 相关合计 32 条（含 `ResourceListShell` 1 条）；`npm run test:next` 为 31 files / 127 tests（另 `ThemeBridge` +1 条中文 locale）。
 - 深色真实入口证据：`.omd/baseline/next-wp21-list-dark.png`、`next-wp21-form-errors-dark.png`、`next-wp21-detail-dark.png`、`next-wp21-delete-confirm-dark.png`、`next-wp21-narrow-empty.png`。窄宽截图只证明列表/工具栏切换，Drawer 证据由 RTL 测试提供，因为强制 420px 容器时 antd Drawer 仍按全视口定位。
@@ -101,3 +107,4 @@ const command = saveServerCommand(values, base, { kind: 'workspace', id })
 
 - WP2.1：新增 MCP 页、表单纯函数、命令构造、页面 selectors 与 25 条测试；复用 `PanelDrawer` 处理窄宽详情；`ResourceListShell` 修复“无已保存折叠状态时清空搜索导致全部折叠”的共享层缺陷。
 - WP2.2：补 G3 证据与 7 条页面测试（新建/删除/删除失败/启停/焦点/连接失败/加载恢复）；Modal 关闭名随 `ThemeBridge` 中文化；宿主 `.csmm-main` 滚动锁与焦点归还落地。
+- WP6.2 S5：补 OAuth 登录/断开（`toggleOAuthCommand`）、重启反馈、脱敏原文 Modal/复制、配置集归属与 manage 跳转；`McpPage.test.tsx` 增 5 条，MCP 相关合计 37 条，全套 47 files / 261 tests。

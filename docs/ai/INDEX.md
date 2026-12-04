@@ -2,7 +2,7 @@
 
 > 面向 agent 的仓库地图。**A 层**（本文件）按“我要改什么”路由到实现、契约、测试与约束；**B 层**在 [components/README.md](components/README.md)，每个组件一篇；**C 层** `symbols.json` 由 WP7.1 生成。
 >
-> 迁移状态：生产入口仍是旧 MVVM UI（`src/UI`），迁移期只读；新 UI（`src/UI-next`，antd 6）通过 `index.next.html` 对比，尚未切换。Phase 0 已完成，Phase 1 的 WP1.0 状态骨架与四页占位、WP1.0.1 单例写队列/作用域契约、WP1.1 主题与 ConfigProvider、WP1.2 Shell、WP1.3 共享 UI/hook、WP1.4 Markdown/frontmatter、WP1.5 Shell 文档种子、WP1.6 共享层冻结、Phase 1 G2（共享组件测试 + a11y 键盘走查 + 冻结复核）、Phase 2 WP2.1 MCP 页与 WP2.2 试点评估/G3 已落地；Phase 3 WP3.1 提示词页已落地（列表/详情/自定义编辑/复制/Markdown）；Phase 4 WP4.1 技能页、WP4.2 S1 技能编辑与 S2 Markdown 导入、WP4.3 S3 DSH 源编辑器与 S4 备份恢复、Phase 5 WP5.1 配置集页与 WP5.2 上下文预览已落地。路线以“旧 UI 当前实现 + 新 UI 目标落点”并列给出；新 UI 目录尚未创建的路径用行内代码标注。
+> 迁移状态：生产入口仍是旧 MVVM UI（`src/UI`），迁移期只读；新 UI（`src/UI-next`，antd 6）通过 `index.next.html` 对比，尚未切换。Phase 0 已完成，Phase 1 的 WP1.0 状态骨架与四页占位、WP1.0.1 单例写队列/作用域契约、WP1.1 主题与 ConfigProvider、WP1.2 Shell、WP1.3 共享 UI/hook、WP1.4 Markdown/frontmatter、WP1.5 Shell 文档种子、WP1.6 共享层冻结、Phase 1 G2（共享组件测试 + a11y 键盘走查 + 冻结复核）、Phase 2 WP2.1 MCP 页与 WP2.2 试点评估/G3 已落地；Phase 3 WP3.1 提示词页已落地（列表/详情/自定义编辑/复制/Markdown）；Phase 4 WP4.1 技能页、WP4.2 S1 技能编辑与 S2 Markdown 导入、WP4.3 S3 DSH 源编辑器与 S4 备份恢复、Phase 5 WP5.1 配置集页与 WP5.2 上下文预览、WP6.2 S5 MCP 尾部 parity（OAuth/重启/原文/配置集归属）已落地。路线以“旧 UI 当前实现 + 新 UI 目标落点”并列给出；新 UI 目录尚未创建的路径用行内代码标注。
 >
 > 维护：新增/修改页面、组件、RPC、`Command`，必须更新本文件与组件文档，并跑 `npm run index:check`。
 
@@ -27,16 +27,16 @@
   - [ServerForm.tsx](../../src/UI/view/components/modals/ServerForm.tsx)：添加/编辑表单、密钥只写不读、删除密钥二次确认。
   - [actions/modals.ts](../../src/UI/viewmodel/actions/modals.ts) 的 `openServerForm` / `saveServer`（:165）：`openServerForm` / `saveServer` 与作用域覆盖逻辑。
 - 新 UI 落点（WP2.1 已落地）：
-  - [McpPage.tsx](../../src/UI-next/features/mcp/McpPage.tsx)：页面组合、刷新、窄宽切换与命令队列；[McpList.tsx](../../src/UI-next/features/mcp/McpList.tsx) 导出 `McpRow`；[McpDetail.tsx](../../src/UI-next/features/mcp/McpDetail.tsx)；[ServerFormModal.tsx](../../src/UI-next/features/mcp/ServerFormModal.tsx)；[ToolPicker.tsx](../../src/UI-next/features/mcp/ToolPicker.tsx)。
-  - 纯函数：[serverForm.ts](../../src/UI-next/features/mcp/serverForm.ts)（表单模型/校验/记录构造）、[selectors.ts](../../src/UI-next/features/mcp/selectors.ts)（分组/工具/状态）、[commands.ts](../../src/UI-next/features/mcp/commands.ts)（`mcp.save/toggle/delete/tools`）。
+  - [McpPage.tsx](../../src/UI-next/features/mcp/McpPage.tsx)：页面组合、刷新、窄宽切换与命令队列；[McpList.tsx](../../src/UI-next/features/mcp/McpList.tsx) 导出 `McpRow`；[McpDetail.tsx](../../src/UI-next/features/mcp/McpDetail.tsx)；[ServerFormModal.tsx](../../src/UI-next/features/mcp/ServerFormModal.tsx)；[ToolPicker.tsx](../../src/UI-next/features/mcp/ToolPicker.tsx)；详情含 OAuth/重启/脱敏原文/配置集归属。
+  - 纯函数：[serverForm.ts](../../src/UI-next/features/mcp/serverForm.ts)（表单模型/校验/记录构造）、[selectors.ts](../../src/UI-next/features/mcp/selectors.ts)（分组/工具/状态）、[commands.ts](../../src/UI-next/features/mcp/commands.ts)（`mcp.save/toggle/delete/tools`、`toggleOAuthCommand`、`maskedServerDefinition`）。
   - 页面状态：[mcp/state.ts](../../src/UI-next/features/mcp/state.ts)；action 与 reducer 在 [app/state/types.ts](../../src/UI-next/app/state/types.ts)、[app/state/reducer.ts](../../src/UI-next/app/state/reducer.ts)。
   - 传输用 [src/UI-next/data/host.ts](../../src/UI-next/data/host.ts) 的 `PanelHost.testConnection(server)`；不要直接调 `fetch`。
   - 窄宽详情复用 [PanelDrawer.tsx](../../src/UI-next/shared/ui/PanelDrawer.tsx)，不新建 Drawer；`PreviewDrawer` 保持预览专用。
 - 测试：
   - 旧：无 `serverForm` 直接单测；[tests/UI/viewmodel/trust.test.ts](../../tests/UI/viewmodel/trust.test.ts) 只覆盖 modal 打开。
-  - 新：[serverForm.test.ts](../../tests/UI-next/features/mcp/serverForm.test.ts)（9）、[commands.test.ts](../../tests/UI-next/features/mcp/commands.test.ts)（4）、[selectors.test.ts](../../tests/UI-next/features/mcp/selectors.test.ts)（5）、[McpPage.test.tsx](../../tests/UI-next/features/mcp/McpPage.test.tsx)（13）；MCP 合计 31 条，加 `ResourceListShell` 1 条为 32 条；全套 47 files / 256 tests（含 WP3.1 提示词 17 条、WP4.1 技能页 14 条、WP4.2 技能编辑 19 条、WP4.2 导入 20 条、WP4.3 源编辑 8 条、WP4.3 备份 12 条、WP5.1 配置集 24 条、WP5.2 预览 15 条）。
+  - 新：[serverForm.test.ts](../../tests/UI-next/features/mcp/serverForm.test.ts)（9）、[commands.test.ts](../../tests/UI-next/features/mcp/commands.test.ts)（4）、[selectors.test.ts](../../tests/UI-next/features/mcp/selectors.test.ts)（5）、[McpPage.test.tsx](../../tests/UI-next/features/mcp/McpPage.test.tsx)（18）；MCP 合计 36 条，加 `ResourceListShell` 1 条为 37 条；全套 47 files / 261 tests（含 WP3.1 提示词 17 条、WP4.1 技能页 14 条、WP4.2 技能编辑 19 条、WP4.2 导入 20 条、WP4.3 源编辑 8 条、WP4.3 备份 12 条、WP5.1 配置集 24 条、WP5.2 预览 15 条）。
   - 试点证据：[parity.md](parity.md)（M1–M9；WP6.2 gap 已登记）与仓库内 `.omd/specs/ui-migration-pilot.md`。
-- 约束：密钥值不回显，只暴露环境变量/请求头名称；名称只允许 `[A-Za-z0-9_-]{1,32}` 且编辑态锁定；保存前不把无效 URL 落盘；写操作一律走 `useCommandQueue`；测试连接结果不直接写 catalog；工具搜索/全选只作用于当前结果；Modal/Drawer 打开时 `.csmm-main` 锁滚动，关闭后焦点回触发控件（G3 证据见 [parity.md](parity.md)）。
+- 约束：密钥值不回显，只暴露环境变量/请求头名称；名称只允许 `[A-Za-z0-9_-]{1,32}` 且编辑态锁定；保存前不把无效 URL 落盘；写操作一律走 `useCommandQueue`；测试连接结果不直接写 catalog；工具搜索/全选只作用于当前结果；OAuth 切换走 `mcp.save` 且继承定义保存为本层副本；重启只反馈不调宿主；原文只显示键名与脱敏 URL，绝不输出 env/headers 值；Modal/Drawer 打开时 `.csmm-main` 锁滚动，关闭后焦点回触发控件（G3 证据见 [parity.md](parity.md)）。
 
 ### 改提示词页
 

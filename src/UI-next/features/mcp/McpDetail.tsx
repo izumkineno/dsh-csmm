@@ -1,13 +1,31 @@
-import { ApiOutlined, DeleteOutlined, EditOutlined, PlayCircleOutlined } from '@ant-design/icons'
-import { Alert, Button, Descriptions, Space, Switch, Typography } from 'antd'
-import type { McpServerRecord, Scope, ServerStatus, ToolRecord } from '../../../shared/types'
+import { useState } from 'react'
+import {
+  ApiOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  FileTextOutlined,
+  LoginOutlined,
+  LogoutOutlined,
+  PlayCircleOutlined,
+  ReloadOutlined,
+} from '@ant-design/icons'
+import { Alert, Button, Descriptions, Modal, Space, Switch, Typography } from 'antd'
+import type {
+  GroupRecord,
+  McpServerRecord,
+  Scope,
+  ServerStatus,
+  ToolRecord,
+} from '../../../shared/types'
+import { useCopy } from '../../shared/hooks/useCopy'
+import { useToast } from '../../shared/hooks/useToast'
 import { formatNumber } from '../../shared/lib/format'
 import { DetailHeader } from '../../shared/ui/DetailHeader'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { ErrorState } from '../../shared/ui/ErrorState'
 import { IconButton } from '../../shared/ui/IconButton'
 import { StatusTag } from '../../shared/ui/StatusTag'
-import { serverAddress } from './commands'
+import { maskedServerDefinition, serverAddress } from './commands'
 import { statusLabel, statusTone } from './selectors'
 
 export interface McpDetailProps {
@@ -22,6 +40,10 @@ export interface McpDetailProps {
   onDelete(): void
   onTools(): void
   onTest(): void
+  onOAuth(): void
+  onRestart(): void
+  groups: GroupRecord[]
+  onFocusGroup(group: GroupRecord): void
 }
 
 export function McpDetail({
@@ -36,10 +58,24 @@ export function McpDetail({
   onDelete,
   onTools,
   onTest,
+  onOAuth,
+  onRestart,
+  groups,
+  onFocusGroup,
 }: McpDetailProps) {
   const isInherited = scope.kind !== 'global' && server.scope === 'global'
   const enabled = server.enabled ?? true
   const onCount = tools.filter((tool) => tool.on).length
+  const [rawOpen, setRawOpen] = useState(false)
+  const copy = useCopy()
+  const toast = useToast()
+  const rawText = maskedServerDefinition(server)
+
+  const copyRaw = async () => {
+    const ok = await copy(rawText)
+    if (ok) toast.success('已复制服务器原文')
+    else toast.error('复制失败，请检查浏览器剪贴板权限')
+  }
   return (
     <div className="csmm-mcp-detail">
       <DetailHeader
@@ -75,6 +111,25 @@ export function McpDetail({
               测试连接
             </Button>
             <IconButton label="编辑服务器" icon={<EditOutlined />} onClick={onEdit} />
+            <Button
+              size="small"
+              icon={<FileTextOutlined />}
+              aria-label="查看原文"
+              onClick={() => setRawOpen(true)}
+            >
+              查看原文
+            </Button>
+            {server.auth === 'oauth' ? (
+              <Button
+                size="small"
+                icon={server.oauth ? <LogoutOutlined /> : <LoginOutlined />}
+                aria-label={server.oauth ? '断开登录' : 'OAuth 登录'}
+                onClick={onOAuth}
+              >
+                {server.oauth ? '断开登录' : 'OAuth 登录'}
+              </Button>
+            ) : null}
+            <IconButton label="重启连接" icon={<ReloadOutlined />} onClick={onRestart} />
             <IconButton label="删除服务器" icon={<DeleteOutlined />} danger onClick={onDelete} />
           </>
         }
@@ -112,7 +167,33 @@ export function McpDetail({
           {
             key: 'auth',
             label: '认证',
-            children: server.auth === 'none' ? '无' : server.auth === 'oauth' ? 'OAuth' : 'Bearer',
+            children:
+              server.auth === 'none'
+                ? '无'
+                : server.auth === 'oauth'
+                  ? `OAuth（${server.oauth ? '已登录' : '未登录'}）`
+                  : 'Bearer',
+          },
+          {
+            key: 'groups',
+            label: '配置集',
+            children: groups.length ? (
+              <Space size={4} wrap>
+                {groups.map((group) => (
+                  <Button
+                    key={group.id}
+                    type="link"
+                    size="small"
+                    className="csmm-mcp-group-link"
+                    onClick={() => onFocusGroup(group)}
+                  >
+                    {group.name}
+                  </Button>
+                ))}
+              </Space>
+            ) : (
+              <Typography.Text type="secondary">未列入配置集</Typography.Text>
+            ),
           },
           {
             key: 'timeout',
@@ -177,6 +258,26 @@ export function McpDetail({
           <EmptyState title="尚未获取工具" description="点击测试连接后从服务器读取工具列表。" />
         )}
       </section>
+
+      <Modal
+        open={rawOpen}
+        title="服务器原文"
+        width={640}
+        onCancel={() => setRawOpen(false)}
+        footer={[
+          <Button key="copy" onClick={() => void copyRaw()}>
+            复制 JSON
+          </Button>,
+          <Button key="close" type="primary" onClick={() => setRawOpen(false)}>
+            关闭
+          </Button>,
+        ]}
+      >
+        <Typography.Paragraph type="secondary">
+          只显示配置与键名；环境变量、请求头的值已隐藏。
+        </Typography.Paragraph>
+        <pre className="csmm-mcp-raw">{rawText}</pre>
+      </Modal>
     </div>
   )
 }

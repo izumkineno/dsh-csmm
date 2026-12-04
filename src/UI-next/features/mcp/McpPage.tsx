@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Button, Space, Typography } from 'antd'
-import type { McpServerRecord, ServerStatus } from '../../../shared/types'
+import type { GroupRecord, McpServerRecord, ServerStatus } from '../../../shared/types'
 import { formatHostError } from '../../shared/lib/errors'
 import { useCommandQueue } from '../../shared/hooks/useCommandQueue'
 import { useConfirm } from '../../shared/hooks/useConfirm'
@@ -19,6 +19,8 @@ import {
 } from '../../app/state/StateContext'
 import {
   selectBootstrapStatus,
+  selectCopy,
+  selectGroups,
   selectMcpSelectedName,
   selectScope,
   selectServers,
@@ -33,6 +35,7 @@ import {
   deleteServerCommand,
   saveServerCommand,
   saveToolsCommand,
+  toggleOAuthCommand,
   toggleServerCommand,
 } from './commands'
 import type { ServerFormValues } from './serverForm'
@@ -75,8 +78,10 @@ export function McpPage() {
   const toast = useToast()
   const scope = useSessionSelector(selectScope)
   const workspaces = useSessionSelector(selectWorkspaces)
+  const copy = useSessionSelector(selectCopy)
   const mcp = useMcpSelector((state) => state)
   const servers = useCatalogSelector(selectServers)
+  const allGroups = useCatalogSelector(selectGroups)
   const selectedName = useMcpSelector(selectMcpSelectedName)
   const loading = useSessionSelector(selectBootstrapStatus) === 'loading'
   const error = useSessionSelector((state) =>
@@ -98,6 +103,15 @@ export function McpPage() {
     [mcp.query, scope, servers],
   )
   const selected = useMemo(() => selectMcpServer(servers, selectedName), [selectedName, servers])
+  const usingGroups = useMemo(
+    () =>
+      selected
+        ? allGroups.filter((group) =>
+            group.items.some((item) => item.kind === 'mcp' && item.name === selected.name),
+          )
+        : [],
+    [allGroups, selected],
+  )
   const form = mcp.form
 
   useEffect(() => {
@@ -195,6 +209,27 @@ export function McpPage() {
       return
     }
     toast.success(server.enabled === false ? '已启用服务器' : '已停用服务器')
+  }
+
+  const toggleOAuth = async (server: McpServerRecord) => {
+    const result = await queue.run([toggleOAuthCommand(scope, server)])
+    const failed = errorOf(result)
+    if (failed) {
+      toast.error(failed)
+      return
+    }
+    toast.success(
+      server.oauth ? copy?.oauthOff || 'OAuth 已关闭。' : copy?.oauthOn || 'OAuth 已开启。',
+    )
+  }
+
+  const restart = () => toast.info(copy?.restart || '正在重启服务器…')
+
+  const focusGroup = (group: GroupRecord) => {
+    if (!selected) return
+    dispatch({ type: 'groups/selected', id: group.id })
+    dispatch({ type: 'groups/focusItem', item: { kind: 'mcp', name: selected.name } })
+    dispatch({ type: 'ui/tabChanged', tab: 'manage' })
   }
 
   const remove = async (server: McpServerRecord) => {
@@ -333,6 +368,10 @@ export function McpPage() {
                 onDelete={() => void remove(selected)}
                 onTools={() => openTools(selected)}
                 onTest={() => void test(selected)}
+                groups={usingGroups}
+                onFocusGroup={focusGroup}
+                onOAuth={() => void toggleOAuth(selected)}
+                onRestart={restart}
               />
             ) : null}
           </PanelDrawer>
@@ -351,6 +390,10 @@ export function McpPage() {
                 onDelete={() => void remove(selected)}
                 onTools={() => openTools(selected)}
                 onTest={() => void test(selected)}
+                groups={usingGroups}
+                onFocusGroup={focusGroup}
+                onOAuth={() => void toggleOAuth(selected)}
+                onRestart={restart}
               />
             ) : (
               <EmptyState
