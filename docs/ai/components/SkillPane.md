@@ -69,7 +69,7 @@ WP4.1 覆盖列表、详情、正文加载缓存与策略（K1–K3、K6）；WP
 - 选中插件技能时按 `texts[name]` 按需读取：未加载才调用 `host.getSkillTexts([name], scope)`；成功后缓存正文，失败保留错误并显示重试，不把失败渲染成空正文。选中 DSH 技能时按 `dshDoc.name` 调用 `host.getDshSkill(name, scope)`，同样缓存并按需重试。
 - `loadEpoch` 在作用域变化时递增；所有异步响应回来都先比对 epoch，过期响应直接丢弃，避免旧作用域正文/目录写进新作用域。
 - 写操作只走 `useCommandQueue().run([skillPolicyCommand(...)])`：成功后关闭弹窗、提示 `DSH_POLICY_NOTE` 并重新读取 DSH 目录；失败保留弹窗与错误，不显示成功。工作区策略必须带 `workspace.path` 作为 `cwd`，缺失时提示“工作区路径不可用，无法保存技能策略”。
-- 宽屏右侧内联详情；页面容器宽度小于 860（`useNarrowPanel`）时改用 `PanelDrawer`，抽屉头固定为“技能详情”，关闭后焦点回到列表行；策略弹窗关闭后焦点回到触发按钮。页面标题是视觉隐藏的 h2（页签已表达当前页），工具条只保留计数/筛选/导入/刷新。
+- 宽屏右侧内联详情；页面容器宽度小于 860（`useNarrowPanel`）时改用 `PanelDrawer`，抽屉头固定为“技能详情”，关闭后焦点回到列表行；策略弹窗关闭后焦点回到触发按钮。页面标题是视觉隐藏的 h2（页签已表达当前页），工具条左侧是搜索框（门户自列表），右侧计数/筛选/导入/刷新；窄宽搜索独占一行、控件换行。
 - “在配置集中编辑”发 `groups/focusItem` 与 `ui/tabChanged 'manage'`，由配置集页读取定位目标。
 - 编辑草稿按技能名存 `skills.drafts`：字段变化发 `skills/draftChanged`，还原或保存成功发 `skills/draftCleared`；`skillDraftDirty` 比较显示名称/描述/正文/模型可调用/用户可调用五个字段。
 - `SkillDetail` 的 `SKILL.md`/`编辑` 用 Tabs 切换；正文未加载或读取失败时编辑 tab 禁用，页面不生成可编辑基准，避免把空正文写成覆盖。
@@ -159,7 +159,7 @@ DSH 详情页的源文件 Tab 直接挂载编辑器：
 - `tests/UI/features/skills/SkillsPage.test.tsx`（28）：列表/详情/正文加载与配置集、策略保存/失败、作用域迟到丢弃、正文失败重试、窄宽 Drawer、编辑保存/失败保留、Ctrl+S、还原、继承默认覆盖、显式全局保存、删除/取消/失败、同名 DSH 回退、复制、启停、超字节拒绝、正文缺失禁用编辑；DSH 详情切源文件 Tab 并保存；导入成功/部分失败/未受信任/取消、无本层组新建、工作区本层组追加、继承全局组不追加、新建与追加失败重试。
 - `tests/UI/features/skills/importSkills.test.ts`（11）：无 frontmatter、引号与调用策略、zip/非 md、同显示名与同 ASCII 名跳过、中文唯一 ASCII、来源大小与解析后超限、目录优先 SKILL.md 与歧义目录、仅比较目标作用域、逐文件读取失败。
 - `tests/UI/app/state/reducer.test.ts`（2 条技能相关）：作用域切换清空技能选中与 DSH 详情缓存；技能草稿按名保留/清理。
-- 技能页相关合计 73 条（WP4.1 14 + WP4.2 S1 19 + WP4.2 S2 20 + WP4.3 S3 8 + S4 12）；全套见 `npm run test:next`（S12.1 后 48 files / 269 tests）。
+- 技能页相关合计 73 条（WP4.1 14 + WP4.2 S1 19 + WP4.2 S2 20 + WP4.3 S3 8 + S4 12）；全套见 `npm run test:next`（S12.1 后续 48 files / 270 tests）。
 
 ## 变更记录
 
@@ -171,3 +171,4 @@ DSH 详情页的源文件 Tab 直接挂载编辑器：
 - 与旧 UI 的差异：DSH 列表改为“本插件技能 + 按来源的扁平分组”（`DSH · 来源`），不再嵌套一层；窄宽详情统一进 `PanelDrawer`；策略不再维护草稿表，确认前不写任何状态。全局保存失败不保留确认弹窗（旧 UI 保留），改用错误提示 + 草稿保留；DSH 源编辑与备份恢复均已接入。
 - 2026-12-04 WP6.4 S9：全套计数从 47 files / 256 tests 更新为 48 files / 268 tests；复核技能页 73 条与各子组件计数。
 - 2026-12-05 S12.1：窄宽阈值改为 860；抽屉标题固定“技能详情”；页面标题视觉隐藏；工具条压缩为单行右对齐。
+- 2026-12-05（m14187）：搜索框经 `createPortal` 移到工具栏左侧；窄宽搜索独占一行。

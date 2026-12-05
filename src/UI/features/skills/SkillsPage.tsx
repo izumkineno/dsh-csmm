@@ -117,6 +117,8 @@ export function SkillsPage() {
     state.bootstrap.status === 'error' ? state.bootstrap.error : null,
   )
   const { ref, narrow } = useNarrowPanel()
+  const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null)
+  const searchSlotRef = useCallback((node: HTMLDivElement | null) => setSearchSlot(node), [])
   const [activeKeys, setActiveKeys] = useState<string[] | null>(null)
   const [policy, setPolicy] = useState<PolicyPrompt | null>(null)
   const [policyPending, setPolicyPending] = useState(false)
@@ -959,6 +961,7 @@ export function SkillsPage() {
         <Typography.Title level={2} className="csmm-visually-hidden">
           技能
         </Typography.Title>
+        <div className="csmm-toolbar-search" ref={searchSlotRef} />
         <Space wrap>
           <Typography.Text type="secondary">
             插件 {counts.plugin} · DSH {counts.dsh}
@@ -1024,6 +1027,7 @@ export function SkillsPage() {
         <aside className="csmm-skills-list-pane" aria-label="技能列表">
           <ResourceListShell
             title="技能"
+            searchTarget={searchSlot}
             groups={listGroups}
             query={query}
             onQueryChange={(value) => dispatch({ type: 'skills/queryChanged', query: value })}

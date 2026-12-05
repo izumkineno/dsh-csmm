@@ -2,7 +2,7 @@
 
 > 本文件是 WP6.2 全量 parity 的唯一落点。范围覆盖 S1–S6、P1–P8、K1–K10、M1–M9、GR1–GR11、V1–V4、X1–X7；每行绑定旧行为、新实现与可复现证据。
 > 状态：`pass` 已验证；`p1` 有记录的差异（含理由与 acceptedBy）；`n/a` 不适用。本表没有未覆盖项。
-> 证据命令于 2026-12-04 实跑（S11 切换前）：`npm run verify` exit 0；test:next 48 files / 268 tests；test:legacy 357 pass；typecheck/lint/format/index 通过。S12 删除旧 UI 后改为 `test:host` 154 条（16 files）+ `test:next` 268 条，完整门禁见 `.omd/specs/ui-migration-s12-evidence.md`。S12.1 UX 加固新增 1 条 `Shell` 信任横幅用例，当前为 `test:next` 269 条（48 files，合计 423）。截图在 `.omd/baseline/`。
+> 证据命令于 2026-12-04 实跑（S11 切换前）：`npm run verify` exit 0；test:next 48 files / 268 tests；test:legacy 357 pass；typecheck/lint/format/index 通过。S12 删除旧 UI 后改为 `test:host` 154 条（16 files）+ `test:next` 268 条，完整门禁见 `.omd/specs/ui-migration-s12-evidence.md`。S12.1 UX 加固新增 1 条 `Shell` 信任横幅用例，当前为 `test:next` 270 条（48 files，合计 424）。截图在 `.omd/baseline/`。
 
 ## 范围与代码
 
@@ -99,7 +99,7 @@
 | X2  | 加载/骨架无布局跳动                 | `ResourceListShell` 固定行 Skeleton；`LoadingState` 固定 rows；预览固定 rows | p1   | `ResourceListShell.test.tsx`、`PreviewPanel.test.tsx`；无独立 CLS 像素测量，记录为无差异（骨架固定高度），acceptedBy：记录无差异，S8 视觉复核（320/768/1440 截图与 768 详情抽屉无跳动） |
 | X3  | 键盘/焦点全流程，焦点可见           | antd 原语 + skip link/主区焦点；Drawer 关闭回触发控件；Ctrl+S                | pass | `a11y.test.tsx` 15 控件键盘；`PanelDrawer.test.tsx`；Shell/三页窄宽 Escape 焦点用例                                                                                                     |
 | X4  | 深色对比度/边框/弹层                | ThemeBridge token + 面板容器；浅/深截图已归档                                | pass | `ThemeBridge.test.tsx`；`.omd/baseline/next-g2-light.png`、`next-wp22-*.png`、`next-wp31/41/51/52-*.png`；S8 复走查                                                                     |
-| X5  | 包体不超预算                        | minify + `check:bundle`；新 UI 由 Vite 构建                                  | pass | `npm run check:bundle`：index 52,760/300,000 B、gzip 16,173/100,000 B；client 1,487,159/1,600,000 B、gzip 471,721/500,000 B                                                             |
+| X5  | 包体不超预算                        | minify + `check:bundle`；新 UI 由 Vite 构建                                  | pass | `npm run check:bundle`：index 52,760/300,000 B、gzip 16,173/100,000 B；client 1,488,459/1,600,000 B、gzip 472,255/500,000 B                                                             |
 | X6  | UI/日志/快照无 secrets              | 密钥只进 secrets；原文 allowlist 仅键名；快照只暴露 envKeys/headerKeys       | pass | `McpPage.test.tsx` 原文脱敏/复制；`commands.test.ts` secrets 不入 server；host secret 测试；`check-fixtures-secrets`                                                                    |
 | X7  | 单一 UI，无旧实现残留               | 旧 MVVM UI/旧测试/`index.next.html` 已删除；`src/UI` 为新 React 实现         | pass | 旧 UI 目录/`hostPort`/`index.next.html` tracked 0；`tests/UI` 为新 Vitest/RTL 套件；精确旧术语 grep 0；S12 证据见 `.omd/specs/ui-migration-s12-evidence.md`                             |
 
@@ -119,4 +119,5 @@
 - S8 复核：320/768/1440 与 768 详情抽屉 30 项 `overflowX=false`；浅/深色、键盘、200% 缩放无 P0；X2 维持 p1（无 CLS 像素测量，视觉复核无跳动）；严格 CSP nonce 实测见 `.omd/specs/ui-migration-s8-evidence.md`。
 - S11 复核：生产入口已切到 UI（`index.html` + `src/client/index.tsx`）；真实宿主 3080 在 1440×900 下四页可用、四页 `overflowX=false`，提示词与配置集抽屉正常；截图与哈希见 `.omd/specs/ui-migration-s11-evidence.md`。
 - S12.1 复核：四页共享 `useNarrowPanel(860)` 按容器判定，1440 真实宿主 shell 1160 为两栏、768 shell 488 为单列；配置集摘要替代标签墙、操作条置顶、筛选 ≤760 两行/≤520 单列；生效切换前确认；只读提示词无归属时打开回退组并提示；主区固定高度、列表与详情各自滚动，四页移除重复大标题并压缩主区/两栏/列表内边距。截图与哈希见 `.omd/specs/ui-ux-hardening-evidence.md`。
+- 2026-12-05 搜索框上移：四页 `ResourceListShell` 经 `createPortal` 把搜索框投送到工具栏左侧；1440 搜索与筛选/操作同排，768/320 搜索独占一行、操作换行右对齐；窄宽主区内边距 8px/10px。`documentElement.scrollWidth==clientWidth` 在 768/320 实测。截图与哈希见 `.omd/specs/ui-ux-hardening-evidence.md`。
 - G4：行为 parity 通过。G5：行为 parity 通过；S8 的 320/768/1440、浅/深色、键盘、200% 缩放、CSP 与规模走查已完成，最终签字等待 S15 后的独立 verifier。

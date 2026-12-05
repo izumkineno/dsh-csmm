@@ -84,6 +84,8 @@ export function GroupsPage() {
   const catalogGroups = useCatalogSelector(selectGroups)
   const dshCatalog = useCatalogSelector((state) => state.dshCatalog)
   const { ref, narrow } = useNarrowPanel()
+  const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null)
+  const searchSlotRef = useCallback((node: HTMLDivElement | null) => setSearchSlot(node), [])
   const [activeKeys, setActiveKeys] = useState<string[]>(['groups'])
   const [locksOpen, setLocksOpen] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -383,6 +385,7 @@ export function GroupsPage() {
         <Typography.Title level={2} className="csmm-visually-hidden">
           配置集
         </Typography.Title>
+        <div className="csmm-toolbar-search" ref={searchSlotRef} />
         <Space wrap>
           <Button onClick={() => setPreviewOpen(true)}>预览</Button>
           <Button onClick={() => setLocksOpen(true)}>存储锁</Button>
@@ -437,6 +440,7 @@ export function GroupsPage() {
           </div>
           <ResourceListShell
             title="配置集列表"
+            searchTarget={searchSlot}
             groups={[{ key: 'groups', label: '配置集', items: rows }]}
             query={groupsState.query}
             onQueryChange={(query) => dispatch({ type: 'groups/queryChanged', query })}

@@ -11,20 +11,21 @@
 
 ## Props
 
-| 名称              | 类型                                              | 必填 | 默认       | 语义                                        |
-| ----------------- | ------------------------------------------------- | ---- | ---------- | ------------------------------------------- |
-| title             | string                                            | 是   | —          | 列表标题，也用于搜索框的可访问名            |
-| groups            | Array<{ key: string; label: string; items: T[] }> | 是   | —          | 分组与组内条目                              |
-| query             | string                                            | 是   | —          | 受控搜索词                                  |
-| onQueryChange     | (value: string) => void                           | 是   | —          | 搜索词变化                                  |
-| activeKey         | string[]                                          | 是   | —          | 受控展开的组 key                            |
-| onActiveKeyChange | (keys: string[]) => void                          | 是   | —          | 展开组变化                                  |
-| renderItem        | (item: T, groupKey: string) => ReactNode          | 是   | —          | 单行渲染                                    |
-| loading           | boolean                                           | 否   | false      | 显示 Skeleton                               |
-| error             | string \| null                                    | 否   | null       | 显示错误 Alert，可与 onRetry 组合           |
-| onRetry           | () => void                                        | 否   | —          | 错误态重试                                  |
-| emptyText         | string                                            | 否   | '暂无数据' | 空组或空列表文案                            |
-| storageKey        | string                                            | 是   | —          | localStorage 键；作用域相关列表必须带 scope |
+| 名称              | 类型                                              | 必填 | 默认       | 语义                                                   |
+| ----------------- | ------------------------------------------------- | ---- | ---------- | ------------------------------------------------------ |
+| title             | string                                            | 是   | —          | 列表标题，也用于搜索框的可访问名                       |
+| groups            | Array<{ key: string; label: string; items: T[] }> | 是   | —          | 分组与组内条目                                         |
+| query             | string                                            | 是   | —          | 受控搜索词                                             |
+| onQueryChange     | (value: string) => void                           | 是   | —          | 搜索词变化                                             |
+| activeKey         | string[]                                          | 是   | —          | 受控展开的组 key                                       |
+| onActiveKeyChange | (keys: string[]) => void                          | 是   | —          | 展开组变化                                             |
+| renderItem        | (item: T, groupKey: string) => ReactNode          | 是   | —          | 单行渲染                                               |
+| loading           | boolean                                           | 否   | false      | 显示 Skeleton                                          |
+| error             | string \| null                                    | 否   | null       | 显示错误 Alert，可与 onRetry 组合                      |
+| onRetry           | () => void                                        | 否   | —          | 错误态重试                                             |
+| emptyText         | string                                            | 否   | '暂无数据' | 空组或空列表文案                                       |
+| storageKey        | string                                            | 是   | —          | localStorage 键；作用域相关列表必须带 scope            |
+| searchTarget      | HTMLElement \| null                               | 否   | null       | 把搜索框渲染到该容器（如页面工具栏）；为空时留在列表内 |
 
 ## State / 副作用
 
@@ -33,11 +34,13 @@
 - 搜索词非空时强制展开全部组；搜索期间忽略折叠操作，清空搜索后恢复本地记录的 key。
 - 每个折叠面板的单元先挂载（Collapse 的 `forceRender`），保证 `aria-controls` 指向的元素存在。
 - 搜索按钮的可访问名固定为“搜索”（`searchIcon` 上的 `aria-label`），不随 antd 默认英文名变化。
+- 传入 `searchTarget` 时用 `createPortal` 把搜索框投送到该容器；只移动 DOM，受控 `query`、清空恢复折叠与折叠持久化逻辑不变。列表内不再渲染搜索行，列表标题仍保留。
 
 ## 依赖
 
 - antd 6：`Alert`、`Button`、`Collapse`、`Empty`、`Input`、`Listy`、`Skeleton`、`Typography`
 - 共享：`useLocalStorage`
+- `react-dom`：`createPortal`（页面向工具栏投送搜索框）
 
 ## 用法
 
@@ -51,6 +54,7 @@
   onActiveKeyChange={setActiveKey}
   renderItem={(server) => <ServerRow server={server} />}
   storageKey={`dsh-csmm:ui:v2:mcp:list:${scopeKey}`}
+  searchTarget={searchSlot}
 />
 ```
 
@@ -65,7 +69,7 @@
 
 `tests/UI/shared/ui/ResourceListShell.test.tsx`
 
-覆盖：分组/计数、`aria-controls` 目标存在、折叠持久化、搜索强制展开与清空恢复、搜索期间折叠不入库、加载/错误/空态；分组内空态在搜索时显示“没有匹配的条目”，多组时显示“本组暂无条目”。
+覆盖：分组/计数、`aria-controls` 目标存在、折叠持久化、搜索强制展开与清空恢复、搜索期间折叠不入库、加载/错误/空态；分组内空态在搜索时显示“没有匹配的条目”，多组时显示“本组暂无条目”；传入 `searchTarget` 时搜索框被门户到目标容器（`input[type="search"]` 在目标内）。
 
 `tests/UI/shared/ui/a11y.test.tsx`：搜索按钮可访问名为“搜索”，且与行操作一起按 DOM 顺序可 Tab。
 
@@ -75,3 +79,4 @@
 - G2（2026-12-01）：搜索图标显式 `aria-label="搜索"`，修复搜索按钮可访问名为英文 “search”。
 - S12.1 UX 加固：分组计数由红色 `Badge` 改中性 `.csmm-resource-list-count`；分组空态与整页空态分离；折叠头内边距降为 8px、内容盒为 0、列表项去掉额外上下 2px。
 - S12.1 后续（m14041）：`Listy` 默认给每项 `padding: 12px 16px`，与 `EntityRow` 的 4px/6px 叠加导致行留白过大；在 `.csmm-resource-list .csmm-listy-item` 清零，只保留行自身留白。
+- 2026-12-05（m14187）：新增 `searchTarget`，四页通过 `createPortal` 把搜索框移到工具栏左侧；宽屏搜索与筛选/操作同排，窄宽搜索独占一行。新增 1 条 portal 用例，套件 5 条。

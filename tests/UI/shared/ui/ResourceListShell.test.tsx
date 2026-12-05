@@ -44,8 +44,35 @@ function Harness({
   )
 }
 
+function PortalHarness() {
+  const [target, setTarget] = useState<HTMLDivElement | null>(null)
+  const [query, setQuery] = useState('')
+  return (
+    <div>
+      <div className="test-toolbar-target" ref={setTarget} />
+      <ResourceListShell
+        title="测试资源"
+        groups={groups}
+        query={query}
+        onQueryChange={setQuery}
+        activeKey={['a', 'b']}
+        onActiveKeyChange={() => {}}
+        renderItem={(item) => <button type="button">{item}</button>}
+        storageKey={STORAGE_KEY}
+        searchTarget={target}
+      />
+    </div>
+  )
+}
+
 describe('ResourceListShell', () => {
   beforeEach(() => window.localStorage.clear())
+
+  it('portals the search box into the page toolbar target', () => {
+    const { container } = render(<PortalHarness />)
+    const target = container.querySelector('.test-toolbar-target')
+    expect(target?.querySelector('input[type="search"]')).not.toBeNull()
+  })
 
   it('renders groups, counts, valid aria-controls targets and persists collapse state', async () => {
     const user = userEvent.setup()

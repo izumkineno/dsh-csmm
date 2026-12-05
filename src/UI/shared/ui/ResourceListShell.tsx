@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { SearchOutlined } from '@ant-design/icons'
 import { Alert, Button, Collapse, Empty, Input, Listy, Skeleton, Typography } from 'antd'
 import { isStringArray, useLocalStorage } from '../hooks/useLocalStorage'
@@ -22,6 +23,8 @@ export interface ResourceListShellProps<T> {
   onRetry?(): void
   emptyText?: string
   storageKey: string
+  /** 把搜索框渲染到页面工具栏的挂载点；为空时渲染在列表内。 */
+  searchTarget?: HTMLElement | null
 }
 
 /** 分组、搜索、折叠、计数与空/错/载的唯一列表壳；不承载业务行。 */
@@ -38,6 +41,7 @@ export function ResourceListShell<T>({
   onRetry,
   emptyText = '暂无数据',
   storageKey,
+  searchTarget = null,
 }: ResourceListShellProps<T>) {
   const [storedKeys, setStoredKeys] = useLocalStorage<string[]>(storageKey, [], isStringArray)
   const hydrated = useRef(false)
@@ -98,19 +102,23 @@ export function ResourceListShell<T>({
     onActiveKeyChange(keys)
   }
 
+  const search = (
+    <Input.Search
+      allowClear
+      aria-label={`搜索${title}`}
+      searchIcon={<SearchOutlined aria-label="搜索" />}
+      placeholder={`搜索${title}`}
+      value={query}
+      onChange={(event) => handleQueryChange(event.target.value)}
+    />
+  )
+
   return (
     <section className="csmm-resource-list" aria-label={title}>
       <Typography.Text strong className="csmm-resource-list-title">
         {title}
       </Typography.Text>
-      <Input.Search
-        allowClear
-        aria-label={`搜索${title}`}
-        searchIcon={<SearchOutlined aria-label="搜索" />}
-        placeholder={`搜索${title}`}
-        value={query}
-        onChange={(event) => handleQueryChange(event.target.value)}
-      />
+      {searchTarget ? createPortal(search, searchTarget) : search}
       {error ? (
         <Alert
           type="error"

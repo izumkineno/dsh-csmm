@@ -63,6 +63,8 @@ export function McpPage() {
     state.bootstrap.status === 'error' ? state.bootstrap.error : null,
   )
   const { ref, narrow } = useNarrowPanel()
+  const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null)
+  const searchSlotRef = useCallback((node: HTMLDivElement | null) => setSearchSlot(node), [])
   const [activeKeys, setActiveKeys] = useState<string[]>(['local', 'inherited'])
   const [toolSaving, setToolSaving] = useState(false)
   const [toolOpen, setToolOpen] = useState(false)
@@ -262,6 +264,7 @@ export function McpPage() {
         <Typography.Title level={2} className="csmm-visually-hidden">
           MCP 服务器
         </Typography.Title>
+        <div className="csmm-toolbar-search" ref={searchSlotRef} />
         <Space>
           <Button icon={<ReloadOutlined />} onClick={() => void reload()}>
             重新加载本页
@@ -276,6 +279,7 @@ export function McpPage() {
         <aside className="csmm-mcp-list-pane" aria-label="服务器列表">
           <ResourceListShell
             title="服务器"
+            searchTarget={searchSlot}
             groups={groups}
             query={mcp.query}
             onQueryChange={(query) => dispatch({ type: 'mcp/queryChanged', query })}

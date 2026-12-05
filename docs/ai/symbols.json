@@ -3884,21 +3884,21 @@
       "symbol": "ResourceListGroup",
       "kind": "interface",
       "file": "src/UI/shared/ui/ResourceListShell.tsx",
-      "line": 6,
+      "line": 7,
       "exported": true
     },
     {
       "symbol": "ResourceListShellProps",
       "kind": "interface",
       "file": "src/UI/shared/ui/ResourceListShell.tsx",
-      "line": 12,
+      "line": 13,
       "exported": true
     },
     {
       "symbol": "ResourceListShell",
       "kind": "function",
       "file": "src/UI/shared/ui/ResourceListShell.tsx",
-      "line": 28,
+      "line": 31,
       "exported": true
     },
     {

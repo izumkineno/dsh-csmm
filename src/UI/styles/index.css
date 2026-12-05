@@ -349,7 +349,7 @@
   }
 
   .csmm-main {
-    padding: 12px 16px 20px;
+    padding: 8px 10px 10px;
   }
 }
 
@@ -358,8 +358,31 @@
 .csmm-mcp-toolbar > .csmm-space,
 .csmm-skills-toolbar > .csmm-space,
 .csmm-groups-toolbar > .csmm-space {
-  width: 100%;
+  width: auto;
   justify-content: flex-end;
+}
+
+/* 搜索框由 ResourceListShell 门户到工具栏左侧，右侧留给筛选与操作。 */
+.csmm-toolbar-search {
+  flex: 1 1 240px;
+  min-width: 0;
+  max-width: 420px;
+}
+
+@container csmm-shell (max-width: 1023px) {
+  .csmm-toolbar-search {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: none;
+  }
+
+  .csmm-prompts-toolbar > .csmm-space,
+  .csmm-mcp-toolbar > .csmm-space,
+  .csmm-skills-toolbar > .csmm-space,
+  .csmm-groups-toolbar > .csmm-space {
+    width: 100%;
+    justify-content: flex-end;
+  }
 }
 
 .csmm-visually-hidden {
@@ -688,7 +711,7 @@ button.csmm-entity-row-main:focus-visible {
 .csmm-mcp-toolbar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
 }
@@ -892,7 +915,7 @@ button.csmm-entity-row-main:focus-visible {
 .csmm-prompts-toolbar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
 }
@@ -989,7 +1012,7 @@ button.csmm-entity-row-main:focus-visible {
 .csmm-skills-toolbar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
 }
@@ -1226,7 +1249,7 @@ button.csmm-entity-row-main:focus-visible {
 .csmm-groups-toolbar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
 }

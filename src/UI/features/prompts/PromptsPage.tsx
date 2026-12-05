@@ -79,6 +79,8 @@ export function PromptsPage() {
     state.bootstrap.status === 'error' ? state.bootstrap.error : null,
   )
   const { ref, narrow } = useNarrowPanel()
+  const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null)
+  const searchSlotRef = useCallback((node: HTMLDivElement | null) => setSearchSlot(node), [])
   const [activeKeys, setActiveKeys] = useState<string[]>(['custom', 'section', 'context', 'tool'])
   const [form, setForm] = useState<FormState | null>(null)
   const returnFocusRef = useRef<HTMLElement | null>(null)
@@ -289,6 +291,7 @@ export function PromptsPage() {
         <Typography.Title level={2} className="csmm-visually-hidden">
           提示词
         </Typography.Title>
+        <div className="csmm-toolbar-search" ref={searchSlotRef} />
         <Space wrap>
           <Select<PromptFilter>
             aria-label="按类型筛选"
@@ -327,6 +330,7 @@ export function PromptsPage() {
         <aside className="csmm-prompts-list-pane" aria-label="提示词列表">
           <ResourceListShell
             title="提示词"
+            searchTarget={searchSlot}
             groups={promptGroups}
             query={query}
             onQueryChange={(value) => dispatch({ type: 'prompts/queryChanged', query: value })}
