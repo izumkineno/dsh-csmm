@@ -96,9 +96,9 @@ npm test             # 154 host + 269 UI（共 423 条）
 npm run dev          # Vite 开发服务器（/index.html），经代理走真实宿主 RPC
 ```
 
-- `npm run dev`（或 `preview:ui`）把 `/dsh-csmm/rpc` 代理到 `DSH_WEB_ORIGIN`（默认 `http://127.0.0.1:62427`），无 mock 数据；宿主不可达时显示错误与重试。
+- `npm run dev` 把 `/dsh-csmm/rpc` 代理到 `DSH_WEB_ORIGIN`（默认 `http://127.0.0.1:62427`），无 mock 数据；宿主不可达时显示错误与重试。
 - 类型检查分三份配置：`tsconfig.host.json` / `tsconfig.ui.json` / `tsconfig.client.json`。
-- 注意：`tests/` 下 `mock/model/shared/viewmodel/wiring.test.ts` 是旧夹具，引用已不存在的源码，未纳入 `npm test`；`tsc -p .` 因此仍红，以三份分配置检查为准。
+- 注意：根目录 `tests/*.test.ts` 是旧夹具，引用已不存在的源码，未纳入 `npm test`；`tsc -p .` 仍会覆盖它们并以非零退出，类型检查以三份分配置为准。
 
 ## 验证
 
@@ -106,6 +106,17 @@ npm run dev          # Vite 开发服务器（/index.html），经代理走真�
 - 构建：`npm run build` 成功且 `node --check dist/index.js dist/client.js` 通过。
 - 真机：装到 `web` profile 后重启，新建会话，在会话日志的 system prompt 里核对 `dsh-csmm` 段与开关过滤效果。
 - 浏览器回归：见 [docs/BROWSER-TEST-MATRIX.md](docs/BROWSER-TEST-MATRIX.md)、[docs/TEST-CHECKLIST.md](docs/TEST-CHECKLIST.md)、[docs/BROWSER-TEST-SOP.md](docs/BROWSER-TEST-SOP.md)。
+
+## 发布与回滚
+
+```bash
+npm run verify
+npm pack --pack-destination .omd/tmp
+```
+
+S13 实测产物 `dsh-csmm-0.1.0.tgz` 为 497,846 B；npm 会强制附带 `README.md`，运行时文件仍只有 `dist/index.js`、`dist/client.js`、`cordis.patch.yml` 与 `package.json`。安装到隔离 profile 用 `dsh plugin --profile <name> add <tgz>`，启动后核对四页、预览、空态/错误重试、深色与 768 窄宽。
+
+回滚：`git worktree add --detach .omd/tmp/rollback-pre-ui-switch pre-ui-switch`，在该 worktree 执行 `npm run build`，旧入口 `.app` 可启动；演练后 `git worktree remove --force .omd/tmp/rollback-pre-ui-switch`，不修改主工作树。
 
 ## 已知限制
 
