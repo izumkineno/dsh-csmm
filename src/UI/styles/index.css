@@ -1210,6 +1210,11 @@ button.csmm-entity-row-main:focus-visible {
   padding: 0;
 }
 
+/* Listy 默认每项 padding: 12px 16px，与行内 4px 6px 叠加会显得过大；清零后只保留行自身留白。 */
+.csmm-resource-list .csmm-listy-item {
+  padding: 0;
+}
+
 /* 配置集页：列表/编辑器两栏，窄宽由 PanelDrawer 承载编辑器。 */
 .csmm-groups-page {
   display: flex;

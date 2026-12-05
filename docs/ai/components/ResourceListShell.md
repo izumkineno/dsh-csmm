@@ -74,3 +74,4 @@
 - WP1.3：新增；antd 6 的 `List` 已弃用，行渲染改用 `Listy`。
 - G2（2026-12-01）：搜索图标显式 `aria-label="搜索"`，修复搜索按钮可访问名为英文 “search”。
 - S12.1 UX 加固：分组计数由红色 `Badge` 改中性 `.csmm-resource-list-count`；分组空态与整页空态分离；折叠头内边距降为 8px、内容盒为 0、列表项去掉额外上下 2px。
+- S12.1 后续（m14041）：`Listy` 默认给每项 `padding: 12px 16px`，与 `EntityRow` 的 4px/6px 叠加导致行留白过大；在 `.csmm-resource-list .csmm-listy-item` 清零，只保留行自身留白。

@@ -52,6 +52,7 @@
 
 - `.csmm-entity-row-description` 使用两行 `line-clamp`，超出省略；需要完整描述时在详情区展示。
 - 行尾 Checkbox 热区至少 32×32（`padding: 8px; margin: -8px`），不扩大视觉尺寸。
+- 行内边距固定 4px/6px；外层 `Listy` item 的默认 12px/16px 已在 `ResourceListShell` 清零，避免双倍留白。
 
 ## 变更记录
 
