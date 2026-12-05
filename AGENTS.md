@@ -6,10 +6,10 @@ dsh-csmm 是 DSH 插件：在全局 / 工作区两个作用域里管理提示词
 
 ## 当前状态
 
-- 迁移进行中：生产入口已切到新 React UI（`src/UI-next`，Ant Design 6），`index.html` 与 `src/client/index.tsx` 均加载新 UI；旧 MVVM UI（`src/UI`）迁移期只读，待 WP7.2b 删除。`index.next.html` 保留同入口用于对照。
-- 已完成 Phase 0 的 WP0.1–WP0.6：基线、host-wire golden、`src/client/rpc.ts` 与 `PanelHost`、ESLint/Prettier/Vitest/RTL/build minify/包体预算、AI 索引 A 层、host 差分/契约测试。
-- Phase 1 的 WP1.0 已落地九切片状态层、slice-scoped selectors 与四页占位；WP1.0.1 已完成单例写队列、`CommandInput` 与作用域/迟到响应测试；WP1.1 已完成 antd 6 ConfigProvider、`prefixCls="csmm"`、弹层挂载与浅/深主题 token；WP1.2 已完成 Shell（AppShell/PanelRoot/Bootstrap、四页签、作用域栏、刷新、跳转主内容与窄宽容器查询）；WP1.3 已完成共享 UI/hook（PanelDrawer、ResourceListShell、确认/Toast/本地存储、复制/媒体/快捷键/脏数据守卫与共享原语）；WP1.4 已完成 MarkdownView 与 frontmatter 解析（GFM 表格/任务列表/嵌套列表/围栏语言/外链白名单）；WP1.5 已完成 AppShell/PageTabs/ScopeRail 三篇组件文档；WP1.6 已建立 `.omd/specs/ui-migration-freeze.md` 并签字；Phase 1 G2 已完成（共享组件测试、a11y 键盘走查、WP1.0 账本复核与冻结记录）；Phase 2 WP2.1 MCP 页已完成（列表/搜索/表单/启停/测试连接/工具选择/窄宽 PanelDrawer）；WP2.2 试点评估/G3 已完成（M1–M9 parity、Modal/Drawer 滚动锁与焦点、320 视口、包体与 CSP），WP3.1 提示词页已完成（列表/分组/搜索/详情/自定义新建编辑启停删除/复制/Markdown/三态/窄宽 Drawer）；WP4.1 技能页已完成（插件/DSH 列表与来源分组、详情与 SKILL.md、正文按需加载与作用域迟到丢弃、DSH 策略确认/重注册提示/失败保留、窄宽 Drawer）；WP5.1 配置集页已完成（列表/编辑器/四类成员/DSH 策略草稿/保存并生效/空组与继承提示/存储锁诊断/窄宽 Drawer）；WP5.2 上下文预览已完成（预算/生效摘要/明细/复制/空态/宽窄 Drawer）；WP4.2 S1 技能编辑已完成（Tabs 预览/编辑、草稿与脏标记、继承默认工作区覆盖/显式全局保存、800000 字节拒绝、删除并同步移除配置集引用、复制、启停）；WP4.2 S2 Markdown 导入已完成（多文件/目录预检、逐条保存保留成功项、本层生效组追加、新建/追加失败重试、未受信任禁用）；WP4.3 S3 DSH 源编辑器已完成（预览/源文件 Tabs、工作区 project 源 CAS 保存、空/超 800000 拒绝、冲突保留与 SHA/复制/重载、只读复制入口）；WP4.3 S4 备份恢复已完成（仅工作区 project-dsh、加载/空/错误、二次确认带当前 SHA 恢复、失败保留草稿、迟到响应丢弃）；WP6.2 S5 MCP 尾部 parity 已完成（OAuth 登录/断开、重启反馈、脱敏原文/复制、配置集归属跳转）；WP6.1 S6 四页集成已完成（四页真实组件切换与关键控件冒烟、预览 loading/error/retry 三态）；WP6.2 S7 全量 parity 与 R-A4 备份恢复演练已完成（55 行矩阵、dirty guard、旧/新 UI 备份恢复证据）；WP6.3 S8 三断点/主题/键盘/200%/CSP/规模走查已完成（320/768/1440 截图与哈希、768 详情抽屉、严格 CSP nonce、500 组/技能 134/300ms）；WP6.4 S9 组件文档覆盖与索引门禁已完成（23 篇组件文档、233 链接、AppRuntime 运行时文档）；WP7.1 S10 symbols 索引生成与例外清单已完成（826 symbols/157 files、稳定生成、空例外清单）；WP7.2a S11 生产入口切换已完成（pre-ui-switch tag、index.html/client 双入口切新 UI、client bundle 旧 UI 排除 guard、真实宿主四页截图），下一步 S12 删除旧 UI。
-- `npm test` = 旧 `test:legacy` 357 条 + 新 `test:next` 268 条；旧 `src/UI` 的 336 条测试已逐条登记在 `.omd/specs/ui-migration-test-ledger.md`，随页面迁移更新为 done/waived。
+- 迁移已完成：生产入口与独立预览均为新 React UI（`src/UI`，Ant Design 6），`index.html` 与 `src/client/index.tsx` 加载同一实现；旧版 UI、旧测试与 `index.next.html` 已在 WP7.2b S12 删除。
+- 已完成 Phase 0 的 WP0.1–WP0.6：基线、host-wire golden、`src/client/rpc.ts` 与 `PanelHost`、ESLint/Prettier/Vitest/RTL/build minify/包体预算、AI 索引 A 层、host 契约测试。
+- Phase 1 的 WP1.0 已落地九切片状态层、slice-scoped selectors 与四页占位；WP1.0.1 已完成单例写队列、`CommandInput` 与作用域/迟到响应测试；WP1.1 已完成 antd 6 ConfigProvider、`prefixCls="csmm"`、弹层挂载与浅/深主题 token；WP1.2 已完成 Shell（AppShell/PanelRoot/Bootstrap、四页签、作用域栏、刷新、跳转主内容与窄宽容器查询）；WP1.3 已完成共享 UI/hook（PanelDrawer、ResourceListShell、确认/Toast/本地存储、复制/媒体/快捷键/脏数据守卫与共享原语）；WP1.4 已完成 MarkdownView 与 frontmatter 解析（GFM 表格/任务列表/嵌套列表/围栏语言/外链白名单）；WP1.5 已完成 AppShell/PageTabs/ScopeRail 三篇组件文档；WP1.6 已建立 `.omd/specs/ui-migration-freeze.md` 并签字；Phase 1 G2 已完成（共享组件测试、a11y 键盘走查、WP1.0 账本复核与冻结记录）；Phase 2 WP2.1 MCP 页已完成（列表/搜索/表单/启停/测试连接/工具选择/窄宽 PanelDrawer）；WP2.2 试点评估/G3 已完成（M1–M9 parity、Modal/Drawer 滚动锁与焦点、320 视口、包体与 CSP），WP3.1 提示词页已完成（列表/分组/搜索/详情/自定义新建编辑启停删除/复制/Markdown/三态/窄宽 Drawer）；WP4.1 技能页已完成（插件/DSH 列表与来源分组、详情与 SKILL.md、正文按需加载与作用域迟到丢弃、DSH 策略确认/重注册提示/失败保留、窄宽 Drawer）；WP5.1 配置集页已完成（列表/编辑器/四类成员/DSH 策略草稿/保存并生效/空组与继承提示/存储锁诊断/窄宽 Drawer）；WP5.2 上下文预览已完成（预算/生效摘要/明细/复制/空态/宽窄 Drawer）；WP4.2 S1 技能编辑已完成（Tabs 预览/编辑、草稿与脏标记、继承默认工作区覆盖/显式全局保存、800000 字节拒绝、删除并同步移除配置集引用、复制、启停）；WP4.2 S2 Markdown 导入已完成（多文件/目录预检、逐条保存保留成功项、本层生效组追加、新建/追加失败重试、未受信任禁用）；WP4.3 S3 DSH 源编辑器已完成（预览/源文件 Tabs、工作区 project 源 CAS 保存、空/超 800000 拒绝、冲突保留与 SHA/复制/重载、只读复制入口）；WP4.3 S4 备份恢复已完成（仅工作区 project-dsh、加载/空/错误、二次确认带当前 SHA 恢复、失败保留草稿、迟到响应丢弃）；WP6.2 S5 MCP 尾部 parity 已完成（OAuth 登录/断开、重启反馈、脱敏原文/复制、配置集归属跳转）；WP6.1 S6 四页集成已完成（四页真实组件切换与关键控件冒烟、预览 loading/error/retry 三态）；WP6.2 S7 全量 parity 与 R-A4 备份恢复演练已完成（55 行矩阵、dirty guard、旧/新 UI 备份恢复证据）；WP6.3 S8 三断点/主题/键盘/200%/CSP/规模走查已完成（320/768/1440 截图与哈希、768 详情抽屉、严格 CSP nonce、500 组/技能 134/300ms）；WP6.4 S9 组件文档覆盖与索引门禁已完成（23 篇组件文档、233 链接、AppRuntime 运行时文档）；WP7.1 S10 symbols 索引生成与例外清单已完成（826 symbols/157 files、稳定生成、空例外清单）；WP7.2a S11 生产入口切换已完成（pre-ui-switch tag、index.html/client 双入口切新 UI、client bundle 旧 UI 排除 guard、真实宿主四页截图）；WP7.2b S12 删除旧版 UI 与旧测试、将新 UI 目录更名为 `src/UI`（S12 后 571 symbols/113 files、208 链接），下一步 S13 发布/回滚。
+- `npm test` = `test:host` 154 条（16 files）+ `test:next` 268 条（共 422 条）；旧版 UI 的 336 条测试已逐条登记在 `.omd/specs/ui-migration-test-ledger.md`，其中 90 条随旧 UI 删除由 Captain 签字 waived，pending 0。
 - [README.md](README.md) 是当前实现的权威说明（安装、存储、RPC、开发、限制）。
 - [docs/ai/INDEX.md](docs/ai/INDEX.md) 是 UI/功能路由的 AI 索引入口；新增或修改界面前先读它。
 - [SPEC.md](SPEC.md) 是早期规范草案，仅作设计参考，不再是实现契约。
@@ -20,8 +20,8 @@ dsh-csmm 是 DSH 插件：在全局 / 工作区两个作用域里管理提示词
 
 ```bash
 npm install
-npm test                 # 旧 357 + 新 268
-npm run test:legacy      # 旧 tsx --test，迁移期保留
+npm test                 # 154 host + 268 UI（共 422）
+npm run test:host        # 宿主/共享/传输层契约（tsx --test）
 npm run test:next        # Vitest + RTL（jsdom，268 条）
 npm run typecheck        # 三份 tsc：host / ui / client
 npm run lint             # ESLint flat config
@@ -32,20 +32,18 @@ npm run symbols:gen      # 生成 docs/ai/symbols.json
 npm run symbols:check    # 校验符号索引与源码一致
 npm run index:check      # symbols 校验 + AI 索引链接/必填文件/组件标题
 npm run verify           # lint -> format -> typecheck -> test -> build -> bundle -> index
-npm run dev:next         # 开发新 UI：/index.next.html
-npm run preview:next     # 同上，Vite 开发服务器
+npm run dev              # 开发新 UI：/index.html
 ```
 
-`tsc -p .` 会因 `tests/` 下的旧夹具报错；类型检查以三份分配置为准。
+类型检查以三份分配置为准：`tsconfig.host.json`、`tsconfig.ui.json`、`tsconfig.client.json`。
 
 ## 目录
 
 ```
 src/shared/   类型与作用域解析
 src/host/     宿主：store / service / http RPC / materialize / prompts / sections
-src/client/   浏览器侧传输层 rpc.ts、旧 HostPort 适配与面板挂载
-src/UI/       旧 MVVM UI（只读；WP7.2b 删除）
-src/UI-next/  新 React UI（antd 6 / feature folders / app state / shared）
+src/client/   浏览器侧传输层 rpc.ts 与面板挂载
+src/UI/       新 React UI（antd 6 / feature folders / app state / shared）
 tests/        shared + host + client 单测；tests/UI-next 为新 UI 的 Vitest/RTL
 docs/ai/      AI 索引：INDEX.md、components/、exceptions.json、symbols.json（WP7.1）
 ```
@@ -61,10 +59,10 @@ docs/ai/      AI 索引：INDEX.md、components/、exceptions.json、symbols.jso
 7. **不要复活 mock**：面板数据只来自宿主 RPC；宿主不可达时显示错误与重试。
 8. **声称完成前必须实跑**：`npm run verify`（含 `npm test`、三份 `tsc`、`npm run build`）；只报实际命令与结果。
 9. **不主动做兼容**：没有明确要求兼容旧版本 / 旧数据时，禁止添加迁移、回退、双读双写、特性探测等兼容代码；旧字段直接删，旧语义直接用新规则替换，旧数据由用户自行处理。确需兼容时先问清范围与期限。
-10. **UI 先查索引，新 UI 只用 antd**：修改/新增界面前必须先读 [docs/ai/INDEX.md](docs/ai/INDEX.md) 与同类组件文档；新 UI 的按钮、输入、选择、弹窗、抽屉、表单校验、提示、确认、Tabs、Tooltip 一律用 Ant Design 6；自研只保留领域组合（如组规则编辑、技能分栏编辑、预览排版），禁止新造交互原语。旧 `src/UI` 在 WP7.2b 前只读。
+10. **UI 先查索引，新 UI 只用 antd**：修改/新增界面前必须先读 [docs/ai/INDEX.md](docs/ai/INDEX.md) 与同类组件文档；新 UI 的按钮、输入、选择、弹窗、抽屉、表单校验、提示、确认、Tabs、Tooltip 一律用 Ant Design 6；自研只保留领域组合（如组规则编辑、技能分栏编辑、预览排版），禁止新造交互原语。
 11. **证据不足不下结论**：当结论需要综合多条证据推导时，禁止仅凭少量证据与思维惯性就立即输出结论；先核实证据是否足够支撑，不足就说明缺什么、继续查证或明确标注不确定性，不得把推测写成结论。
-12. **旧 UI 只读，禁止渐进迁移**：新界面只写 `src/UI-next/`；生产入口已切到新 UI（`index.html` 与 `src/client/index.tsx`），旧 `src/UI` 只读并在 WP7.2b 删除；对比走 `index.next.html`，禁止把新逻辑写回旧 UI。
-13. **React 主流规则**：组件/Hook 必须纯；不在 render 期写 ref/state；不使用 `cloneState`；状态用 `useReducer` + 不可变 helper；Effect 只同步外部系统；Hooks 只在顶层；props/state 是不可变快照；异步放事件处理器或自定义 Hook。
+12. **单一 UI，禁止复活旧实现**：界面只写 `src/UI/`；生产入口 `index.html`/`src/client/index.tsx` 与独立预览都加载它，旧版 UI 已删除；不得恢复 `index.next.html` 或旧目录。
+13. **React 主流规则**：组件/Hook 必须纯；不在 render 期写 ref/state；不就地修改共享快照；状态用 `useReducer` + 不可变 helper；Effect 只同步外部系统；Hooks 只在顶层；props/state 是不可变快照；异步放事件处理器或自定义 Hook。
 14. **AI 索引同步**：新增/修改页面、组件、RPC、`Command`，必须同步更新 [docs/ai/INDEX.md](docs/ai/INDEX.md) 与对应组件文档；`npm run index:check` 必须通过。
 
 ## 提交规范

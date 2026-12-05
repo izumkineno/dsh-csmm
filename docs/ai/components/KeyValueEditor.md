@@ -2,7 +2,7 @@
 
 ## 路径与导出
 
-`src/UI-next/shared/ui/KeyValueEditor.tsx` · `KeyValueEditor`（具名）· `KeyValuePair`
+`src/UI/shared/ui/KeyValueEditor.tsx` · `KeyValueEditor`（具名）· `KeyValuePair`
 
 ## 职责
 

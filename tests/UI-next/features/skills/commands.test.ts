@@ -5,7 +5,7 @@ import {
   saveSkillCommand,
   skillPolicyCommand,
   toggleSkillCommand,
-} from '../../../../src/UI-next/features/skills/commands'
+} from '../../../../src/UI/features/skills/commands'
 import type { SkillRecord } from '../../../../src/shared/types'
 
 const workspace = { kind: 'workspace' as const, id: 'w1' }

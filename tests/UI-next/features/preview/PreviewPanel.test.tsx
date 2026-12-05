@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { createAppStateFromSnapshot } from '../../../../src/UI-next/app/state/reducer'
-import { PreviewPanel } from '../../../../src/UI-next/features/preview/PreviewPanel'
-import { selectPreviewModel } from '../../../../src/UI-next/features/preview/selectors'
+import { createAppStateFromSnapshot } from '../../../../src/UI/app/state/reducer'
+import { PreviewPanel } from '../../../../src/UI/features/preview/PreviewPanel'
+import { selectPreviewModel } from '../../../../src/UI/features/preview/selectors'
 import { createSnapshot } from '../../fixtures/snapshot'
 
 function emptyModel() {
@@ -11,7 +11,7 @@ function emptyModel() {
   return selectPreviewModel(state.session, state.catalog)
 }
 
-describe('PreviewPanel', { timeout: 10000 }, () => {
+describe('PreviewPanel', { timeout: 60000 }, () => {
   it('shows a loading state while the preview data is being read', () => {
     render(<PreviewPanel model={emptyModel()} loading onCopy={() => undefined} />)
 

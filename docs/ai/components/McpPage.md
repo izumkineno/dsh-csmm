@@ -2,13 +2,13 @@
 
 ## 路径与导出
 
-- 页面：`src/UI-next/features/mcp/McpPage.tsx`，具名导出 `McpPage`，无 props。
-- 列表行：`src/UI-next/features/mcp/McpList.tsx`，具名导出 `McpRow`、类型 `McpRowProps`。
-- 详情：`src/UI-next/features/mcp/McpDetail.tsx`，具名导出 `McpDetail`、类型 `McpDetailProps`。
-- 表单：`src/UI-next/features/mcp/ServerFormModal.tsx`，具名导出 `ServerFormModal`、类型 `ServerFormProps`。
-- 工具选择：`src/UI-next/features/mcp/ToolPicker.tsx`，具名导出 `ToolPicker`、类型 `ToolPickerProps`。
+- 页面：`src/UI/features/mcp/McpPage.tsx`，具名导出 `McpPage`，无 props。
+- 列表行：`src/UI/features/mcp/McpList.tsx`，具名导出 `McpRow`、类型 `McpRowProps`。
+- 详情：`src/UI/features/mcp/McpDetail.tsx`，具名导出 `McpDetail`、类型 `McpDetailProps`。
+- 表单：`src/UI/features/mcp/ServerFormModal.tsx`，具名导出 `ServerFormModal`、类型 `ServerFormProps`。
+- 工具选择：`src/UI/features/mcp/ToolPicker.tsx`，具名导出 `ToolPicker`、类型 `ToolPickerProps`。
 - 纯函数：`serverForm.ts`（表单模型与校验）、`selectors.ts`（分组/工具/状态）、`commands.ts`（CommandInput 构造）。
-- 页面状态：`src/UI-next/features/mcp/state.ts` 的 `McpState` 与 `createInitialMcpState`；action 在 `src/UI-next/app/state/types.ts`，reducer 分支在 `src/UI-next/app/state/reducer.ts`。
+- 页面状态：`src/UI/features/mcp/state.ts` 的 `McpState` 与 `createInitialMcpState`；action 在 `src/UI/app/state/types.ts`，reducer 分支在 `src/UI/app/state/reducer.ts`。
 
 ## 职责
 
@@ -65,7 +65,7 @@
 
 - antd 6：`Button`、`Space`、`Typography`、`Alert`、`Descriptions`、`Switch`、`Modal`、`Form`、`Input`、`Select`、`Collapse`、`Checkbox`、`Empty`、`Tag`。
 - 共享：`ResourceListShell`、`PanelDrawer`、`EntityRow`、`DetailHeader`、`StatusTag`、`EmptyState`、`ErrorState`、`IconButton`、`KeyValueEditor`、`useCommandQueue`、`useConfirm`、`useToast`、`useCopy`。
-- 传输：`src/UI-next/data/host.ts` 的 `PanelHost.load/snapshot/testConnection`；不直接 `fetch`。
+- 传输：`src/UI/data/host.ts` 的 `PanelHost.load/snapshot/testConnection`；不直接 `fetch`。
 - 类型：`src/shared/types.ts` 的 `McpServerRecord`、`ToolRecord`、`GroupRecord`、`ConnectionOutcome`、`CommandInput`。
 
 ## 用法

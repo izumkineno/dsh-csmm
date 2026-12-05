@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatHostError } from '../../../../src/UI-next/shared/lib/errors'
+import { formatHostError } from '../../../../src/UI/shared/lib/errors'
 
 const KNOWN_CODES: Array<[string, string]> = [
   ['E_REVISION', '数据已更新请重试'],

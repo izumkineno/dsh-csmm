@@ -1,8 +1,8 @@
 # Host wire golden (synthetic)
 
 This directory is a synthetic wire golden for the pre-migration host RPC contract.
-It was derived from src/client/hostPort.ts and src/host/http.ts at commit a236a06,
-before src/client was refactored. It contains no secrets, credentials, user content,
+It was derived from the pre-migration `src/client/hostPort.ts` (removed in S12) and
+`src/host/http.ts` at commit a236a06, before src/client was refactored. It contains no secrets, credentials, user content,
 or real workspace paths. The workspace paths use the synthetic prefix E:/fixtures.
 
 Files:

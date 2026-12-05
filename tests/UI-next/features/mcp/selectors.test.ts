@@ -8,8 +8,8 @@ import {
   selectTestMessage,
   selectToolCounts,
   selectToolRows,
-} from '../../../../src/UI-next/features/mcp/selectors'
-import { createInitialMcpState } from '../../../../src/UI-next/features/mcp/state'
+} from '../../../../src/UI/features/mcp/selectors'
+import { createInitialMcpState } from '../../../../src/UI/features/mcp/state'
 
 function server(patch: Partial<McpServerRecord> = {}): McpServerRecord {
   return {

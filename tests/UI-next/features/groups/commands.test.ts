@@ -7,7 +7,7 @@ import {
   groupNoneCommand,
   groupSaveCommand,
   skillPolicyCommand,
-} from '../../../../src/UI-next/features/groups/commands'
+} from '../../../../src/UI/features/groups/commands'
 
 const globalScope = { kind: 'global' as const }
 const workspace = { kind: 'workspace' as const, id: 'w1' }

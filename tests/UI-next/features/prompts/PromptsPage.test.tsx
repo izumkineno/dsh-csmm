@@ -1,11 +1,11 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { AppProviders } from '../../../../src/UI-next/app/AppProviders'
-import { createAppStateFromSnapshot } from '../../../../src/UI-next/app/state/reducer'
-import { useGroupsSelector, useUiSelector } from '../../../../src/UI-next/app/state/StateContext'
-import type { PanelHost } from '../../../../src/UI-next/data/host'
-import { PromptsPage } from '../../../../src/UI-next/features/prompts/PromptsPage'
+import { AppProviders } from '../../../../src/UI/app/AppProviders'
+import { createAppStateFromSnapshot } from '../../../../src/UI/app/state/reducer'
+import { useGroupsSelector, useUiSelector } from '../../../../src/UI/app/state/StateContext'
+import type { PanelHost } from '../../../../src/UI/data/host'
+import { PromptsPage } from '../../../../src/UI/features/prompts/PromptsPage'
 import type {
   CustomPromptRecord,
   GroupRecord,

@@ -2,7 +2,7 @@
 
 ## 路径与导出
 
-`src/UI-next/shared/ui/IconButton.tsx` · `IconButton`（具名）· `IconButtonProps`
+`src/UI/shared/ui/IconButton.tsx` · `IconButton`（具名）· `IconButtonProps`
 
 ## 职责
 

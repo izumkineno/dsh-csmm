@@ -2,12 +2,12 @@
 
 ## 路径与导出
 
-- 页面：`src/UI-next/features/groups/GroupsPage.tsx`，具名导出 `GroupsPage`，无 props。
-- 列表行：`src/UI-next/features/groups/GroupList.tsx`，具名导出 `GroupRow`、类型 `GroupListRow`、`GroupRowProps`。
-- 编辑器：`src/UI-next/features/groups/GroupEditor.tsx`，具名导出 `GroupEditor`、类型 `GroupEditorProps`。
-- 存储锁诊断：`src/UI-next/features/groups/StoreLocksModal.tsx`，具名导出 `StoreLocksModal`、类型 `StoreLocksModalProps`。
+- 页面：`src/UI/features/groups/GroupsPage.tsx`，具名导出 `GroupsPage`，无 props。
+- 列表行：`src/UI/features/groups/GroupList.tsx`，具名导出 `GroupRow`、类型 `GroupListRow`、`GroupRowProps`。
+- 编辑器：`src/UI/features/groups/GroupEditor.tsx`，具名导出 `GroupEditor`、类型 `GroupEditorProps`。
+- 存储锁诊断：`src/UI/features/groups/StoreLocksModal.tsx`，具名导出 `StoreLocksModal`、类型 `StoreLocksModalProps`。
 - 纯函数：`selectors.ts`（资源合并/计数/筛选/状态/策略草稿/配置集归属）、`commands.ts`（`group.save/activate/delete/inherit/none`、`skill.policy`）。
-- 页面状态：`src/UI-next/features/groups/state.ts` 的 `GroupsState`；action 在 `src/UI-next/app/state/types.ts`，reducer 分支在 `src/UI-next/app/state/reducer.ts`。
+- 页面状态：`src/UI/features/groups/state.ts` 的 `GroupsState`；action 在 `src/UI/app/state/types.ts`，reducer 分支在 `src/UI/app/state/reducer.ts`。
 
 ## 职责
 
@@ -46,7 +46,7 @@ WP5.1 只覆盖组 CRUD、四类选择、全选/清空/搜索、保存/放弃、
 
 - antd 6：`Alert`、`Button`、`Checkbox`、`Empty`、`Input`、`Modal`、`Segmented`、`Select`、`Space`、`Table`、`Tag`、`Typography`。
 - 共享：`ResourceListShell`、`EntityRow`、`StatusTag`、`PanelDrawer`、`useCommandQueue`、`useConfirm`、`useToast`、`scopeLabel`/`isSameScope`。
-- 传输：`src/UI-next/data/host.ts` 的 `PanelHost.load/snapshot/listPrompts/listDshSkills/listStoreLocks/clearStoreLock/send`；不直接 `fetch`。
+- 传输：`src/UI/data/host.ts` 的 `PanelHost.load/snapshot/listPrompts/listDshSkills/listStoreLocks/clearStoreLock/send`；不直接 `fetch`。
 - 类型：`src/shared/types.ts` 的 `GroupRecord`、`GroupItemRecord`、`StoreLockInspection`、`CommandInput`；激活快照用 `src/shared/group.ts` 的 `buildActivationGroup`。
 
 ## 用法

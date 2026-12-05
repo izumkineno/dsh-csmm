@@ -4,7 +4,7 @@ import {
   removeByKey,
   updateAt,
   upsertByKey,
-} from '../../../../src/UI-next/shared/lib/immutable'
+} from '../../../../src/UI/shared/lib/immutable'
 
 interface Row {
   id: string

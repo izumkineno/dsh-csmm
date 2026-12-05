@@ -7,7 +7,7 @@ import {
   serverFormFrom,
   validateServerForm,
   type ServerFormValues,
-} from '../../../../src/UI-next/features/mcp/serverForm'
+} from '../../../../src/UI/features/mcp/serverForm'
 
 const globalScope: Scope = { kind: 'global' }
 const workspaceScope: Scope = { kind: 'workspace', id: 'w1' }

@@ -4,7 +4,7 @@ import {
   formatDate,
   formatDateTime,
   formatNumber,
-} from '../../../../src/UI-next/shared/lib/format'
+} from '../../../../src/UI/shared/lib/format'
 
 describe('format', () => {
   it('formats date and time in zh-CN order and turns invalid values into a dash', () => {

@@ -2,7 +2,7 @@
 
 ## 路径与导出
 
-- 文件：`src/UI-next/app/PreviewDrawer.tsx`
+- 文件：`src/UI/app/PreviewDrawer.tsx`
 - 导出：具名 `PreviewDrawer`、类型 `PreviewDrawerProps`
 
 ## 职责

@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { MarkdownView } from '../../../../src/UI-next/shared/ui/MarkdownView'
+import { MarkdownView } from '../../../../src/UI/shared/ui/MarkdownView'
 import {
   CODE_DOC,
   FRONTMATTER_DOC,

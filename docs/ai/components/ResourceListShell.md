@@ -2,7 +2,7 @@
 
 ## 路径与导出
 
-- 文件：`src/UI-next/shared/ui/ResourceListShell.tsx`
+- 文件：`src/UI/shared/ui/ResourceListShell.tsx`
 - 导出：具名 `ResourceListShell`、类型 `ResourceListShellProps`、`ResourceListGroup`
 
 ## 职责

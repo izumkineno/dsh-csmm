@@ -5,7 +5,7 @@ import {
   LIGHT_TOKENS,
   buildThemeConfig,
   type ThemeMode,
-} from '../../../src/UI-next/theme/tokens'
+} from '../../../src/UI/theme/tokens'
 
 function luminance(hex: string): number {
   const channels = hex

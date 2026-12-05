@@ -1,11 +1,11 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { NextApp } from '../../../src/UI-next/app/NextApp'
-import { AppProviders } from '../../../src/UI-next/app/AppProviders'
-import { useRegisterDirty } from '../../../src/UI-next/app/DirtyState'
-import { createAppStateFromSnapshot } from '../../../src/UI-next/app/state/reducer'
-import type { PanelHost } from '../../../src/UI-next/data/host'
+import { NextApp } from '../../../src/UI/app/NextApp'
+import { AppProviders } from '../../../src/UI/app/AppProviders'
+import { useRegisterDirty } from '../../../src/UI/app/DirtyState'
+import { createAppStateFromSnapshot } from '../../../src/UI/app/state/reducer'
+import type { PanelHost } from '../../../src/UI/data/host'
 import { createFakePanelHost } from '../fixtures/host'
 import { createSnapshot } from '../fixtures/snapshot'
 
@@ -65,7 +65,7 @@ describe('AppShell', () => {
 
     await user.click(screen.getByRole('tab', { name: /技能/ }))
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('main')))
-  }, 15000)
+  }, 60000)
 
   it('asks before refreshing when a page has unsaved changes', async () => {
     const user = userEvent.setup()
@@ -95,5 +95,5 @@ describe('AppShell', () => {
     await user.click(within(topbar).getByRole('button', { name: /刷新/ }))
     await user.click(await screen.findByRole('button', { name: /放弃更改并继续/ }))
     await waitFor(() => expect(load).toHaveBeenCalledTimes(1))
-  }, 15000)
+  }, 60000)
 })

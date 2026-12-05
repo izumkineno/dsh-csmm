@@ -22,7 +22,6 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: page('index.html'),
-        next: page('index.next.html'),
       },
     },
   },

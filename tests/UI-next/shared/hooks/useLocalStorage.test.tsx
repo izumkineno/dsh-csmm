@@ -1,9 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import {
-  isStringArray,
-  useLocalStorage,
-} from '../../../../src/UI-next/shared/hooks/useLocalStorage'
+import { isStringArray, useLocalStorage } from '../../../../src/UI/shared/hooks/useLocalStorage'
 
 describe('useLocalStorage', () => {
   beforeEach(() => window.localStorage.clear())

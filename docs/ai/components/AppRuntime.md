@@ -2,20 +2,20 @@
 
 ## 路径与导出
 
-- 入口页：`src/UI-next/app/NextApp.tsx`，具名导出 `NextApp`。
-- 根容器：`src/UI-next/app/PanelRoot.tsx`，具名导出 `PanelRoot`。
-- 启动门：`src/UI-next/app/Bootstrap.tsx`，具名导出 `Bootstrap`、类型 `PanelBootState`、`PendingPanelBootState`。
-- Provider 组合：`src/UI-next/app/AppProviders.tsx`，具名导出 `AppProviders`。
-- 错误边界：`src/UI-next/app/ErrorBoundary.tsx`，具名导出 `ErrorBoundary`。
-- 顶栏：`src/UI-next/app/TopBar.tsx`，具名导出 `TopBar`、类型 `TopBarProps`。
-- 写队列：`src/UI-next/app/CommandQueueProvider.tsx`，具名导出 `CommandQueueProvider`、`useCommandQueueContext`。
-- 脏状态：`src/UI-next/app/DirtyState.tsx`，具名导出 `DirtyProvider`、`useRegisterDirty`、`useAnyDirty`。
-- 宿主：`src/UI-next/app/PanelHostProvider.tsx`，具名导出 `PanelHostProvider`、`usePanelHost`。
-- 状态根：`src/UI-next/app/state/AppStateProvider.tsx`，具名导出 `AppStateProvider`。
-- dispatch：`src/UI-next/app/state/DispatchContext.tsx`，具名导出 `DispatchProvider`、`useDispatch`。
-- 九切片：`src/UI-next/app/state/StateContext.tsx`，具名导出 `StateProvider`、九个 `useX` 与九个 `useXSelector`。
-- 主题：`src/UI-next/theme/ThemeBridge.tsx`，具名导出 `ThemeBridge`、`useRootContainer`，并重导出 `usePrefersDark`。
-- 启动画面：`src/UI-next/view/BootScreen.tsx`，具名导出 `BootScreen`、类型 `BootScreenProps`。
+- 入口页：`src/UI/app/NextApp.tsx`，具名导出 `NextApp`。
+- 根容器：`src/UI/app/PanelRoot.tsx`，具名导出 `PanelRoot`。
+- 启动门：`src/UI/app/Bootstrap.tsx`，具名导出 `Bootstrap`、类型 `PanelBootState`、`PendingPanelBootState`。
+- Provider 组合：`src/UI/app/AppProviders.tsx`，具名导出 `AppProviders`。
+- 错误边界：`src/UI/app/ErrorBoundary.tsx`，具名导出 `ErrorBoundary`。
+- 顶栏：`src/UI/app/TopBar.tsx`，具名导出 `TopBar`、类型 `TopBarProps`。
+- 写队列：`src/UI/app/CommandQueueProvider.tsx`，具名导出 `CommandQueueProvider`、`useCommandQueueContext`。
+- 脏状态：`src/UI/app/DirtyState.tsx`，具名导出 `DirtyProvider`、`useRegisterDirty`、`useAnyDirty`。
+- 宿主：`src/UI/app/PanelHostProvider.tsx`，具名导出 `PanelHostProvider`、`usePanelHost`。
+- 状态根：`src/UI/app/state/AppStateProvider.tsx`，具名导出 `AppStateProvider`。
+- dispatch：`src/UI/app/state/DispatchContext.tsx`，具名导出 `DispatchProvider`、`useDispatch`。
+- 九切片：`src/UI/app/state/StateContext.tsx`，具名导出 `StateProvider`、九个 `useX` 与九个 `useXSelector`。
+- 主题：`src/UI/theme/ThemeBridge.tsx`，具名导出 `ThemeBridge`、`useRootContainer`，并重导出 `usePrefersDark`。
+- 启动画面：`src/UI/view/BootScreen.tsx`，具名导出 `BootScreen`、类型 `BootScreenProps`。
 
 ## 职责
 
@@ -134,7 +134,7 @@ async function bootPanel(): Promise<void> {
 }
 ```
 
-生产 slot 入口 `src/client/index.tsx` 不走 `view/main.tsx`：`PanelRoot` 在组件内 `useState(() => createPanelHost())`，effect 中 `ensureStyles()` 注入 `styles/index.css`，第二个 effect 取 `host.snapshot({kind:'global'})` 并 `setBoot`；重试递增 attempt 重跑，外层容器固定 `height:100%;min-height:0;overflow:hidden`。`view/main.tsx` 仅用于 `index.next.html` 独立预览。
+生产 slot 入口 `src/client/index.tsx` 不走 `view/main.tsx`：`PanelRoot` 在组件内 `useState(() => createPanelHost())`，effect 中 `ensureStyles()` 注入 `styles/index.css`，第二个 effect 取 `host.snapshot({kind:'global'})` 并 `setBoot`；重试递增 attempt 重跑，外层容器固定 `height:100%;min-height:0;overflow:hidden`。`view/main.tsx` 仅用于 `index.html` 独立预览。
 
 页面测试若只要状态层，可自行组合 `AppProviders`；不要在页面内再包一层 `AppProviders`，否则会出现第二条写队列。
 

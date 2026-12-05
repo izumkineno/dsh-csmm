@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ResourceListShell } from '../../../../src/UI-next/shared/ui/ResourceListShell'
+import { ResourceListShell } from '../../../../src/UI/shared/ui/ResourceListShell'
 
 const STORAGE_KEY = 'dsh-csmm:ui:v2:groups:global:test'
 

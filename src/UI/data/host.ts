@@ -17,7 +17,7 @@ import type {
 } from '../../shared/types'
 import { createRpcSession } from '../../client/rpc'
 
-/** 新 UI 的宿主适配接口；只暴露面板需要的 RPC，不暴露旧 HostPort。 */
+/** 面板的宿主适配接口；只暴露面板需要的 RPC，不暴露传输实现细节。 */
 export interface PanelHost {
   load(scope: Scope, workspaceRoot?: string): Promise<Bootstrap>
   snapshot(scope?: Scope): Promise<Snapshot>

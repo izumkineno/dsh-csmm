@@ -2,12 +2,12 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { AppProviders } from '../../../../src/UI-next/app/AppProviders'
-import { usePanelHost } from '../../../../src/UI-next/app/PanelHostProvider'
-import { useDispatch } from '../../../../src/UI-next/app/state/DispatchContext'
-import { createAppStateFromSnapshot } from '../../../../src/UI-next/app/state/reducer'
-import type { PanelHost } from '../../../../src/UI-next/data/host'
-import { DSH_POLICY_NOTE, SkillsPage } from '../../../../src/UI-next/features/skills/SkillsPage'
+import { AppProviders } from '../../../../src/UI/app/AppProviders'
+import { usePanelHost } from '../../../../src/UI/app/PanelHostProvider'
+import { useDispatch } from '../../../../src/UI/app/state/DispatchContext'
+import { createAppStateFromSnapshot } from '../../../../src/UI/app/state/reducer'
+import type { PanelHost } from '../../../../src/UI/data/host'
+import { DSH_POLICY_NOTE, SkillsPage } from '../../../../src/UI/features/skills/SkillsPage'
 import type {
   DshSkill,
   DshSkillDetail,

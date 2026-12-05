@@ -2,7 +2,7 @@
 
 ## 路径与导出
 
-- 文件：`src/UI-next/app/ScopeRail.tsx`
+- 文件：`src/UI/app/ScopeRail.tsx`
 - 导出：`ScopeRail`、`ScopeSelect`、`parseScopeKey`
 
 ## 职责

@@ -54,8 +54,8 @@ $DSH_HOME/dsh-csmm/
 src/shared/   类型 + 作用域解析（resolve.ts：winningLayer/visible*/budget/tokenEstimate）
 src/host/     宿主：store ｜ service（snapshot/dispatch/listDshSkills/getSkillTexts/getDshSkill） ｜ http（RPC） ｜
               materialize（按 agent 注入/过滤） ｜ sections ｜ prompts ｜ paths
-src/client/   浏览器侧：hostPort.ts（RemoteHost：load/send/snapshot/dispatch/listPrompts/listDshSkills/getSkillTexts/getDshSkill/saveDshSkillSource）
-src/UI/       面板 MVVM（contracts ｜ model ｜ viewmodel ｜ view）
+src/client/   浏览器侧：rpc.ts（传输与错误映射）｜ index.tsx（面板挂载）
+src/UI/       新 React UI（antd 6：app state ｜ features ｜ shared ｜ theme ｜ styles）
 ```
 
 - RPC：`POST /dsh-csmm/rpc`，`{ method: 'snapshot' | 'dispatch' | 'testConnection' | 'promptList' | 'skillCatalog' | 'skillDetail' | 'skillTexts' | 'skillSourceSave' | 'skillSourceBackups' | 'skillSourceRestore' | 'storeLocks' | 'storeLockClear' }`。
@@ -92,17 +92,17 @@ src/UI/       面板 MVVM（contracts ｜ model ｜ viewmodel ｜ view）
 ```bash
 npm install
 npm run build        # 宿主 + 客户端打包到 dist/
-npm test             # tsx --test tests/shared + host + client + UI（当前 336 条）
-npm run preview:ui   # Vite 预览面板，经代理走真实宿主 RPC
+npm test             # 154 host + 268 UI（共 422 条）
+npm run dev          # Vite 开发服务器（/index.html），经代理走真实宿主 RPC
 ```
 
-- `preview:ui` 把 `/dsh-csmm/rpc` 代理到 `DSH_WEB_ORIGIN`（默认 `http://127.0.0.1:62427`），无 mock 数据；宿主不可达时显示错误与重试。
+- `npm run dev`（或 `preview:ui`）把 `/dsh-csmm/rpc` 代理到 `DSH_WEB_ORIGIN`（默认 `http://127.0.0.1:62427`），无 mock 数据；宿主不可达时显示错误与重试。
 - 类型检查分三份配置：`tsconfig.host.json` / `tsconfig.ui.json` / `tsconfig.client.json`。
 - 注意：`tests/` 下 `mock/model/shared/viewmodel/wiring.test.ts` 是旧夹具，引用已不存在的源码，未纳入 `npm test`；`tsc -p .` 因此仍红，以三份分配置检查为准。
 
 ## 验证
 
-- 单测：`npm test`（store 原子写/锁/revision、service snapshot/dispatch/listDshSkills/getDshSkill/saveDshSkillSource、materialize 注入与过滤、resolve 作用域语义、技能注册表投影、技能 Markdown 解析/选择、客户端错误映射、视图模型提交与技能动作、编辑器静态锚点）。
+- 单测：`npm test`（154 条 host/shared/传输层契约 + 268 条 Vitest/RTL；覆盖 store 原子写/锁/revision、service snapshot/dispatch/skill*、materialize 注入与过滤、resolve 作用域语义、客户端错误映射与四页交互）。
 - 构建：`npm run build` 成功且 `node --check dist/index.js dist/client.js` 通过。
 - 真机：装到 `web` profile 后重启，新建会话，在会话日志的 system prompt 里核对 `dsh-csmm` 段与开关过滤效果。
 - 浏览器回归：见 [docs/BROWSER-TEST-MATRIX.md](docs/BROWSER-TEST-MATRIX.md)、[docs/TEST-CHECKLIST.md](docs/TEST-CHECKLIST.md)、[docs/BROWSER-TEST-SOP.md](docs/BROWSER-TEST-SOP.md)。

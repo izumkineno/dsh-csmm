@@ -2,10 +2,10 @@
 
 ## 路径与导出
 
-- `src/UI-next/features/preview/PreviewPanel.tsx`：`PreviewPanel`、`PreviewPanelProps`。
-- `src/UI-next/features/preview/selectors.ts`：`selectPreviewModel`、`buildEffectiveText`、`previewWinningLayer`、`previewCoveredLayers`、`previewChain`，以及 `PreviewModel` / `PreviewRow` / `PreviewGroupView` / `PreviewBreakdown` 等类型。
-- `src/UI-next/features/preview/tokenEstimate.ts`：`CONTEXT_BUDGET`、`tokenEstimate`、`formatWindow`、`budgetLevel`、`budgetPercentText`、`BudgetLevel`。
-- `src/UI-next/app/PreviewDrawer.tsx`：`PreviewDrawer`，只组合 `PanelDrawer`，标题默认“上下文预览”。
+- `src/UI/features/preview/PreviewPanel.tsx`：`PreviewPanel`、`PreviewPanelProps`。
+- `src/UI/features/preview/selectors.ts`：`selectPreviewModel`、`buildEffectiveText`、`previewWinningLayer`、`previewCoveredLayers`、`previewChain`，以及 `PreviewModel` / `PreviewRow` / `PreviewGroupView` / `PreviewBreakdown` 等类型。
+- `src/UI/features/preview/tokenEstimate.ts`：`CONTEXT_BUDGET`、`tokenEstimate`、`formatWindow`、`budgetLevel`、`budgetPercentText`、`BudgetLevel`。
+- `src/UI/app/PreviewDrawer.tsx`：`PreviewDrawer`，只组合 `PanelDrawer`，标题默认“上下文预览”。
 
 ## 职责
 

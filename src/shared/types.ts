@@ -1,8 +1,8 @@
 /**
  * Host-side domain types for dsh-csmm.
  *
- * These mirror the fixed UI contract in `src/UI/contracts.ts`. The host may not
- * import React/UI code, so the shared fields are declared here; keep them in sync.
+ * These are the shared contract for the host, RPC client and UI. The host may
+ * not import React/UI code, so the shared fields are declared here; keep them in sync.
  */
 
 export type ScopeKind = 'global' | 'workspace'

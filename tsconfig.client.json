@@ -9,8 +9,6 @@
     "src/client/**/*.tsx",
     "src/UI/**/*.ts",
     "src/UI/**/*.tsx",
-    "src/UI-next/**/*.ts",
-    "src/UI-next/**/*.tsx",
     "src/shared/**/*.ts",
     "tests/UI-next/**/*.ts",
     "tests/UI-next/**/*.tsx"

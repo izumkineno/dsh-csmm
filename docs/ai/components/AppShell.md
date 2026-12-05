@@ -2,7 +2,7 @@
 
 ## 路径与导出
 
-- 文件：`src/UI-next/app/AppShell.tsx`
+- 文件：`src/UI/app/AppShell.tsx`
 - 导出：具名 `AppShell`
 
 ## 职责

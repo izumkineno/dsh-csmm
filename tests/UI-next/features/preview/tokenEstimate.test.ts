@@ -5,7 +5,7 @@ import {
   budgetPercentText,
   formatWindow,
   tokenEstimate,
-} from '../../../../src/UI-next/features/preview/tokenEstimate'
+} from '../../../../src/UI/features/preview/tokenEstimate'
 
 describe('preview tokenEstimate', () => {
   it('counts CJK, latin words and punctuation like the legacy inspector', () => {

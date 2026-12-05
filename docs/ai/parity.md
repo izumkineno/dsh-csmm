@@ -2,16 +2,16 @@
 
 > 本文件是 WP6.2 全量 parity 的唯一落点。范围覆盖 S1–S6、P1–P8、K1–K10、M1–M9、GR1–GR11、V1–V4、X1–X7；每行绑定旧行为、新实现与可复现证据。
 > 状态：`pass` 已验证；`p1` 有记录的差异（含理由与 acceptedBy）；`n/a` 不适用。本表没有未覆盖项。
-> 证据命令于 2026-12-04 实跑：`npm run verify` exit 0；test:next 48 files / 268 tests；test:legacy 357 pass；typecheck/lint/format/index 通过。截图在 `.omd/baseline/`。
+> 证据命令于 2026-12-04 实跑（S11 切换前）：`npm run verify` exit 0；test:next 48 files / 268 tests；test:legacy 357 pass；typecheck/lint/format/index 通过。S12 删除旧 UI 后改为 `test:host` 154 条（16 files）+ `test:next` 268 条，完整门禁见 `.omd/specs/ui-migration-s12-evidence.md`。截图在 `.omd/baseline/`。
 
 ## 范围与代码
 
-- Shell/跨页：`src/UI-next/app/{AppShell,PageTabs,ScopeRail,TopBar,DirtyState,usePanelNavigation}.tsx`；测试 `tests/UI-next/app/{Shell,PageTabs,NextApp,PreviewDrawer,ErrorBoundary}.test.tsx`、`tests/UI-next/shared/ui/a11y.test.tsx`。
-- 提示词：`src/UI-next/features/prompts/**`；测试 `PromptsPage.test.tsx`、`selectors.test.ts`、`customPrompt.test.ts`、`commands.test.ts`。
-- 技能：`src/UI-next/features/skills/**`；测试 `SkillsPage.test.tsx`、`SkillEditor.test.tsx`、`SkillSourceEditor.test.tsx`、`SkillBackups.test.tsx`、`importSkills.test.ts`、三个纯函数测试。
-- MCP：`src/UI-next/features/mcp/**`；测试 `McpPage.test.tsx`、`serverForm.test.ts`、`commands.test.ts`、`selectors.test.ts`。
-- 配置集/预览：`src/UI-next/features/groups/**`、`features/preview/**`；测试 `GroupsPage.test.tsx`、`PreviewPanel.test.tsx`、`selectors.test.ts`、`tokenEstimate.test.ts`。
-- 宿主/旧 UI：旧行为取证 `src/UI/view/components/{McpPane,PromptPane,SkillPane,ManageList,Modals}.tsx` 与 `src/UI/viewmodel/actions/resources.ts`；旧 UI 在迁移期只读。
+- Shell/跨页：`src/UI/app/{AppShell,PageTabs,ScopeRail,TopBar,DirtyState,usePanelNavigation}.tsx`；测试 `tests/UI/app/{Shell,PageTabs,NextApp,PreviewDrawer,ErrorBoundary}.test.tsx`、`tests/UI/shared/ui/a11y.test.tsx`。
+- 提示词：`src/UI/features/prompts/**`；测试 `PromptsPage.test.tsx`、`selectors.test.ts`、`customPrompt.test.ts`、`commands.test.ts`。
+- 技能：`src/UI/features/skills/**`；测试 `SkillsPage.test.tsx`、`SkillEditor.test.tsx`、`SkillSourceEditor.test.tsx`、`SkillBackups.test.tsx`、`importSkills.test.ts`、三个纯函数测试。
+- MCP：`src/UI/features/mcp/**`；测试 `McpPage.test.tsx`、`serverForm.test.ts`、`commands.test.ts`、`selectors.test.ts`。
+- 配置集/预览：`src/UI/features/groups/**`、`features/preview/**`；测试 `GroupsPage.test.tsx`、`PreviewPanel.test.tsx`、`selectors.test.ts`、`tokenEstimate.test.ts`。
+- 宿主/旧 UI：旧行为取证见 tag `pre-ui-switch`（`src/UI/view/**` 与 `src/UI/viewmodel/**` 已在 S12 删除）；当前实现只读 `src/client/rpc.ts` 与 `src/UI/data/host.ts`。
 
 ## S1–S6 Shell
 
@@ -106,7 +106,7 @@
 ## R-A4 备份/恢复演练（2026-12-04）
 
 - 目标：验证配置集/技能源的备份与恢复路径；不改生产 store，使用 OS 临时工作区，演练后删除。
-- 旧 UI 路径：`npx tsx --test tests/UI/viewmodel/skills.test.ts tests/UI/view/skillEditors.test.ts` -> exit 0，105 pass；覆盖 `restoreDshSkillBackup` 成功/失败、备份列表渲染、确认文案与失败态。
+- 旧 UI 路径（S11 前记录，文件已随 S12 删除）：`npx tsx --test tests/UI/viewmodel/skills.test.ts tests/UI/view/skillEditors.test.ts` -> exit 0，105 pass；覆盖 `restoreDshSkillBackup` 成功/失败、备份列表渲染、确认文案与失败态。
 - 新 UI 路径：`node node_modules/vitest/vitest.mjs run tests/UI-next/features/skills/SkillBackups.test.tsx tests/UI-next/features/skills/SkillSourceEditor.test.tsx` -> exit 0，19 pass（SkillBackups 10、SkillSourceEditor 9）。
 - 宿主实跑：`npx tsx .omd/tmp/ra4-drill.ts` -> exit 0；临时工作区 `D:\Temp\dsh-csmm-ra4-DEL8P9`，技能 `ra4-drill`。初始 SHA-256 `67cc8824…d7689`，保存后 `5bd5eae5…f8bce8`，备份文件 `ra4-drill-6ad83120-67cc8824-2026-12-04T12-02-37-267Z.md`（31 B），恢复后 SHA 回到初始值，恢复前当前正文又生成 1 份备份（共 2 份），文件内容与初始一致。
 - 清理：演练临时目录 `cleaned=true`（已删除）；未访问 `$DSH_HOME` 或真实 profile；演练脚本随后删除。工作树只保留新 UI 改动与文档。
@@ -117,5 +117,5 @@
 - P0 行全部 pass；M5 与旧 UI 一致（只显示宿主 testMsg，无耗时字段），未发现 P0 差异。X2 是唯一记录为 p1 的跨页视觉项：骨架行数固定，未做 CLS 像素测量，S8 视觉走查复核。
 - S5 的 MCP 4 项尾部行为已关闭；S6 四页/预览三态已通过；S7 新增的 dirty guard 覆盖页签、刷新、作用域切换与源编辑器。
 - S8 复核：320/768/1440 与 768 详情抽屉 30 项 `overflowX=false`；浅/深色、键盘、200% 缩放无 P0；X2 维持 p1（无 CLS 像素测量，视觉复核无跳动）；严格 CSP nonce 实测见 `.omd/specs/ui-migration-s8-evidence.md`。
-- S11 复核：生产入口已切到 UI-next（`index.html` + `src/client/index.tsx`）；真实宿主 3080 在 1440×900 下四页可用、四页 `overflowX=false`，提示词与配置集抽屉正常；截图与哈希见 `.omd/specs/ui-migration-s11-evidence.md`。
+- S11 复核：生产入口已切到 UI（`index.html` + `src/client/index.tsx`）；真实宿主 3080 在 1440×900 下四页可用、四页 `overflowX=false`，提示词与配置集抽屉正常；截图与哈希见 `.omd/specs/ui-migration-s11-evidence.md`。
 - G4：行为 parity 通过。G5：行为 parity 通过；S8 的 320/768/1440、浅/深色、键盘、200% 缩放、CSP 与规模走查已完成，最终签字等待 S15 后的独立 verifier。

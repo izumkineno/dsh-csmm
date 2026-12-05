@@ -2,7 +2,7 @@
 
 ## 路径与导出
 
-- 文件：`src/UI-next/shared/ui/PanelDrawer.tsx`
+- 文件：`src/UI/shared/ui/PanelDrawer.tsx`
 - 导出：具名 `PanelDrawer`、类型 `PanelDrawerProps`
 
 ## 职责
@@ -31,7 +31,7 @@
 ## 依赖
 
 - antd 6：`Drawer`
-- 共享：`useRootContainer`（`src/UI-next/theme/ThemeBridge.tsx`）
+- 共享：`useRootContainer`（`src/UI/theme/ThemeBridge.tsx`）
 
 ## 用法
 

@@ -2,9 +2,7 @@
   "extends": "./tsconfig.json",
   "include": [
     "src/UI/**/*.ts",
-    "src/UI/**/*.tsx",
-    "src/UI-next/**/*.ts",
-    "src/UI-next/**/*.tsx"
+    "src/UI/**/*.tsx"
   ],
   "exclude": [
     "dist",

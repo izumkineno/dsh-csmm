@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { PanelDrawer } from '../../../../src/UI-next/shared/ui/PanelDrawer'
-import { ThemeBridge } from '../../../../src/UI-next/theme/ThemeBridge'
+import { PanelDrawer } from '../../../../src/UI/shared/ui/PanelDrawer'
+import { ThemeBridge } from '../../../../src/UI/theme/ThemeBridge'
 
 function Harness() {
   const [open, setOpen] = useState(true)

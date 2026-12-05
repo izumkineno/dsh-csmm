@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { ErrorBoundary } from '../../../src/UI-next/app/ErrorBoundary'
+import { ErrorBoundary } from '../../../src/UI/app/ErrorBoundary'
 
 let shouldThrow = true
 

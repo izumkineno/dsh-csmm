@@ -6,8 +6,8 @@ import {
   saveToolsCommand,
   serverAddress,
   toggleServerCommand,
-} from '../../../../src/UI-next/features/mcp/commands'
-import { defaultServerForm } from '../../../../src/UI-next/features/mcp/serverForm'
+} from '../../../../src/UI/features/mcp/commands'
+import { defaultServerForm } from '../../../../src/UI/features/mcp/serverForm'
 
 const globalScope: Scope = { kind: 'global' }
 

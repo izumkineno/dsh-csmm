@@ -1,9 +1,9 @@
 import * as React from "react";
-import cssText from "../UI-next/styles/index.css";
-import { NextApp } from "../UI-next/app/NextApp";
-import { PanelRoot as NextPanelRoot } from "../UI-next/app/PanelRoot";
-import type { PanelBootState } from "../UI-next/app/Bootstrap";
-import { createPanelHost } from "../UI-next/data/host";
+import cssText from "../UI/styles/index.css";
+import { NextApp } from "../UI/app/NextApp";
+import { PanelRoot as NextPanelRoot } from "../UI/app/PanelRoot";
+import type { PanelBootState } from "../UI/app/Bootstrap";
+import { createPanelHost } from "../UI/data/host";
 
 export const PANEL_ID = "dsh-csmm";
 export const inject = ["slots"];

@@ -1,10 +1,10 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { AppProviders } from '../../../../src/UI-next/app/AppProviders'
-import { createAppStateFromSnapshot } from '../../../../src/UI-next/app/state/reducer'
-import type { PanelHost } from '../../../../src/UI-next/data/host'
-import { SkillBackups } from '../../../../src/UI-next/features/skills/SkillBackups'
+import { AppProviders } from '../../../../src/UI/app/AppProviders'
+import { createAppStateFromSnapshot } from '../../../../src/UI/app/state/reducer'
+import type { PanelHost } from '../../../../src/UI/data/host'
+import { SkillBackups } from '../../../../src/UI/features/skills/SkillBackups'
 import type {
   DshSkillDetail,
   Scope,

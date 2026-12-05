@@ -5,7 +5,7 @@ import {
   planSkillImport,
   readSkillFileSources,
   type SkillImportSource,
-} from '../../../../src/UI-next/features/skills/importSkills'
+} from '../../../../src/UI/features/skills/importSkills'
 
 const globalScope: Scope = { kind: 'global' }
 const workspaceScope: Scope = { kind: 'workspace', id: 'w1' }

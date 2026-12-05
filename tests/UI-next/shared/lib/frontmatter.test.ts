@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseFrontmatter } from '../../../../src/UI-next/shared/lib/frontmatter'
+import { parseFrontmatter } from '../../../../src/UI/shared/lib/frontmatter'
 
 describe('parseFrontmatter', () => {
   it('parses strings, numbers, booleans and arrays and strips the block', () => {

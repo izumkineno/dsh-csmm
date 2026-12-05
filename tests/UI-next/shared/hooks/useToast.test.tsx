@@ -1,8 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { useToast } from '../../../../src/UI-next/shared/hooks/useToast'
-import { ThemeBridge } from '../../../../src/UI-next/theme/ThemeBridge'
+import { useToast } from '../../../../src/UI/shared/hooks/useToast'
+import { ThemeBridge } from '../../../../src/UI/theme/ThemeBridge'
 
 function Inner() {
   const toast = useToast()

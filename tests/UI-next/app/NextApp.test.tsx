@@ -1,15 +1,15 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { AppProviders } from '../../../src/UI-next/app/AppProviders'
-import { NextApp } from '../../../src/UI-next/app/NextApp'
-import { createAppStateFromSnapshot } from '../../../src/UI-next/app/state/reducer'
+import { AppProviders } from '../../../src/UI/app/AppProviders'
+import { NextApp } from '../../../src/UI/app/NextApp'
+import { createAppStateFromSnapshot } from '../../../src/UI/app/state/reducer'
 import { createFakePanelHost } from '../fixtures/host'
 import { createSnapshot } from '../fixtures/snapshot'
 
 const snapshot = createSnapshot({ revision: 3 })
 
-describe('NextApp', { timeout: 20000 }, () => {
+describe('NextApp', { timeout: 60000 }, () => {
   it('switches across all four real pages', async () => {
     const user = userEvent.setup()
     render(

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Bootstrap, CommandInput } from '../../../src/shared/types'
-import { createCommandQueue, type CommandQueueRuntime } from '../../../src/UI-next/app/commandQueue'
+import { createCommandQueue, type CommandQueueRuntime } from '../../../src/UI/app/commandQueue'
 import { createBootstrap, createSnapshot } from '../fixtures/snapshot'
 
 const GLOBAL = { kind: 'global' as const }

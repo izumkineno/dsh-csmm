@@ -2,7 +2,7 @@
 
 ## 路径与导出
 
-`src/UI-next/shared/ui/LoadingState.tsx` · `LoadingState`（具名）
+`src/UI/shared/ui/LoadingState.tsx` · `LoadingState`（具名）
 
 ## 职责
 

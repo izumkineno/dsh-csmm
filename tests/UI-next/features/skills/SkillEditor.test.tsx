@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { SkillEditor } from '../../../../src/UI-next/features/skills/SkillEditor'
-import type { SkillDraft } from '../../../../src/UI-next/features/skills/state'
+import { SkillEditor } from '../../../../src/UI/features/skills/SkillEditor'
+import type { SkillDraft } from '../../../../src/UI/features/skills/state'
 
 const draft: SkillDraft = {
   label: 'Alpha 技能',

@@ -11,7 +11,7 @@ import {
   selectPromptCounts,
   selectPromptDetail,
   selectPromptGroups,
-} from '../../../../src/UI-next/features/prompts/selectors'
+} from '../../../../src/UI/features/prompts/selectors'
 
 const scope = { kind: 'global' as const }
 const sections: SectionRecord[] = [

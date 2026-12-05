@@ -6,7 +6,7 @@ import {
   defaultCustomTitle,
   updateCustomPrompt,
   validateCustomPrompt,
-} from '../../../../src/UI-next/features/prompts/customPrompt'
+} from '../../../../src/UI/features/prompts/customPrompt'
 
 const scope = { kind: 'global' as const }
 const existing: CustomPromptRecord[] = [

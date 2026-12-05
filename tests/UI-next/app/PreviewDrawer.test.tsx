@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { PreviewDrawer } from '../../../src/UI-next/app/PreviewDrawer'
-import { ThemeBridge } from '../../../src/UI-next/theme/ThemeBridge'
+import { PreviewDrawer } from '../../../src/UI/app/PreviewDrawer'
+import { ThemeBridge } from '../../../src/UI/theme/ThemeBridge'
 
 describe('PreviewDrawer', () => {
   it('composes PanelDrawer with a preview title and content', () => {

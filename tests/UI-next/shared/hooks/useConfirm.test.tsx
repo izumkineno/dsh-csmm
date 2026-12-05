@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { useConfirm } from '../../../../src/UI-next/shared/hooks/useConfirm'
-import { ThemeBridge } from '../../../../src/UI-next/theme/ThemeBridge'
+import { useConfirm } from '../../../../src/UI/shared/hooks/useConfirm'
+import { ThemeBridge } from '../../../../src/UI/theme/ThemeBridge'
 
 function Inner() {
   const confirm = useConfirm()

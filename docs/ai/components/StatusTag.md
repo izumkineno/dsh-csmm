@@ -2,7 +2,7 @@
 
 ## 路径与导出
 
-`src/UI-next/shared/ui/StatusTag.tsx` · `StatusTag`（具名）· `StatusTone`
+`src/UI/shared/ui/StatusTag.tsx` · `StatusTag`（具名）· `StatusTone`
 
 ## 职责
 

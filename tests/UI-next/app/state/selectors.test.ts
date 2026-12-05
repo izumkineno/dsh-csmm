@@ -4,14 +4,14 @@ import {
   appReducer,
   createAppStateFromSnapshot,
   createInitialAppState,
-} from '../../../../src/UI-next/app/state/reducer'
+} from '../../../../src/UI/app/state/reducer'
 import {
   selectActiveGroupLabel,
   selectCatalogCounts,
   selectContexts,
   selectPromptSections,
   selectRevision,
-} from '../../../../src/UI-next/app/state/selectors'
+} from '../../../../src/UI/app/state/selectors'
 
 const snapshot = createSnapshot({
   revision: 12,

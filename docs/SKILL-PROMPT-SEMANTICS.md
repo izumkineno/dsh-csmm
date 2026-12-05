@@ -179,8 +179,7 @@ custom 只是来源标签；运行时影子能否压住它取决于宿主提供�
 - src/shared/skillPolicy.ts：根优先级、可停用来源、resolveSkillPolicy。
 - src/host/materialize.ts：registerAgentPrompts、registerAgentPromptFilter、registerAgentSkills、registerAgentTools、skillPolicyOff。
 - src/host/service.ts：listDshSkills、getDshSkill、saveDshSkillSource、skill.policy 写入。
-- src/UI/view/components/GroupEditor.tsx：配置集页 DSH 资源行与开关。
-- src/UI/view/components/SkillPane.tsx：技能详情、策略操作与源编辑。
+- 旧 UI 的 `src/UI/view/components/GroupEditor.tsx` 与 `SkillPane.tsx`（S12 已删除）：配置集 DSH 资源行、开关、技能详情、策略操作与源编辑的历史实现；当前对应实现见 `src/UI/features/`。
 - README.md：存储布局、RPC、限制与测试命令。
 
 ---

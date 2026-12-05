@@ -1,11 +1,11 @@
 import { useRef } from 'react'
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useColorScheme } from '../../../../src/UI-next/shared/hooks/useColorScheme'
-import { useMediaQuery } from '../../../../src/UI-next/shared/hooks/useMediaQuery'
-import { useDirtyGuard } from '../../../../src/UI-next/shared/hooks/useDirtyGuard'
-import { useHotkeys } from '../../../../src/UI-next/shared/hooks/useHotkeys'
-import { useCopy } from '../../../../src/UI-next/shared/hooks/useCopy'
+import { useColorScheme } from '../../../../src/UI/shared/hooks/useColorScheme'
+import { useMediaQuery } from '../../../../src/UI/shared/hooks/useMediaQuery'
+import { useDirtyGuard } from '../../../../src/UI/shared/hooks/useDirtyGuard'
+import { useHotkeys } from '../../../../src/UI/shared/hooks/useHotkeys'
+import { useCopy } from '../../../../src/UI/shared/hooks/useCopy'
 
 function installMatchMedia(initial: boolean) {
   const listeners = new Set<() => void>()

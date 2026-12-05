@@ -2,7 +2,7 @@
 
 ## 路径与导出
 
-- 文件：`src/UI-next/app/PageTabs.tsx`
+- 文件：`src/UI/app/PageTabs.tsx`
 - 导出：具名 `PageTabs`
 
 ## 职责

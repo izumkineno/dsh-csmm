@@ -2,16 +2,16 @@
 
 ## 路径与导出
 
-- 页面：`src/UI-next/features/skills/SkillsPage.tsx`，具名导出 `SkillsPage` 与 `DSH_POLICY_NOTE`，无 props。
-- 列表行：`src/UI-next/features/skills/SkillList.tsx`，具名导出 `SkillRow`、类型 `SkillRowProps`。
-- 详情：`src/UI-next/features/skills/SkillDetail.tsx`，具名导出 `SkillDetail`、`skillTitle` 与类型 `SkillDetailProps`。
-- 编辑器：`src/UI-next/features/skills/SkillEditor.tsx`，具名导出 `SkillEditor`、类型 `SkillEditorProps`。
-- DSH 源编辑器：`src/UI-next/features/skills/SkillSourceEditor.tsx`，具名导出 `SkillSourceEditor`、类型 `SkillSourceEditorProps`。
-- 备份：`src/UI-next/features/skills/SkillBackups.tsx`，具名导出 `SkillBackups`、类型 `SkillBackupsProps`。
-- 策略确认：`src/UI-next/features/skills/SkillPolicyModal.tsx`，具名导出 `SkillPolicyModal`、类型 `SkillPolicyModalProps`。
+- 页面：`src/UI/features/skills/SkillsPage.tsx`，具名导出 `SkillsPage` 与 `DSH_POLICY_NOTE`，无 props。
+- 列表行：`src/UI/features/skills/SkillList.tsx`，具名导出 `SkillRow`、类型 `SkillRowProps`。
+- 详情：`src/UI/features/skills/SkillDetail.tsx`，具名导出 `SkillDetail`、`skillTitle` 与类型 `SkillDetailProps`。
+- 编辑器：`src/UI/features/skills/SkillEditor.tsx`，具名导出 `SkillEditor`、类型 `SkillEditorProps`。
+- DSH 源编辑器：`src/UI/features/skills/SkillSourceEditor.tsx`，具名导出 `SkillSourceEditor`、类型 `SkillSourceEditorProps`。
+- 备份：`src/UI/features/skills/SkillBackups.tsx`，具名导出 `SkillBackups`、类型 `SkillBackupsProps`。
+- 策略确认：`src/UI/features/skills/SkillPolicyModal.tsx`，具名导出 `SkillPolicyModal`、类型 `SkillPolicyModalProps`。
 - 纯函数：`selectors.ts`（可见性/筛选/分组/详情/计数/策略动作/配置集归属、草稿/预览/记录构造）、`sourceLabels.ts`（来源标签、锁定文案、策略状态）、`commands.ts`（`skill.policy/toggle/delete/save/copy` 的 `CommandInput`）、`importSkills.ts`（`planSkillImport`/`readSkillFileSources`：来源选择、跳过/拒绝原因、800000 字节校验、唯一 ASCII 名）。
 - 导入：`ImportDialog.tsx` 的 `ImportDialog`（antd Upload 多文件/目录、预检摘要、未受信任禁用）。
-- 页面状态：`src/UI-next/features/skills/state.ts` 的 `SkillsState`（含 `drafts: Record<string, SkillDraft>`）、`SkillSelection`、`SkillTextEntry`、`DshDocState`；action 在 `src/UI-next/app/state/types.ts`，reducer 分支在 `src/UI-next/app/state/reducer.ts`。
+- 页面状态：`src/UI/features/skills/state.ts` 的 `SkillsState`（含 `drafts: Record<string, SkillDraft>`）、`SkillSelection`、`SkillTextEntry`、`DshDocState`；action 在 `src/UI/app/state/types.ts`，reducer 分支在 `src/UI/app/state/reducer.ts`。
 
 ## 职责
 
@@ -84,7 +84,7 @@ WP4.1 覆盖列表、详情、正文加载缓存与策略（K1–K3、K6）；WP
 
 - antd 6：`Alert`、`Button`、`Checkbox`、`Descriptions`、`Input`、`Modal`、`Select`、`Space`、`Table`、`Tabs`、`Tag`、`Typography`、`Upload`。
 - 共享：`ResourceListShell`、`EntityRow`、`StatusTag`、`DetailHeader`、`PanelDrawer`、`EmptyState`、`LoadingState`、`ErrorState`、`IconButton`、`MarkdownView`、`useCommandQueue`、`useConfirm`、`useCopy`、`useToast`。
-- 传输：`src/UI-next/data/host.ts` 的 `PanelHost.load/snapshot/listDshSkills/getSkillTexts/getDshSkill/saveDshSkillSource/listDshSkillBackups/restoreDshSkillBackup/send`；不直接 `fetch`。
+- 传输：`src/UI/data/host.ts` 的 `PanelHost.load/snapshot/listDshSkills/getSkillTexts/getDshSkill/saveDshSkillSource/listDshSkillBackups/restoreDshSkillBackup/send`；不直接 `fetch`。
 - 类型：`src/shared/types.ts` 的 `SkillSummary`、`DshSkill`、`DshSkillDetail`、`SkillSourceBackup`、`SkillCatalogResult`、`GroupRecord`、`CommandInput`。
 
 ## 用法

@@ -21,7 +21,7 @@ import {
   skillDraftDirty,
   skillFilePreview,
   skillRecordFromDraft,
-} from '../../../../src/UI-next/features/skills/selectors'
+} from '../../../../src/UI/features/skills/selectors'
 
 const globalScope = { kind: 'global' as const }
 const workspaceScope = { kind: 'workspace' as const, id: 'w1' }

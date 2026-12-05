@@ -20,8 +20,8 @@ import {
   setPolicyDraftState,
   toggleGroupItem,
   uniqueGroupName,
-} from '../../../../src/UI-next/features/groups/selectors'
-import { groupPolicyKey } from '../../../../src/UI-next/features/groups/state'
+} from '../../../../src/UI/features/groups/selectors'
+import { groupPolicyKey } from '../../../../src/UI/features/groups/state'
 
 const globalScope = { kind: 'global' as const }
 const workspace = { kind: 'workspace' as const, id: 'w1' }

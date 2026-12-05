@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { ThemeBridge } from '../../../../src/UI-next/theme/ThemeBridge'
-import { KeyValueEditor } from '../../../../src/UI-next/shared/ui/KeyValueEditor'
+import { ThemeBridge } from '../../../../src/UI/theme/ThemeBridge'
+import { KeyValueEditor } from '../../../../src/UI/shared/ui/KeyValueEditor'
 
 describe('KeyValueEditor', () => {
   it('flags duplicate trimmed keys and keeps the rows editable', () => {

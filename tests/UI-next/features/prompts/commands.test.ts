@@ -4,7 +4,7 @@ import {
   deleteCustomCommand,
   saveCustomCommand,
   toggleCustomCommand,
-} from '../../../../src/UI-next/features/prompts/commands'
+} from '../../../../src/UI/features/prompts/commands'
 
 const scope = { kind: 'workspace', id: 'w1' } as const
 const record: CustomPromptRecord = {

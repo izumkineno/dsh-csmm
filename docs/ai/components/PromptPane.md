@@ -2,12 +2,12 @@
 
 ## 路径与导出
 
-- 页面：`src/UI-next/features/prompts/PromptsPage.tsx`，具名导出 `PromptsPage`，无 props。
-- 列表行：`src/UI-next/features/prompts/PromptList.tsx`，具名导出 `PromptRow`、类型 `PromptRowProps`。
-- 详情：`src/UI-next/features/prompts/PromptDetail.tsx`，具名导出 `PromptDetail`、类型 `PromptDetailProps`。
-- 新建/编辑弹窗：`src/UI-next/features/prompts/CustomPromptModal.tsx`，具名导出 `CustomPromptModal`、类型 `CustomPromptModalProps`。
+- 页面：`src/UI/features/prompts/PromptsPage.tsx`，具名导出 `PromptsPage`，无 props。
+- 列表行：`src/UI/features/prompts/PromptList.tsx`，具名导出 `PromptRow`、类型 `PromptRowProps`。
+- 详情：`src/UI/features/prompts/PromptDetail.tsx`，具名导出 `PromptDetail`、类型 `PromptDetailProps`。
+- 新建/编辑弹窗：`src/UI/features/prompts/CustomPromptModal.tsx`，具名导出 `CustomPromptModal`、类型 `CustomPromptModalProps`。
 - 纯函数：`selectors.ts`（合并/分组/详情/计数/配置集归属）、`customPrompt.ts`（默认标题、校验、记录构造与更新）、`commands.ts`（`custom.save/toggle/delete` 的 `CommandInput`）。
-- 页面状态：`src/UI-next/features/prompts/state.ts` 的 `PromptsState`、`PromptSelection`、`PromptFilter`；action 在 `src/UI-next/app/state/types.ts`，reducer 分支在 `src/UI-next/app/state/reducer.ts`。
+- 页面状态：`src/UI/features/prompts/state.ts` 的 `PromptsState`、`PromptSelection`、`PromptFilter`；action 在 `src/UI/app/state/types.ts`，reducer 分支在 `src/UI/app/state/reducer.ts`。
 
 ## 职责
 
@@ -47,7 +47,7 @@
 
 - antd 6：`Button`、`Checkbox`、`Descriptions`、`Form`、`Input`、`Modal`、`Select`、`Space`、`Tag`、`Typography`、`Alert`。
 - 共享：`ResourceListShell`、`PanelDrawer`、`EntityRow`、`DetailHeader`、`StatusTag`、`EmptyState`、`LoadingState`、`ErrorState`、`IconButton`、`MarkdownView`、`useCommandQueue`、`useConfirm`、`useCopy`、`useToast`。
-- 传输：`src/UI-next/data/host.ts` 的 `PanelHost.load/snapshot/listPrompts`；不直接 `fetch`。
+- 传输：`src/UI/data/host.ts` 的 `PanelHost.load/snapshot/listPrompts`；不直接 `fetch`。
 - 类型：`src/shared/types.ts` 的 `SectionRecord`、`CustomPromptRecord`、`PromptSectionView`、`GroupRecord`、`CommandInput`。
 
 ## 用法

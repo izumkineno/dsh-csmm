@@ -1,11 +1,11 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { AppProviders } from '../../../../src/UI-next/app/AppProviders'
-import { createAppStateFromSnapshot } from '../../../../src/UI-next/app/state/reducer'
-import { useGroups } from '../../../../src/UI-next/app/state/StateContext'
-import type { PanelHost } from '../../../../src/UI-next/data/host'
-import { GroupsPage } from '../../../../src/UI-next/features/groups/GroupsPage'
+import { AppProviders } from '../../../../src/UI/app/AppProviders'
+import { createAppStateFromSnapshot } from '../../../../src/UI/app/state/reducer'
+import { useGroups } from '../../../../src/UI/app/state/StateContext'
+import type { PanelHost } from '../../../../src/UI/data/host'
+import { GroupsPage } from '../../../../src/UI/features/groups/GroupsPage'
 import type {
   DshSkill,
   GroupRecord,

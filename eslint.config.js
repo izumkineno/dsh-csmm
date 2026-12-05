@@ -6,14 +6,7 @@ import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
   {
-    ignores: [
-      'dist/**',
-      'node_modules/**',
-      '.omd/**',
-      '.agent-teams/**',
-      '.mnemon/**',
-      'src/UI/**',
-    ],
+    ignores: ['dist/**', 'node_modules/**', '.omd/**', '.agent-teams/**', '.mnemon/**'],
   },
   {
     files: ['**/*.{js,mjs,ts,tsx}'],
@@ -41,11 +34,11 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/UI-next/**/*.{ts,tsx}', 'tests/UI-next/**/*.{ts,tsx}'],
+    files: ['src/UI/**/*.{ts,tsx}', 'tests/UI-next/**/*.{ts,tsx}'],
     ...reactHooks.configs.flat['recommended-latest'],
   },
   {
-    files: ['src/UI-next/**/*.tsx', 'tests/UI-next/**/*.tsx'],
+    files: ['src/UI/**/*.tsx', 'tests/UI-next/**/*.tsx'],
     plugins: { 'jsx-a11y': jsxA11y },
     rules: {
       ...jsxA11y.configs.recommended.rules,

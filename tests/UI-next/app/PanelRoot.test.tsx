@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { PanelRoot } from '../../../src/UI-next/app/PanelRoot'
+import { PanelRoot } from '../../../src/UI/app/PanelRoot'
 import { createFakePanelHost } from '../fixtures/host'
 import { createSnapshot } from '../fixtures/snapshot'
 

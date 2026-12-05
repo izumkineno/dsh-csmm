@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { createAppStateFromSnapshot, appReducer } from '../../../../src/UI-next/app/state/reducer'
-import type { AppState } from '../../../../src/UI-next/app/state/types'
+import { createAppStateFromSnapshot, appReducer } from '../../../../src/UI/app/state/reducer'
+import type { AppState } from '../../../../src/UI/app/state/types'
 import {
   buildEffectiveText,
   selectPreviewModel,
-} from '../../../../src/UI-next/features/preview/selectors'
+} from '../../../../src/UI/features/preview/selectors'
 import type {
   CustomPromptRecord,
   GroupRecord,

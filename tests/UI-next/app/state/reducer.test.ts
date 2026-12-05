@@ -4,8 +4,8 @@ import {
   appReducer,
   createAppStateFromSnapshot,
   createInitialAppState,
-} from '../../../../src/UI-next/app/state/reducer'
-import { selectRevision } from '../../../../src/UI-next/app/state/selectors'
+} from '../../../../src/UI/app/state/reducer'
+import { selectRevision } from '../../../../src/UI/app/state/selectors'
 
 describe('appReducer', () => {
   it('builds a ready state from the first snapshot', () => {

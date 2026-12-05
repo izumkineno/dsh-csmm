@@ -1,5 +1,7 @@
 # dsh-csmm 浏览器测试清单（t3）
 
+> 历史资料（S11 前旧 UI）：下列选择器与源码路径描述迁移前实现，未随 `src/UI` 重写更新；当前 UI 路由见 [docs/ai/INDEX.md](ai/INDEX.md)。
+
 > 本文件是 `t3` 交付物之一：把 `docs/BROWSER-TEST-MATRIX.md`（t2，129 条）收敛成**可执行、可判定、可取证**的用例清单。执行机制（启动、播种、浏览器调用、证据、清理）见 `docs/BROWSER-TEST-SOP.md`（下称 SOP）。
 >
 > 编号规则：沿用 t2 矩阵的用例编号（`ENV-xx`、`SCOPE-xx`、`TRUST-xx`、`GRP-xx`、`CUS-xx`、`SKL-xx`、`MCP-xx`、`SUM-xx`、`DAT-xx`、`UX-xx`），便于与矩阵逐条对照。新增 `CTX-01/CTX-02` 是本轮追加的“上下文面板黑盒”用例（用户要求），矩阵中没有对应行。

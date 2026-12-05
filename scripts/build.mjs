@@ -43,20 +43,29 @@ const client = await build({
 
 await writeFile(join(metaDir, 'meta.client.json'), JSON.stringify(client.metafile ?? {}, null, 2))
 
-// The plugin slot bridge must bundle the UI-next surface, never the legacy UI.
+// The plugin slot bridge must bundle the current UI surface, never the removed MVVM UI.
 const clientInputs = Object.keys(client.metafile?.inputs ?? {}).map((path) =>
   path.replaceAll('\\', '/'),
 )
-const requiredNextInputs = ['src/UI-next/app/NextApp.tsx', 'src/UI-next/app/PanelRoot.tsx']
-const missingNextInputs = requiredNextInputs.filter(
+const requiredInputs = ['src/UI/app/NextApp.tsx', 'src/UI/app/PanelRoot.tsx']
+const missingInputs = requiredInputs.filter(
   (required) => !clientInputs.some((input) => input.endsWith(required)),
 )
-if (missingNextInputs.length) {
-  throw new Error(`client bundle missing UI-next input: ${missingNextInputs.join(', ')}`)
+if (missingInputs.length) {
+  throw new Error(`client bundle missing UI input: ${missingInputs.join(', ')}`)
 }
-const legacyInputs = clientInputs.filter(
-  (input) => input.startsWith('src/UI/') || input.includes('/src/UI/'),
-)
+const legacyMarkers = [
+  'src/UI/viewmodel/',
+  'src/UI/model/',
+  'src/UI/contracts.ts',
+  'src/UI/view/App.tsx',
+  'src/UI/view/components/',
+]
+const legacyInputs = clientInputs.filter((input) => {
+  const index = input.indexOf('src/')
+  const relative = index >= 0 ? input.slice(index) : input
+  return legacyMarkers.some((marker) => relative.startsWith(marker))
+})
 if (legacyInputs.length) {
   throw new Error(`client bundle still includes legacy UI: ${legacyInputs.join(', ')}`)
 }

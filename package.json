@@ -17,16 +17,15 @@
   ],
   "scripts": {
     "dev": "vite",
-    "dev:next": "vite --open /index.next.html",
     "build": "node scripts/build.mjs",
-    "test": "npm run test:legacy && npm run test:next",
-    "test:legacy": "tsx --test tests/shared/*.test.ts tests/host/*.test.ts tests/client/*.test.ts tests/UI/viewmodel/*.test.ts tests/UI/model/*.test.ts tests/UI/view/*.test.ts",
+    "test": "npm run test:host && npm run test:next",
+    "test:host": "tsx --test tests/shared/*.test.ts tests/host/*.test.ts tests/client/*.test.ts",
     "test:next": "vitest run",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc -p tsconfig.host.json --noEmit && tsc -p tsconfig.ui.json --noEmit && tsc -p tsconfig.client.json --noEmit",
     "lint": "eslint .",
-    "format": "prettier --write \"src/UI-next/**/*.{ts,tsx,css}\" \"tests/UI-next/**/*.{ts,tsx}\" \"tests/setup.ts\" \"vitest.config.ts\" \"vite.config.ts\" \"eslint.config.js\" \"scripts/build.mjs\" \"scripts/check-bundle.mjs\" \"scripts/gen-ai-symbols.mjs\" \"scripts/check-ai-index.mjs\" \"docs/ai/**/*.md\" \"package.json\"",
-    "format:check": "prettier --check \"src/UI-next/**/*.{ts,tsx,css}\" \"tests/UI-next/**/*.{ts,tsx}\" \"tests/setup.ts\" \"vitest.config.ts\" \"vite.config.ts\" \"eslint.config.js\" \"scripts/build.mjs\" \"scripts/check-bundle.mjs\" \"scripts/gen-ai-symbols.mjs\" \"scripts/check-ai-index.mjs\" \"docs/ai/**/*.md\" \"package.json\"",
+    "format": "prettier --write \"src/UI/**/*.{ts,tsx,css}\" \"tests/UI-next/**/*.{ts,tsx}\" \"tests/setup.ts\" \"vitest.config.ts\" \"vite.config.ts\" \"eslint.config.js\" \"scripts/build.mjs\" \"scripts/check-bundle.mjs\" \"scripts/gen-ai-symbols.mjs\" \"scripts/check-ai-index.mjs\" \"docs/ai/**/*.md\" \"package.json\"",
+    "format:check": "prettier --check \"src/UI/**/*.{ts,tsx,css}\" \"tests/UI-next/**/*.{ts,tsx}\" \"tests/setup.ts\" \"vitest.config.ts\" \"vite.config.ts\" \"eslint.config.js\" \"scripts/build.mjs\" \"scripts/check-bundle.mjs\" \"scripts/gen-ai-symbols.mjs\" \"scripts/check-ai-index.mjs\" \"docs/ai/**/*.md\" \"package.json\"",
     "check:bundle": "node scripts/check-bundle.mjs",
     "symbols:gen": "node scripts/gen-ai-symbols.mjs",
     "symbols:check": "node scripts/gen-ai-symbols.mjs --check",
@@ -34,8 +33,7 @@
     "check:ai": "npm run index:check",
     "verify": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build && npm run check:bundle && npm run index:check",
     "preview": "vite preview",
-    "preview:ui": "vite",
-    "preview:next": "vite --open /index.next.html"
+    "preview:ui": "vite"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",

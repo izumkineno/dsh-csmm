@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Button, Modal, Select, theme } from 'antd'
 import { describe, expect, it, vi } from 'vitest'
-import { ThemeBridge, usePrefersDark } from '../../../src/UI-next/theme/ThemeBridge'
+import { ThemeBridge, usePrefersDark } from '../../../src/UI/theme/ThemeBridge'
 
 function TokenProbe() {
   const { token } = theme.useToken()

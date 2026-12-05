@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { PanelHost } from '../../../src/UI-next/data/host'
+import type { PanelHost } from '../../../src/UI/data/host'
 import { createBootstrap, createSnapshot } from './snapshot'
 
 /** 只实现测试真正用到的 RPC；其余方法给出可调用的空实现。 */

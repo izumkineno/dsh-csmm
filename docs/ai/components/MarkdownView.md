@@ -2,9 +2,9 @@
 
 ## 路径与导出
 
-- 文件：`src/UI-next/shared/ui/MarkdownView.tsx`
+- 文件：`src/UI/shared/ui/MarkdownView.tsx`
 - 导出：具名 `MarkdownView`、类型 `MarkdownViewProps`
-- frontmatter 解析：`src/UI-next/shared/lib/frontmatter.ts` 的 `parseFrontmatter`
+- frontmatter 解析：`src/UI/shared/lib/frontmatter.ts` 的 `parseFrontmatter`
 
 ## 职责
 

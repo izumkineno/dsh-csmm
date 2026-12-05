@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { HostError } from '../../src/client/rpc'
 import { commandScope } from '../../src/client/rpc'
-import { createPanelHost } from '../../src/UI-next/data/host'
+import { createPanelHost } from '../../src/UI/data/host'
 import type { Command, Snapshot } from '../../src/shared/types'
 
 type FetchCall = { url: string; init: RequestInit; body: Record<string, unknown> }
