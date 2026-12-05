@@ -111,4 +111,4 @@ const command = saveServerCommand(values, base, { kind: 'workspace', id })
 - WP6.2 S5：补 OAuth 登录/断开（`toggleOAuthCommand`）、重启反馈、脱敏原文 Modal/复制、配置集归属与 manage 跳转；`McpPage.test.tsx` 增 5 条，MCP 相关合计 37 条，全套 48 files / 268 tests。
 - 2026-12-04 WP6.4 S9：复核 S5 后全套计数为 48 files / 268 tests；页面 18 条与 INDEX 一致。
 - S12.1 UX 加固：本页新增抽屉/窄宽用例不变，全套因 Shell 信任横幅增至 48 files / 269 tests。
-- 2026-12-05（m14187）：搜索框经 `createPortal` 移到工具栏左侧；`ResourceListShell` 增 1 条 portal 用例，全套 48 files / 270 tests。
+- 2026-12-05（m14187）：搜索框经 `createPortal` 移到工具栏左侧；`ResourceListShell` 增 1 条 portal 用例，全套 48 files / 271 tests。

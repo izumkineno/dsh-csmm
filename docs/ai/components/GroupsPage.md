@@ -31,7 +31,7 @@ WP5.1 只覆盖组 CRUD、四类选择、全选/清空/搜索、保存/放弃、
 ## State / 副作用
 
 - 业务状态进 `AppState.groups`：`selectedId`、`query`、`itemFilter`、`lane`、`drafts`、`nameDrafts`、`policyDrafts`、`focusItem`。草稿按组 id 保存；策略草稿按 `source + '\u0000' + name` 保存。
-- 进入页面与作用域变化时分别调用 `host.listPrompts()` 与 `host.listDshSkills(scope)`：提示词写 `prompts/live*`，DSH 目录写 `skills/dsh*`；两个 `epoch` 在作用域变化时递增，迟到响应直接丢弃。
+- AppShell 启动/作用域变化时已预热 DSH 技能目录；页面进入时 DSH 状态为 `ready`/`loading` 则跳过 `loadDsh`，否则重试。提示词 live 始终调用 `host.listPrompts()` 写 `prompts/live*`；DSH 目录写 `skills/dsh*`；两个 `epoch` 在作用域变化时递增，迟到响应直接丢弃。
 - 页内“重新加载本页”与所有写操作走 `useCommandQueue().run(...)`；队列结束后自动 `host.load` + `snapshot`，页面再消费新的 `catalog.groups` 与 `session.activeGroup`。顶栏另有全局刷新，两者语义已在按钮文案上区分。
 - 窄宽由共享 `useNarrowPanel(860)` 以页面容器宽度判定；页根写 `data-narrow`，为真时布局强制单列，详情进 `PanelDrawer`，不再出现“详情在抽屉、右侧留空列”。
 - 保存顺序：有名称/成员变化才发 `group.save`；策略草稿按 `on` 再 `off` 分批发 `skill.policy`；需要生效时最后发 `group.activate`。全部成功才发 `groups/saved` 清空三份草稿并提示；失败保留草稿。
@@ -100,3 +100,4 @@ const commands = [
 - 2026-12-05 S12.1：窄宽阈值改为 860；操作条置顶；已选成员改为摘要；筛选 ≤760 两行/≤520 单列；顶部生效切换增加确认；`focusItem` 找不到归属时打开回退组并提示；删除确认文案不再与撤销提示矛盾。
 - 2026-12-05 S12.1 续：移除重复大标题（仅保留视觉隐藏 h2），主区/两栏/列表内边距压缩，列表折叠头与行进密度收紧；320 下工具条换行后右对齐。
 - 2026-12-05（m14187）：搜索框经 `createPortal` 移到工具栏左侧；窄宽搜索独占一行，操作换行后右对齐。
+- 2026-12-05（m14549）：DSH 技能目录由 AppShell 启动预热，配置集页在 ready/loading 时跳过重复请求。

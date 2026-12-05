@@ -83,6 +83,10 @@ export function GroupsPage() {
   const dshSkills = useCatalogSelector(selectDshSkills)
   const catalogGroups = useCatalogSelector(selectGroups)
   const dshCatalog = useCatalogSelector((state) => state.dshCatalog)
+  const dshStatusRef = useRef(dshCatalog.status)
+  useEffect(() => {
+    dshStatusRef.current = dshCatalog.status
+  }, [dshCatalog.status])
   const { ref, narrow } = useNarrowPanel()
   const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null)
   const searchSlotRef = useCallback((node: HTMLDivElement | null) => setSearchSlot(node), [])
@@ -127,6 +131,7 @@ export function GroupsPage() {
 
   useEffect(() => {
     void loadLive()
+    if (dshStatusRef.current === 'ready' || dshStatusRef.current === 'loading') return
     void loadDsh()
   }, [currentScopeKey, loadLive, loadDsh])
 

@@ -5,6 +5,7 @@ import { NextApp } from '../../../src/UI/app/NextApp'
 import { AppProviders } from '../../../src/UI/app/AppProviders'
 import { useRegisterDirty } from '../../../src/UI/app/DirtyState'
 import { createAppStateFromSnapshot } from '../../../src/UI/app/state/reducer'
+import type { DshSkill } from '../../../src/shared/types'
 import type { PanelHost } from '../../../src/UI/data/host'
 import { createFakePanelHost } from '../fixtures/host'
 import { createSnapshot } from '../fixtures/snapshot'
@@ -65,6 +66,55 @@ describe('AppShell', () => {
 
     await user.click(screen.getByRole('tab', { name: /技能/ }))
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('main')))
+  }, 60000)
+
+  it('shows DSH skill and MCP counts without opening those pages', async () => {
+    const dsh: DshSkill = {
+      name: 'dsh-one',
+      description: 'DSH 技能说明',
+      source: 'bundled',
+      provider: 'DSH',
+      model: true,
+      user: true,
+      origin: 'global',
+      rootPriority: 10,
+      rootLabel: '内置根',
+      canDisable: true,
+      policy: 'on',
+      policyFrom: 'default',
+      disabled: false,
+    }
+    const host = createFakePanelHost({
+      listDshSkills: vi.fn(async () => ({ scannedAt: '', skills: [dsh], errors: [] })),
+    })
+    const withServer = createSnapshot({
+      bootstrap: {
+        servers: [
+          {
+            name: 'm1',
+            label: 'M1',
+            scope: 'global',
+            status: 'connected',
+            transport: 'stdio',
+            tokens: 1,
+            auth: 'none',
+            tools: [],
+            instructions: '',
+          },
+        ],
+      },
+    })
+
+    render(
+      <AppProviders host={host} initialState={createAppStateFromSnapshot(withServer)}>
+        <NextApp />
+      </AppProviders>,
+    )
+
+    const skillTab = screen.getByRole('tab', { name: /技能/ })
+    const mcpTab = screen.getByRole('tab', { name: /MCP/ })
+    expect(within(mcpTab).getByText('1')).toBeInTheDocument()
+    await waitFor(() => expect(within(skillTab).getByText('1')).toBeInTheDocument())
   }, 60000)
 
   it('offers trust for an untrusted workspace and sends trust.set', async () => {

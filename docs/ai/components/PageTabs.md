@@ -16,7 +16,7 @@
 ## State / 副作用
 
 - `useCatalogSelector(selectCatalogCounts)` 读取计数；`useUiSelector(selectUiTab)` 读取当前页签；`useDispatch` 发送切换。
-- 无本地 state、无 effect、无 RPC。
+- 无本地 state、无 effect、无 RPC；AppShell 在挂载时调用 `useDshCatalogWarmup` 预热 DSH 技能目录，因此技能计数无需先打开技能/配置集页。
 - 计数口径固定：提示词 = sections + contexts + tools + customs；技能 = pluginSkills + dshSkills；MCP = servers；配置集 = groups。
 - `Tabs` 为受控组件；`onChange` 先用 `isPageTab` 与同页守卫，`await guard()` 通过后才 dispatch，未知 key 或取消直接忽略。
 - `useAnyDirty()` 判断是否有页面/编辑器登记的脏状态；`useConfirm()` 提供“有未保存的更改”确认，放弃后才切换。
@@ -54,3 +54,4 @@
 - WP1.5：补充组件文档与计数口径。
 - WP6.2 S7：页签切换接入 dirty guard；补脏页签用例。
 - S12.1 UX 加固：计数改中性对比色；补页签 `aria-label`、溢出菜单“更多页签”可访问名。
+- 2026-12-05（m14549）：技能计数改由 AppShell 启动预热 DSH 技能目录，不再依赖打开技能页。

@@ -65,7 +65,7 @@ WP4.1 覆盖列表、详情、正文加载缓存与策略（K1–K3、K6）；WP
 ## State / 副作用
 
 - 业务状态进 `AppState.skills`：`selected`、`query`、`filter`、`dshSourceFilter`、`texts`、`dshDoc`、`drafts`；DSH 目录状态进 `AppState.catalog.dshCatalog`。列表折叠键、策略弹窗对象、保存中与保存错误是页面局部状态。
-- 进入页面与作用域变化时调用 `host.listDshSkills(scope)`：先发 `skills/dshLoading`，成功写 `catalog.dshSkills` 与 `dshCatalog`，失败写 `skills/dshFailed` 并显示“DSH 技能目录读取失败”与重试；插件技能仍可用。
+- AppShell 在启动与作用域变化时已用 `useDshCatalogWarmup` 预热 `host.listDshSkills(scope)`；页面进入时若状态为 `ready`/`loading` 直接复用，不重复请求；`error` 或独立渲染时调用 `loadDsh`：先发 `skills/dshLoading`，成功写 `catalog.dshSkills` 与 `dshCatalog`，失败写 `skills/dshFailed` 并显示“DSH 技能目录读取失败”与重试；插件技能仍可用。
 - 选中插件技能时按 `texts[name]` 按需读取：未加载才调用 `host.getSkillTexts([name], scope)`；成功后缓存正文，失败保留错误并显示重试，不把失败渲染成空正文。选中 DSH 技能时按 `dshDoc.name` 调用 `host.getDshSkill(name, scope)`，同样缓存并按需重试。
 - `loadEpoch` 在作用域变化时递增；所有异步响应回来都先比对 epoch，过期响应直接丢弃，避免旧作用域正文/目录写进新作用域。
 - 写操作只走 `useCommandQueue().run([skillPolicyCommand(...)])`：成功后关闭弹窗、提示 `DSH_POLICY_NOTE` 并重新读取 DSH 目录；失败保留弹窗与错误，不显示成功。工作区策略必须带 `workspace.path` 作为 `cwd`，缺失时提示“工作区路径不可用，无法保存技能策略”。
@@ -159,7 +159,7 @@ DSH 详情页的源文件 Tab 直接挂载编辑器：
 - `tests/UI/features/skills/SkillsPage.test.tsx`（28）：列表/详情/正文加载与配置集、策略保存/失败、作用域迟到丢弃、正文失败重试、窄宽 Drawer、编辑保存/失败保留、Ctrl+S、还原、继承默认覆盖、显式全局保存、删除/取消/失败、同名 DSH 回退、复制、启停、超字节拒绝、正文缺失禁用编辑；DSH 详情切源文件 Tab 并保存；导入成功/部分失败/未受信任/取消、无本层组新建、工作区本层组追加、继承全局组不追加、新建与追加失败重试。
 - `tests/UI/features/skills/importSkills.test.ts`（11）：无 frontmatter、引号与调用策略、zip/非 md、同显示名与同 ASCII 名跳过、中文唯一 ASCII、来源大小与解析后超限、目录优先 SKILL.md 与歧义目录、仅比较目标作用域、逐文件读取失败。
 - `tests/UI/app/state/reducer.test.ts`（2 条技能相关）：作用域切换清空技能选中与 DSH 详情缓存；技能草稿按名保留/清理。
-- 技能页相关合计 73 条（WP4.1 14 + WP4.2 S1 19 + WP4.2 S2 20 + WP4.3 S3 8 + S4 12）；全套见 `npm run test:next`（S12.1 后续 48 files / 270 tests）。
+- 技能页相关合计 73 条（WP4.1 14 + WP4.2 S1 19 + WP4.2 S2 20 + WP4.3 S3 8 + S4 12）；全套见 `npm run test:next`（S12.1 后 48 files / 271 tests）。
 
 ## 变更记录
 
@@ -170,5 +170,6 @@ DSH 详情页的源文件 Tab 直接挂载编辑器：
 - 2026-12-04 WP4.3 S4 接入备份列表与恢复：仅当前工作区 project-dsh、加载/空/错误与重试、二次确认后带当前 SHA 恢复、成功回写并刷新、失败保留草稿、非工作区不请求、迟到列表/恢复丢弃；新增 SkillBackups 10 条与源编辑器集成 2 条，技能相关合计 73 条。
 - 与旧 UI 的差异：DSH 列表改为“本插件技能 + 按来源的扁平分组”（`DSH · 来源`），不再嵌套一层；窄宽详情统一进 `PanelDrawer`；策略不再维护草稿表，确认前不写任何状态。全局保存失败不保留确认弹窗（旧 UI 保留），改用错误提示 + 草稿保留；DSH 源编辑与备份恢复均已接入。
 - 2026-12-04 WP6.4 S9：全套计数从 47 files / 256 tests 更新为 48 files / 268 tests；复核技能页 73 条与各子组件计数。
+- 2026-12-05（m14549）：DSH 目录改由 AppShell 启动/作用域变化预热，技能页在 ready/loading 时跳过重复请求，错误时重试。
 - 2026-12-05 S12.1：窄宽阈值改为 860；抽屉标题固定“技能详情”；页面标题视觉隐藏；工具条压缩为单行右对齐。
 - 2026-12-05（m14187）：搜索框经 `createPortal` 移到工具栏左侧；窄宽搜索独占一行。

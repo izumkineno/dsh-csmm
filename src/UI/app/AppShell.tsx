@@ -8,6 +8,7 @@ import { TopBar } from './TopBar'
 import { selectMainFocusRequest } from './state/selectors'
 import { useSession, useUiSelector } from './state/StateContext'
 import { usePanelNavigation } from './usePanelNavigation'
+import { useDshCatalogWarmup } from './useDshCatalogWarmup'
 import { useConfirm } from '../shared/hooks/useConfirm'
 import { useDirtyGuard } from '../shared/hooks/useDirtyGuard'
 import { useAnyDirty } from './DirtyState'
@@ -16,6 +17,7 @@ import { useToast } from '../shared/hooks/useToast'
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { refresh, switchScope, refreshing } = usePanelNavigation()
+  useDshCatalogWarmup()
   const session = useSession()
   const queue = useCommandQueue()
   const toast = useToast()

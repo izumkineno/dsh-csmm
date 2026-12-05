@@ -104,6 +104,10 @@ export function SkillsPage() {
   const skills = useCatalogSelector(selectSkills)
   const dshSkills = useCatalogSelector(selectDshSkills)
   const dshCatalog = useCatalogSelector(selectDshCatalog)
+  const dshStatusRef = useRef(dshCatalog.status)
+  useEffect(() => {
+    dshStatusRef.current = dshCatalog.status
+  }, [dshCatalog.status])
   const groups = useCatalogSelector(selectGroups)
   const selected = useSkillsSelector((state) => state.selected)
   const query = useSkillsSelector((state) => state.query)
@@ -267,6 +271,7 @@ export function SkillsPage() {
   }, [scopeKey])
 
   useEffect(() => {
+    if (dshStatusRef.current === 'ready' || dshStatusRef.current === 'loading') return
     void loadDsh()
   }, [loadDsh, scopeKey])
 

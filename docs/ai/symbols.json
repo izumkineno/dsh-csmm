@@ -1217,7 +1217,7 @@
       "symbol": "AppShell",
       "kind": "function",
       "file": "src/UI/app/AppShell.tsx",
-      "line": 17,
+      "line": 18,
       "exported": true
     },
     {
@@ -1995,6 +1995,13 @@
       "kind": "function",
       "file": "src/UI/app/TopBar.tsx",
       "line": 12,
+      "exported": true
+    },
+    {
+      "symbol": "useDshCatalogWarmup",
+      "kind": "function",
+      "file": "src/UI/app/useDshCatalogWarmup.ts",
+      "line": 20,
       "exported": true
     },
     {
