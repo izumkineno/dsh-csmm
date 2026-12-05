@@ -78,10 +78,10 @@ const record = buildCustomPrompt(scope, { title: '审查口径', text: '先看�
 
 ## 测试
 
-- `tests/UI-next/features/prompts/selectors.test.ts`（4）：四组去重、过滤/计数、详情优先级、配置集归属。
-- `tests/UI-next/features/prompts/customPrompt.test.ts`（4）：默认编号、空/超长/重名校验、记录构造、更新保留 id/scope/enabled。
-- `tests/UI-next/features/prompts/commands.test.ts`（2）：保存复制 scope、启停/删除命令。
-- `tests/UI-next/features/prompts/PromptsPage.test.tsx`（8）：分组详情/复制、新建校验与保存、保存失败保留草稿、启停/删除确认、配置集跳转、窄宽 Drawer、live 读取失败重试、编辑现有自定义并回填初始值。
+- `tests/UI/features/prompts/selectors.test.ts`（4）：四组去重、过滤/计数、详情优先级、配置集归属。
+- `tests/UI/features/prompts/customPrompt.test.ts`（4）：默认编号、空/超长/重名校验、记录构造、更新保留 id/scope/enabled。
+- `tests/UI/features/prompts/commands.test.ts`（2）：保存复制 scope、启停/删除命令。
+- `tests/UI/features/prompts/PromptsPage.test.tsx`（8）：分组详情/复制、新建校验与保存、保存失败保留草稿、启停/删除确认、配置集跳转、窄宽 Drawer、live 读取失败重试、编辑现有自定义并回填初始值。
 - 合计 18 条；全套见 `npm run test:next`。
 
 ## 变更记录

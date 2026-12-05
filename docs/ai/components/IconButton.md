@@ -37,7 +37,7 @@ antd `Button`、`Tooltip`。
 
 ## 测试
 
-`tests/UI-next/shared/ui/primitives.test.tsx`：按钮可通过 `label` 被辅助技术找到。
+`tests/UI/shared/ui/primitives.test.tsx`：按钮可通过 `label` 被辅助技术找到。
 
 ## 变更记录
 

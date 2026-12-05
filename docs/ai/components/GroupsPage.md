@@ -84,10 +84,10 @@ const commands = [
 
 ## 测试
 
-- `tests/UI-next/features/groups/selectors.test.ts`（4）：资源合并与去前缀、成员切换/计数/筛选、策略草稿、生效值/作用域/状态/唯一名称。
-- `tests/UI-next/features/groups/commands.test.ts`（2）：保存/激活的最小 items、删除/继承/不使用、策略命令的 `cwd` 条件。
-- `tests/UI-next/features/groups/GroupsPage.test.tsx`（23，其中预览 6）：列表与计数、全选/清空、还原、空组白名单、重命名与保存、保存并生效三条命令、仅策略保存、策略失败保留草稿、无草稿只激活、新建、删除、保存失败保留草稿、继承只读、窄宽 Drawer 与 Escape 焦点、锁接口缺失、锁清理失败、锁清理成功；预览 6 条计入预览 15 条，不重复计入配置集 24 条。
-- `tests/UI-next/app/state/reducer.test.ts`（新增 1 条）：配置集名称/成员/策略草稿按 id 保存，同作用域刷新保留，还原和保存清三份，切换作用域重置。
+- `tests/UI/features/groups/selectors.test.ts`（4）：资源合并与去前缀、成员切换/计数/筛选、策略草稿、生效值/作用域/状态/唯一名称。
+- `tests/UI/features/groups/commands.test.ts`（2）：保存/激活的最小 items、删除/继承/不使用、策略命令的 `cwd` 条件。
+- `tests/UI/features/groups/GroupsPage.test.tsx`（23，其中预览 6）：列表与计数、全选/清空、还原、空组白名单、重命名与保存、保存并生效三条命令、仅策略保存、策略失败保留草稿、无草稿只激活、新建、删除、保存失败保留草稿、继承只读、窄宽 Drawer 与 Escape 焦点、锁接口缺失、锁清理失败、锁清理成功；预览 6 条计入预览 15 条，不重复计入配置集 24 条。
+- `tests/UI/app/state/reducer.test.ts`（新增 1 条）：配置集名称/成员/策略草稿按 id 保存，同作用域刷新保留，还原和保存清三份，切换作用域重置。
 - 配置集相关合计 24 条（selectors 4 + commands 2 + 页面配置集 17 + reducer 1）；R-A3 临时渲染 200/500 组为 734.0/899.0 ms，暂不引入虚拟化。
 
 ## 变更记录

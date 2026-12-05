@@ -63,11 +63,11 @@
 
 ## 测试
 
-`tests/UI-next/shared/ui/ResourceListShell.test.tsx`
+`tests/UI/shared/ui/ResourceListShell.test.tsx`
 
 覆盖：分组/计数、`aria-controls` 目标存在、折叠持久化、搜索强制展开与清空恢复、搜索期间折叠不入库、加载/错误/空态；分组内空态在搜索时显示“没有匹配的条目”，多组时显示“本组暂无条目”。
 
-`tests/UI-next/shared/ui/a11y.test.tsx`：搜索按钮可访问名为“搜索”，且与行操作一起按 DOM 顺序可 Tab。
+`tests/UI/shared/ui/a11y.test.tsx`：搜索按钮可访问名为“搜索”，且与行操作一起按 DOM 顺序可 Tab。
 
 ## 变更记录
 

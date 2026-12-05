@@ -37,7 +37,7 @@ antd `Skeleton`。
 
 ## 测试
 
-`tests/UI-next/shared/ui/primitives.test.tsx`：`role="status"` 与名称。
+`tests/UI/shared/ui/primitives.test.tsx`：`role="status"` 与名称。
 
 ## 变更记录
 

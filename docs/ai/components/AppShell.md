@@ -57,8 +57,8 @@
 
 ## 测试
 
-- `tests/UI-next/app/Shell.test.tsx`（3 条）：skip link 指向 `#csmm-main`；全局刷新就地更新 revision；切到工作区时把工作区根路径传给 `host.load`；切页签后主区域获得焦点；有未保存更改时刷新先确认，取消不调用 host，确认后才重载；未信任工作区显示横幅，确认后发送 `trust.set`（含 workspaceId 与 `trusted: true`）并等横幅消失。
-- `tests/UI-next/app/PanelRoot.test.tsx`（3 条）：首个快照的 loading/error/ready 门与重试回调；AppShell 只在 ready 后挂载。
+- `tests/UI/app/Shell.test.tsx`（3 条）：skip link 指向 `#csmm-main`；全局刷新就地更新 revision；切到工作区时把工作区根路径传给 `host.load`；切页签后主区域获得焦点；有未保存更改时刷新先确认，取消不调用 host，确认后才重载；未信任工作区显示横幅，确认后发送 `trust.set`（含 workspaceId 与 `trusted: true`）并等横幅消失。
+- `tests/UI/app/PanelRoot.test.tsx`（3 条）：首个快照的 loading/error/ready 门与重试回调；AppShell 只在 ready 后挂载。
 - WP1.2 真实入口测量：1518px 宽时 `.csmm-shell-body` 为 `220px 1298px` 两列；容器宽 700/500px 时退为单列、作用域栏隐藏且作用域 Select 出现，无横向溢出（jsdom 无布局，窄宽证据来自真实入口）。
 
 ## 变更记录

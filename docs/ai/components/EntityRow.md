@@ -46,7 +46,7 @@
 
 ## 测试
 
-`tests/UI-next/shared/ui/primitives.test.tsx`：主按钮 `aria-pressed`、点击选中、操作区独立。
+`tests/UI/shared/ui/primitives.test.tsx`：主按钮 `aria-pressed`、点击选中、操作区独立。
 
 ## 视觉约束
 

@@ -55,7 +55,7 @@
 
 ## 测试
 
-- 无独立单测；由 `tests/UI-next/app/Shell.test.tsx` 第 1 条覆盖点击工作区后 `host.load` 收到 `{ kind: 'workspace', id: 'w1' }` 与根路径 `E:/w1`，并验证未信任标签存在（该文件现有 2 条，第 2 条是刷新 dirty guard）。
+- 无独立单测；由 `tests/UI/app/Shell.test.tsx` 第 1 条覆盖点击工作区后 `host.load` 收到 `{ kind: 'workspace', id: 'w1' }` 与根路径 `E:/w1`，并验证未信任标签存在（该文件现有 2 条，第 2 条是刷新 dirty guard）。
 - 真实入口 WP1.2：1518px 宽时 rail 显示、compact select 隐藏；容器宽 700/500px 时 rail 隐藏、compact select 显示，作用域总览和当前项仍可见。
 
 ## 变更记录

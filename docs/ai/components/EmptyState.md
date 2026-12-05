@@ -37,7 +37,7 @@ antd `Empty`。
 
 ## 测试
 
-`tests/UI-next/shared/ui/primitives.test.tsx`：标题、说明与动作渲染。
+`tests/UI/shared/ui/primitives.test.tsx`：标题、说明与动作渲染。
 
 ## 变更记录
 

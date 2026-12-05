@@ -149,13 +149,13 @@ async function bootPanel(): Promise<void> {
 
 ## 测试
 
-- `tests/UI-next/app/NextApp.test.tsx`（1）：四个页签切换到真实页面与关键控件。
-- `tests/UI-next/app/PanelRoot.test.tsx`（3）：loading 门、error 门与重试、ready 后挂载；覆盖 `Bootstrap` 与 `BootScreen`。
-- `tests/UI-next/app/ErrorBoundary.test.tsx`（1）：列级错误隔离与重试恢复。
-- `tests/UI-next/theme/ThemeBridge.test.tsx`（5）：`csmm` 前缀与弹层根、CSP nonce、中文 locale、深色按钮对比度、跟随系统主题。
-- `tests/UI-next/app/Shell.test.tsx`（2）：顶栏刷新与作用域切换、主内容焦点、脏状态刷新确认；覆盖 `TopBar`、`AppShell` 与 Provider 组合。
-- `tests/UI-next/app/PageTabs.test.tsx`（2）：`DirtyProvider` 的登记/清除与页签切换确认。
-- `tests/UI-next/app/commandQueue.test.ts`（9）：串行、失败、快照刷新与作用域迟到丢弃；覆盖 `CommandQueueProvider` 的队列契约。
+- `tests/UI/app/NextApp.test.tsx`（1）：四个页签切换到真实页面与关键控件。
+- `tests/UI/app/PanelRoot.test.tsx`（3）：loading 门、error 门与重试、ready 后挂载；覆盖 `Bootstrap` 与 `BootScreen`。
+- `tests/UI/app/ErrorBoundary.test.tsx`（1）：列级错误隔离与重试恢复。
+- `tests/UI/theme/ThemeBridge.test.tsx`（5）：`csmm` 前缀与弹层根、CSP nonce、中文 locale、深色按钮对比度、跟随系统主题。
+- `tests/UI/app/Shell.test.tsx`（2）：顶栏刷新与作用域切换、主内容焦点、脏状态刷新确认；覆盖 `TopBar`、`AppShell` 与 Provider 组合。
+- `tests/UI/app/PageTabs.test.tsx`（2）：`DirtyProvider` 的登记/清除与页签切换确认。
+- `tests/UI/app/commandQueue.test.ts`（9）：串行、失败、快照刷新与作用域迟到丢弃；覆盖 `CommandQueueProvider` 的队列契约。
 - `AppProviders`、`PanelHostProvider`、`AppStateProvider`、`DispatchProvider`、`StateProvider` 无独立用例，由 Shell 与四页集成测试间接覆盖；直接运行时用例合计 14 条，另加队列 9 条。
 
 ## 变更记录

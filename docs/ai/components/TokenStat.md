@@ -36,7 +36,7 @@ antd `Typography`；`formatNumber`。
 
 ## 测试
 
-`tests/UI-next/shared/ui/primitives.test.tsx`：千分位与单位。
+`tests/UI/shared/ui/primitives.test.tsx`：千分位与单位。
 
 ## 变更记录
 

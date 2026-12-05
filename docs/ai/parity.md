@@ -101,13 +101,13 @@
 | X4  | 深色对比度/边框/弹层                | ThemeBridge token + 面板容器；浅/深截图已归档                                | pass | `ThemeBridge.test.tsx`；`.omd/baseline/next-g2-light.png`、`next-wp22-*.png`、`next-wp31/41/51/52-*.png`；S8 复走查                                                                     |
 | X5  | 包体不超预算                        | minify + `check:bundle`；新 UI 由 Vite 构建                                  | pass | `npm run check:bundle`：index 52,760/300,000 B、gzip 16,173/100,000 B；client 1,486,894/1,600,000 B、gzip 471,623/500,000 B                                                             |
 | X6  | UI/日志/快照无 secrets              | 密钥只进 secrets；原文 allowlist 仅键名；快照只暴露 envKeys/headerKeys       | pass | `McpPage.test.tsx` 原文脱敏/复制；`commands.test.ts` secrets 不入 server；host secret 测试；`check-fixtures-secrets`                                                                    |
-| X7  | 单一 UI，无旧实现残留               | 旧 MVVM UI/旧测试/`index.next.html` 已删除；`src/UI` 为新 React 实现         | pass | `src/UI-next` tracked 0、旧 `tests/UI`/`hostPort`/`index.next.html` 0；精确旧术语 grep 0；S12 证据见 `.omd/specs/ui-migration-s12-evidence.md`                                          |
+| X7  | 单一 UI，无旧实现残留               | 旧 MVVM UI/旧测试/`index.next.html` 已删除；`src/UI` 为新 React 实现         | pass | 旧 UI 目录/`hostPort`/`index.next.html` tracked 0；`tests/UI` 为新 Vitest/RTL 套件；精确旧术语 grep 0；S12 证据见 `.omd/specs/ui-migration-s12-evidence.md`                             |
 
 ## R-A4 备份/恢复演练（2026-12-04）
 
 - 目标：验证配置集/技能源的备份与恢复路径；不改生产 store，使用 OS 临时工作区，演练后删除。
 - 旧 UI 路径（S11 前记录，文件已随 S12 删除）：`npx tsx --test tests/UI/viewmodel/skills.test.ts tests/UI/view/skillEditors.test.ts` -> exit 0，105 pass；覆盖 `restoreDshSkillBackup` 成功/失败、备份列表渲染、确认文案与失败态。
-- 新 UI 路径：`node node_modules/vitest/vitest.mjs run tests/UI-next/features/skills/SkillBackups.test.tsx tests/UI-next/features/skills/SkillSourceEditor.test.tsx` -> exit 0，19 pass（SkillBackups 10、SkillSourceEditor 9）。
+- 新 UI 路径：`node node_modules/vitest/vitest.mjs run tests/UI/features/skills/SkillBackups.test.tsx tests/UI/features/skills/SkillSourceEditor.test.tsx` -> exit 0，19 pass（SkillBackups 10、SkillSourceEditor 9）。
 - 宿主实跑：`npx tsx .omd/tmp/ra4-drill.ts` -> exit 0；临时工作区 `D:\Temp\dsh-csmm-ra4-DEL8P9`，技能 `ra4-drill`。初始 SHA-256 `67cc8824…d7689`，保存后 `5bd5eae5…f8bce8`，备份文件 `ra4-drill-6ad83120-67cc8824-2026-12-04T12-02-37-267Z.md`（31 B），恢复后 SHA 回到初始值，恢复前当前正文又生成 1 份备份（共 2 份），文件内容与初始一致。
 - 清理：演练临时目录 `cleaned=true`（已删除）；未访问 `$DSH_HOME` 或真实 profile；演练脚本随后删除。工作树只保留新 UI 改动与文档。
 

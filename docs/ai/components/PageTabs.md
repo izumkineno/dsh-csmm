@@ -46,7 +46,7 @@
 
 ## 测试
 
-`tests/UI-next/app/PageTabs.test.tsx`（2 条）：四个页签存在；提示词/技能/MCP/配置集计数分别为 3/2/1/4；点击技能后 `aria-selected` 切换。第二条用 `DirtyProbe` 登记脏状态，切页签先确认，取消保持原页，确认“放弃更改并切换”后才切换。
+`tests/UI/app/PageTabs.test.tsx`（2 条）：四个页签存在；提示词/技能/MCP/配置集计数分别为 3/2/1/4；点击技能后 `aria-selected` 切换。第二条用 `DirtyProbe` 登记脏状态，切页签先确认，取消保持原页，确认“放弃更改并切换”后才切换。
 
 ## 变更记录
 

@@ -53,7 +53,7 @@
 
 ## 测试
 
-`tests/UI-next/shared/ui/PanelDrawer.test.tsx`
+`tests/UI/shared/ui/PanelDrawer.test.tsx`
 
 覆盖：打开后焦点进入抽屉根节点、Escape 关闭、`.csmm-root` 的 overflow 在打开/关闭间恢复。
 

@@ -43,7 +43,7 @@
 
 ## 测试
 
-`tests/UI-next/app/PreviewDrawer.test.tsx`
+`tests/UI/app/PreviewDrawer.test.tsx`
 
 覆盖：默认标题、组合 `PanelDrawer` 后的内容可见与关闭回调。
 

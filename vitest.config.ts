@@ -11,7 +11,7 @@ export default defineConfig({
       },
     },
     setupFiles: ['./tests/setup.ts'],
-    include: ['tests/UI-next/**/*.test.{ts,tsx}'],
+    include: ['tests/UI/**/*.test.{ts,tsx}'],
     clearMocks: true,
     restoreMocks: true,
   },

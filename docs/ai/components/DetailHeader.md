@@ -50,7 +50,7 @@ antd `Typography`、`Space`。
 
 ## 测试
 
-`tests/UI-next/shared/ui/primitives.test.tsx`：标题、次要信息与操作回调。
+`tests/UI/shared/ui/primitives.test.tsx`：标题、次要信息与操作回调。
 
 ## 变更记录
 

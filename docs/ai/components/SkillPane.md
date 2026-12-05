@@ -151,14 +151,14 @@ DSH 详情页的源文件 Tab 直接挂载编辑器：
 
 ## 测试
 
-- `tests/UI-next/features/skills/selectors.test.ts`（6）：插件/DSH 筛选与标签、来源分组与计数、策略动作与状态、生效技能/配置集归属、同名插件与 DSH 选择区分、草稿偏离/SKILL.md 预览/SkillRecord 构造。
-- `tests/UI-next/features/skills/commands.test.ts`（3）：策略命令的 `cwd` 条件、启停/删除命令、保存与复制命令。
-- `tests/UI-next/features/skills/SkillEditor.test.tsx`（4）：字段与变更回调、未修改时保存/还原禁用、继承时全局保存/还原入口、字节数与宿主错误不遮编辑器。
-- `tests/UI-next/features/skills/SkillSourceEditor.test.tsx`（9）：CAS 保存与回写、冲突保留与 SHA、重新载入确认/取消、空与超限本地拒绝、Ctrl+S、非冲突失败保留草稿、只读原因与复制入口、备份恢复回写、恢复失败保留草稿。
-- `tests/UI-next/features/skills/SkillBackups.test.tsx`（10）：列表时间/字节/SHA 与恢复动作、加载、空态、错误重试、取消确认、成功恢复与列表刷新、失败保留、非工作区不请求、迟到列表与迟到恢复丢弃。
-- `tests/UI-next/features/skills/SkillsPage.test.tsx`（28）：列表/详情/正文加载与配置集、策略保存/失败、作用域迟到丢弃、正文失败重试、窄宽 Drawer、编辑保存/失败保留、Ctrl+S、还原、继承默认覆盖、显式全局保存、删除/取消/失败、同名 DSH 回退、复制、启停、超字节拒绝、正文缺失禁用编辑；DSH 详情切源文件 Tab 并保存；导入成功/部分失败/未受信任/取消、无本层组新建、工作区本层组追加、继承全局组不追加、新建与追加失败重试。
-- `tests/UI-next/features/skills/importSkills.test.ts`（11）：无 frontmatter、引号与调用策略、zip/非 md、同显示名与同 ASCII 名跳过、中文唯一 ASCII、来源大小与解析后超限、目录优先 SKILL.md 与歧义目录、仅比较目标作用域、逐文件读取失败。
-- `tests/UI-next/app/state/reducer.test.ts`（2 条技能相关）：作用域切换清空技能选中与 DSH 详情缓存；技能草稿按名保留/清理。
+- `tests/UI/features/skills/selectors.test.ts`（6）：插件/DSH 筛选与标签、来源分组与计数、策略动作与状态、生效技能/配置集归属、同名插件与 DSH 选择区分、草稿偏离/SKILL.md 预览/SkillRecord 构造。
+- `tests/UI/features/skills/commands.test.ts`（3）：策略命令的 `cwd` 条件、启停/删除命令、保存与复制命令。
+- `tests/UI/features/skills/SkillEditor.test.tsx`（4）：字段与变更回调、未修改时保存/还原禁用、继承时全局保存/还原入口、字节数与宿主错误不遮编辑器。
+- `tests/UI/features/skills/SkillSourceEditor.test.tsx`（9）：CAS 保存与回写、冲突保留与 SHA、重新载入确认/取消、空与超限本地拒绝、Ctrl+S、非冲突失败保留草稿、只读原因与复制入口、备份恢复回写、恢复失败保留草稿。
+- `tests/UI/features/skills/SkillBackups.test.tsx`（10）：列表时间/字节/SHA 与恢复动作、加载、空态、错误重试、取消确认、成功恢复与列表刷新、失败保留、非工作区不请求、迟到列表与迟到恢复丢弃。
+- `tests/UI/features/skills/SkillsPage.test.tsx`（28）：列表/详情/正文加载与配置集、策略保存/失败、作用域迟到丢弃、正文失败重试、窄宽 Drawer、编辑保存/失败保留、Ctrl+S、还原、继承默认覆盖、显式全局保存、删除/取消/失败、同名 DSH 回退、复制、启停、超字节拒绝、正文缺失禁用编辑；DSH 详情切源文件 Tab 并保存；导入成功/部分失败/未受信任/取消、无本层组新建、工作区本层组追加、继承全局组不追加、新建与追加失败重试。
+- `tests/UI/features/skills/importSkills.test.ts`（11）：无 frontmatter、引号与调用策略、zip/非 md、同显示名与同 ASCII 名跳过、中文唯一 ASCII、来源大小与解析后超限、目录优先 SKILL.md 与歧义目录、仅比较目标作用域、逐文件读取失败。
+- `tests/UI/app/state/reducer.test.ts`（2 条技能相关）：作用域切换清空技能选中与 DSH 详情缓存；技能草稿按名保留/清理。
 - 技能页相关合计 73 条（WP4.1 14 + WP4.2 S1 19 + WP4.2 S2 20 + WP4.3 S3 8 + S4 12）；全套见 `npm run test:next`（S12.1 后 48 files / 269 tests）。
 
 ## 变更记录

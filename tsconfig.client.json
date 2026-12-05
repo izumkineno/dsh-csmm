@@ -10,8 +10,8 @@
     "src/UI/**/*.ts",
     "src/UI/**/*.tsx",
     "src/shared/**/*.ts",
-    "tests/UI-next/**/*.ts",
-    "tests/UI-next/**/*.tsx"
+    "tests/UI/**/*.ts",
+    "tests/UI/**/*.tsx"
   ],
   "exclude": [
     "dist",

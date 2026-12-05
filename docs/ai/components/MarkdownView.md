@@ -53,8 +53,8 @@
 
 ## 测试
 
-- `tests/UI-next/shared/ui/MarkdownView.test.tsx`（6 条）：frontmatter 显示与正文剥离；GFM 表格、任务复选框、嵌套列表；围栏语言与缩进代码；旧 inline 解析器的嵌套强调/代码星号 bug；危险链接与图片拦截、原始 HTML 跳过、外链安全属性；未闭合 frontmatter 回退。
-- `tests/UI-next/shared/lib/frontmatter.test.ts`（6 条）：字符串/数字/布尔/数组；BOM 与 CRLF；无 frontmatter；空块；未闭合；非法行与未闭合数组。
+- `tests/UI/shared/ui/MarkdownView.test.tsx`（6 条）：frontmatter 显示与正文剥离；GFM 表格、任务复选框、嵌套列表；围栏语言与缩进代码；旧 inline 解析器的嵌套强调/代码星号 bug；危险链接与图片拦截、原始 HTML 跳过、外链安全属性；未闭合 frontmatter 回退。
+- `tests/UI/shared/lib/frontmatter.test.ts`（6 条）：字符串/数字/布尔/数组；BOM 与 CRLF；无 frontmatter；空块；未闭合；非法行与未闭合数组。
 - R-A2 证据：上述测试在 React 18.3.1 + esbuild/Vitest 3.2.4 + react-markdown 10.1.0 + remark-gfm 4.0.1 下实跑通过；WP1.4 全量 `npm run test:next` 为 26 files / 79 tests。
 
 ## 变更记录

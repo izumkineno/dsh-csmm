@@ -37,7 +37,7 @@ antd `Result`/`Button`/`Space`；`useCopy`；`formatHostError`。
 
 ## 测试
 
-`tests/UI-next/shared/ui/primitives.test.tsx`：错误码、重试与复制入口；`tests/UI-next/shared/lib/errors.test.ts` 覆盖文案。
+`tests/UI/shared/ui/primitives.test.tsx`：错误码、重试与复制入口；`tests/UI/shared/lib/errors.test.ts` 覆盖文案。
 
 ## 变更记录
 

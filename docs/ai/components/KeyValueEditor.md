@@ -40,8 +40,8 @@ antd `Input`/`Button`/`Typography`；`@ant-design/icons`；`IconButton`。
 
 ## 测试
 
-`tests/UI-next/shared/ui/KeyValueEditor.test.tsx`：重复键、添加、删除。
-`tests/UI-next/shared/ui/a11y.test.tsx`：添加按钮可访问名为“添加一行”；键/值输入与删除按钮按 DOM 顺序可 Tab。
+`tests/UI/shared/ui/KeyValueEditor.test.tsx`：重复键、添加、删除。
+`tests/UI/shared/ui/a11y.test.tsx`：添加按钮可访问名为“添加一行”；键/值输入与删除按钮按 DOM 顺序可 Tab。
 
 ## 变更记录
 

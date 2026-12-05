@@ -36,7 +36,7 @@ antd `Tag`。
 
 ## 测试
 
-`tests/UI-next/shared/ui/primitives.test.tsx`：状态文字与命名空间类名。
+`tests/UI/shared/ui/primitives.test.tsx`：状态文字与命名空间类名。
 
 ## 变更记录
 
