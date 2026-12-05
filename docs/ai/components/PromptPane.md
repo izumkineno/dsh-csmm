@@ -37,10 +37,12 @@
 ## State / 副作用
 
 - 业务状态全部进 `AppState.prompts`：`selected`、`query`、`filter`、`draft`、`disabled`；列表折叠键 `activeKeys` 与弹窗表单是页面局部状态。
-- 运行上下文由 `host.listPrompts()` 读取：进入页面与作用域变化时发 `prompts/liveLoading`，成功写 `session.livePrompts`（并把工具定义写入 `catalog.tools`），失败写 `prompts/liveFailed` 并在详情区显示“运行上下文读取失败”与重试。`reloadBootstrap` 只重取 catalog 快照，两者由刷新按钮并行触发。
+- 运行上下文由 `host.listPrompts()` 读取：进入页面与作用域变化时发 `prompts/liveLoading`，成功写 `session.livePrompts`（并把工具定义写入 `catalog.tools`），失败写 `prompts/liveFailed` 并在详情区显示“运行上下文读取失败”与重试。`reloadBootstrap` 重取 catalog 快照，页内“重新加载本页”同时并行触发二者。
+- 窄宽由共享 `useNarrowPanel(860)` 以页面容器宽度判定，页根写 `data-narrow`；为真时两栏变单列、列表静态展开、详情进 `PanelDrawer`。抽屉标题固定“提示词详情”，不与正文 `DetailHeader` 的同名标题重复。
+- 页面标题是视觉隐藏的 h2（页签已表达当前页，避免重复大标题占高），详情标题为 h3，避免 h4 跳级；工具条只保留筛选/刷新/新建并按右对齐单行排列。
 - 写操作全部走 `useCommandQueue().run([...])`：新建/编辑发 `custom.save`，启停发 `custom.toggle`，删除发 `custom.delete`；队列成功后自动 reload 快照。保存失败时保留弹窗与草稿，只显示错误提示，不显示成功。
 - 删除前用 `useConfirm` 二次确认；成功后清空选中并提示“自定义提示词已删除”。
-- 宽屏右侧内联详情；宽度小于 768 时改用 `PanelDrawer`（`size=420`），关闭后焦点回到触发点。弹层打开时 `.csmm-main` 通过 `:has(.csmm-modal-root)` 锁滚动，关闭恢复。
+- 宽屏右侧内联详情；页面容器宽度小于 860 时改用 `PanelDrawer`，关闭后焦点回到触发点。弹层打开时 `.csmm-main` 通过 `:has(.csmm-modal-root)` 锁滚动，关闭恢复。
 - “在配置集中编辑”发 `groups/focusItem` 与 `ui/tabChanged 'manage'`，由配置集页读取定位目标。
 
 ## 依赖

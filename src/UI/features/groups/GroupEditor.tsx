@@ -43,13 +43,6 @@ import {
   type GroupLane,
 } from './state'
 
-const KIND_LABEL: Record<GroupItemKind, string> = {
-  section: '提示词段',
-  tool: '工具',
-  mcp: 'MCP',
-  skill: '技能',
-}
-
 const ITEM_FILTER_OPTIONS: Array<{ value: GroupItemFilter; label: string }> = [
   { value: 'all', label: '全部成员' },
   { value: 'selected', label: '已选成员' },
@@ -137,11 +130,6 @@ export function GroupEditor({ group }: GroupEditorProps) {
   const toggleItem = (kind: GroupItemKind, itemName: string, add: boolean) => {
     if (!editable) return
     dispatchItems(toggleGroupItem(items, kind, itemName, add))
-  }
-
-  const removeItem = (kind: GroupItemKind, itemName: string) => {
-    if (!editable) return
-    dispatchItems(items.filter((item) => !(item.kind === kind && item.name === itemName)))
   }
 
   const bulkItems = (kind: GroupItemKind, options: readonly { name: string }[], add: boolean) => {
@@ -237,7 +225,10 @@ export function GroupEditor({ group }: GroupEditorProps) {
     if (!editable) return
     const confirmed = await confirm({
       title: '删除配置集「' + group.name + '」？',
-      content: '删除后不可撤销。',
+      content:
+        activeGroupId === group.id
+          ? '该配置集正在生效；删除后本层将回到未配置状态。删除后可通过底部提示撤销。'
+          : '删除后可通过底部提示撤销。',
       danger: true,
       okText: '确认删除',
     })
@@ -302,6 +293,30 @@ export function GroupEditor({ group }: GroupEditorProps) {
         </Space>
       </div>
 
+      <div className="csmm-groups-footer">
+        <Space wrap>
+          {activeGroupId !== group.id ? (
+            <Button type="primary" disabled={!editable} onClick={() => void save(true)}>
+              {dirty ? '保存并设为生效' : '设为生效'}
+            </Button>
+          ) : null}
+          {dirty ? (
+            <Button disabled={!editable} onClick={() => void save(false)}>
+              保存草稿
+            </Button>
+          ) : null}
+          {dirty ? (
+            <Button disabled={!editable} onClick={revert}>
+              还原
+            </Button>
+          ) : null}
+          <Button danger disabled={!editable} onClick={() => void remove()}>
+            删除配置集
+          </Button>
+        </Space>
+        <Typography.Text type="secondary">{dirty ? '未保存更改' : '已保存'}</Typography.Text>
+      </div>
+
       {!editable ? (
         <Alert
           type="warning"
@@ -345,19 +360,30 @@ export function GroupEditor({ group }: GroupEditorProps) {
       </div>
 
       {items.length > 0 ? (
-        <div className="csmm-groups-selected" aria-label="已选成员">
-          <Typography.Text strong>已选成员</Typography.Text>
-          <Space size={[4, 4]} wrap>
-            {items.map((item) => (
-              <Tag
-                key={item.kind + ':' + item.name}
-                closable={editable}
-                onClose={() => removeItem(item.kind, item.name)}
-              >
-                {KIND_LABEL[item.kind]}：{item.name}
-              </Tag>
-            ))}
-          </Space>
+        <div className="csmm-groups-selected" aria-label="已选成员摘要">
+          <div className="csmm-groups-selected-head">
+            <Typography.Text strong>已选成员</Typography.Text>
+            <Typography.Text type="secondary">
+              {counts.items} 项 · ≈{counts.tokens} tokens
+            </Typography.Text>
+          </div>
+          <div className="csmm-groups-selected-breakdown" aria-label="已选成员类型统计">
+            <span>
+              <b>{counts.sections}</b> 提示词段
+            </span>
+            <span>
+              <b>{counts.tools}</b> 工具
+            </span>
+            <span>
+              <b>{counts.mcp}</b> MCP
+            </span>
+            <span>
+              <b>{counts.skills}</b> 技能
+            </span>
+          </div>
+          <Typography.Text type="secondary">
+            在下方各分区勾选或取消；把筛选切到“已选成员”可只查看已选项。
+          </Typography.Text>
         </div>
       ) : null}
 
@@ -623,30 +649,6 @@ export function GroupEditor({ group }: GroupEditorProps) {
           )}
         </section>
       ) : null}
-
-      <div className="csmm-groups-footer">
-        <Space wrap>
-          {activeGroupId !== group.id ? (
-            <Button type="primary" disabled={!editable} onClick={() => void save(true)}>
-              {dirty ? '保存并设为生效' : '设为生效'}
-            </Button>
-          ) : null}
-          {dirty ? (
-            <Button disabled={!editable} onClick={() => void save(false)}>
-              保存草稿
-            </Button>
-          ) : null}
-          {dirty ? (
-            <Button disabled={!editable} onClick={revert}>
-              还原
-            </Button>
-          ) : null}
-          <Button danger disabled={!editable} onClick={() => void remove()}>
-            删除配置集
-          </Button>
-        </Space>
-        <Typography.Text type="secondary">{dirty ? '未保存更改' : '已保存'}</Typography.Text>
-      </div>
     </div>
   )
 }

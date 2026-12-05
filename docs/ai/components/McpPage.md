@@ -54,8 +54,9 @@
 - 页面只保留 UI 局部状态：列表折叠键 `activeKeys`、工具保存中 `toolSaving`、工具弹窗 `toolOpen`；业务状态全部进 `AppState.mcp`。
 - `McpDetail` 本地 `rawOpen` 控制原文 Modal；JSON 由 `maskedServerDefinition` 构造，URL 账号/密码与敏感 query 值替换为 `***`，env/headers 只输出键名；复制走 `useCopy`，成功/失败都 toast。
 - OAuth 切换通过 `queue.run([toggleOAuthCommand(scope, server)])` 发 `mcp.save`，继承的全局定义会按当前作用域保存成本层副本；重启只 toast 复用 `copy.restart`，不调用 host；点击归属配置集 dispatch `groups/selected`、`groups/focusItem` 与 `ui/tabChanged('manage')`。
-- `useNarrowPanel` 用 `ResizeObserver` 观察页面根宽度；宽度小于 768 时详情改用 `PanelDrawer`，否则右侧内联详情。窗口没有 `ResizeObserver` 时退回 `window.resize`。
-- `reload` 由刷新/重试事件调用：先 dispatch `bootstrap/loading`，再 `host.load(scope, root)` 与 `host.snapshot()`，最后 dispatch `bootstrap/loaded`；没有渲染期 RPC。
+- `useNarrowPanel` 用 `ResizeObserver` 观察页面根宽度；宽度小于 860 时详情改用 `PanelDrawer`，否则右侧内联详情。窗口没有 `ResizeObserver` 时退回 `window.resize`。
+- `reload` 由“重新加载本页”/重试事件调用：先 dispatch `bootstrap/loading`，再 `host.load(scope, root)` 与 `host.snapshot()`，最后 dispatch `bootstrap/loaded`；没有渲染期 RPC。顶栏全局刷新是另一个入口，按钮文案已区分。
+- 窄宽由共享 `useNarrowPanel(860)` 以页面容器宽度判定，页根写 `data-narrow`；为真时布局单列，详情进 `PanelDrawer`。抽屉标题固定“服务器详情”，不与正文同名标题重复；页面标题是视觉隐藏的 h2（页签已表达当前页），详情 h3、工具区 h4；工具条只保留刷新/新建并按右对齐单行排列。
 - 写操作全部走 `useCommandQueue().run([...])`：保存、启停、删除、工具保存各发一条 `CommandInput`；队列成功后自动 reload 快照。
 - 测试连接走 `host.testConnection(server)`，只把结果写入 `mcp.testStatuses/testMessages` 与工具草稿，不自动修改 catalog 的 `status`（`updateServer: false`）。
 - 删除继承的全局服务器时，文案改为“停用”，仍发 `mcp.delete`；宿主把它解释为当前工作区的停用覆盖。
@@ -109,3 +110,4 @@ const command = saveServerCommand(values, base, { kind: 'workspace', id })
 - WP2.2：补 G3 证据与 7 条页面测试（新建/删除/删除失败/启停/焦点/连接失败/加载恢复）；Modal 关闭名随 `ThemeBridge` 中文化；宿主 `.csmm-main` 滚动锁与焦点归还落地。
 - WP6.2 S5：补 OAuth 登录/断开（`toggleOAuthCommand`）、重启反馈、脱敏原文 Modal/复制、配置集归属与 manage 跳转；`McpPage.test.tsx` 增 5 条，MCP 相关合计 37 条，全套 48 files / 268 tests。
 - 2026-12-04 WP6.4 S9：复核 S5 后全套计数为 48 files / 268 tests；页面 18 条与 INDEX 一致。
+- S12.1 UX 加固：本页新增抽屉/窄宽用例不变，全套因 Shell 信任横幅增至 48 files / 269 tests。

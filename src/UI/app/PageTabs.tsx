@@ -1,3 +1,4 @@
+import { EllipsisOutlined } from '@ant-design/icons'
 import { Badge, Tabs } from 'antd'
 import { selectPromptCounts } from '../features/prompts/selectors'
 import type { PageTab } from './state/types'
@@ -16,7 +17,7 @@ import { useAnyDirty } from './DirtyState'
 
 function countBadge(count: number) {
   return (
-    <Badge count={count} overflowCount={9999} showZero size="small" color="var(--csmm-faint)" />
+    <Badge count={count} overflowCount={9999} showZero size="small" color="var(--csmm-muted)" />
   )
 }
 
@@ -73,6 +74,9 @@ export function PageTabs() {
     <div className="csmm-page-tabs">
       <Tabs
         activeKey={tab}
+        aria-label="资源页签"
+        locale={{ dropdownAriaLabel: '更多页签' }}
+        more={{ icon: <EllipsisOutlined aria-label="更多页签" /> }}
         items={items}
         onChange={(key) => {
           if (!isPageTab(key) || key === tab) return

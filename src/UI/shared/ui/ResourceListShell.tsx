@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { SearchOutlined } from '@ant-design/icons'
-import { Alert, Badge, Button, Collapse, Empty, Input, Listy, Skeleton, Typography } from 'antd'
+import { Alert, Button, Collapse, Empty, Input, Listy, Skeleton, Typography } from 'antd'
 import { isStringArray, useLocalStorage } from '../hooks/useLocalStorage'
 
 export interface ResourceListGroup<T> {
@@ -59,7 +59,7 @@ export function ResourceListShell<T>({
         label: (
           <span className="csmm-resource-list-group-label">
             <span>{group.label}</span>
-            <Badge count={group.items.length} size="small" showZero />
+            <span className="csmm-resource-list-count">{group.items.length}</span>
           </span>
         ),
         children: group.items.length ? (
@@ -72,10 +72,15 @@ export function ResourceListShell<T>({
             )}
           />
         ) : (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} />
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description={
+              searching ? '没有匹配的条目' : groups.length > 1 ? '本组暂无条目' : emptyText
+            }
+          />
         ),
       })),
-    [emptyText, groups, renderItem],
+    [emptyText, groups, renderItem, searching],
   )
 
   const handleQueryChange = (value: string) => {

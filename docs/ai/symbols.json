@@ -1217,7 +1217,7 @@
       "symbol": "AppShell",
       "kind": "function",
       "file": "src/UI/app/AppShell.tsx",
-      "line": 14,
+      "line": 17,
       "exported": true
     },
     {
@@ -1336,7 +1336,7 @@
       "symbol": "PageTabs",
       "kind": "function",
       "file": "src/UI/app/PageTabs.tsx",
-      "line": 27,
+      "line": 28,
       "exported": true
     },
     {
@@ -2071,14 +2071,14 @@
       "symbol": "GroupEditorProps",
       "kind": "interface",
       "file": "src/UI/features/groups/GroupEditor.tsx",
-      "line": 67,
+      "line": 60,
       "exported": true
     },
     {
       "symbol": "GroupEditor",
       "kind": "function",
       "file": "src/UI/features/groups/GroupEditor.tsx",
-      "line": 72,
+      "line": 65,
       "exported": true
     },
     {
@@ -2106,7 +2106,7 @@
       "symbol": "GroupsPage",
       "kind": "function",
       "file": "src/UI/features/groups/GroupsPage.tsx",
-      "line": 86,
+      "line": 63,
       "exported": true
     },
     {
@@ -2442,7 +2442,7 @@
       "symbol": "McpPage",
       "kind": "function",
       "file": "src/UI/features/mcp/McpPage.tsx",
-      "line": 73,
+      "line": 48,
       "exported": true
     },
     {
@@ -2904,7 +2904,7 @@
       "symbol": "PromptsPage",
       "kind": "function",
       "file": "src/UI/features/prompts/PromptsPage.tsx",
-      "line": 86,
+      "line": 61,
       "exported": true
     },
     {
@@ -3352,14 +3352,14 @@
       "symbol": "DSH_POLICY_NOTE",
       "kind": "const",
       "file": "src/UI/features/skills/SkillsPage.tsx",
-      "line": 74,
+      "line": 75,
       "exported": true
     },
     {
       "symbol": "SkillsPage",
       "kind": "function",
       "file": "src/UI/features/skills/SkillsPage.tsx",
-      "line": 119,
+      "line": 94,
       "exported": true
     },
     {
@@ -3591,6 +3591,13 @@
       "kind": "function",
       "file": "src/UI/shared/hooks/useMediaQuery.ts",
       "line": 4,
+      "exported": true
+    },
+    {
+      "symbol": "useNarrowPanel",
+      "kind": "function",
+      "file": "src/UI/shared/hooks/useNarrowPanel.ts",
+      "line": 8,
       "exported": true
     },
     {

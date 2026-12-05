@@ -3,6 +3,7 @@ import { EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Button, Space, Typography } from 'antd'
 import type { GroupRecord, McpServerRecord, ServerStatus } from '../../../shared/types'
 import { formatHostError } from '../../shared/lib/errors'
+import { useNarrowPanel } from '../../shared/hooks/useNarrowPanel'
 import { useCommandQueue } from '../../shared/hooks/useCommandQueue'
 import { useConfirm } from '../../shared/hooks/useConfirm'
 import { useToast } from '../../shared/hooks/useToast'
@@ -39,32 +40,6 @@ import {
   toggleServerCommand,
 } from './commands'
 import type { ServerFormValues } from './serverForm'
-
-function useNarrowPanel() {
-  const ref = useRef<HTMLDivElement>(null)
-  const [narrow, setNarrow] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches,
-  )
-
-  useEffect(() => {
-    const element = ref.current
-    if (!element) return
-    const update = () => {
-      const width = element.getBoundingClientRect().width
-      setNarrow(width > 0 ? width < 1024 : window.matchMedia('(max-width: 1023px)').matches)
-    }
-    update()
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', update)
-      return () => window.removeEventListener('resize', update)
-    }
-    const observer = new ResizeObserver(update)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-
-  return { ref, narrow }
-}
 
 function errorOf(result: { failed: { error: string }[] }): string | null {
   return result.failed[0]?.error ?? null
@@ -282,19 +257,14 @@ export function McpPage() {
   }
 
   return (
-    <div className="csmm-mcp-page" ref={ref}>
+    <div className="csmm-mcp-page" data-narrow={narrow ? 'true' : undefined} ref={ref}>
       <div className="csmm-mcp-toolbar">
-        <div>
-          <Typography.Title level={4} className="csmm-mcp-heading">
-            MCP 服务器
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            管理 {scope.kind === 'global' ? '全局' : '当前工作区'} 的服务器、工具与连接。
-          </Typography.Text>
-        </div>
+        <Typography.Title level={2} className="csmm-visually-hidden">
+          MCP 服务器
+        </Typography.Title>
         <Space>
           <Button icon={<ReloadOutlined />} onClick={() => void reload()}>
-            刷新
+            重新加载本页
           </Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
             新建服务器
@@ -351,7 +321,7 @@ export function McpPage() {
         {narrow ? (
           <PanelDrawer
             open={selected !== null}
-            title={selected ? selected.label || selected.name : '服务器详情'}
+            title="服务器详情"
             onClose={() => dispatch({ type: 'mcp/selected', name: null })}
             size={420}
           >

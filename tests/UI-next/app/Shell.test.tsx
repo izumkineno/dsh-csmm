@@ -67,6 +67,45 @@ describe('AppShell', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('main')))
   }, 60000)
 
+  it('offers trust for an untrusted workspace and sends trust.set', async () => {
+    const user = userEvent.setup()
+    const untrusted = snapshot(3)
+    const trusted = createSnapshot({
+      revision: 4,
+      bootstrap: {
+        workspaces: [{ ...workspace, trusted: true }],
+        sections: [{ name: 'p1', source: 'prompt', tokens: 1, kind: 'section', text: '' }],
+        groups: [{ id: 'g1', name: '默认组', scope: { kind: 'global' }, enabled: true, items: [] }],
+      },
+    })
+    const load = vi.fn(async () => untrusted.bootstrap)
+    const snapshotFn = vi.fn().mockResolvedValueOnce(untrusted).mockResolvedValueOnce(trusted)
+    const send = vi.fn(async () => undefined)
+    const host = createFakePanelHost({
+      load: load as PanelHost['load'],
+      snapshot: snapshotFn as PanelHost['snapshot'],
+      send: send as PanelHost['send'],
+    })
+    render(
+      <AppProviders host={host} initialState={createAppStateFromSnapshot(untrusted)}>
+        <NextApp />
+      </AppProviders>,
+    )
+
+    await user.click(screen.getByText('工作区一'))
+    expect(await screen.findByText('当前工作区尚未信任')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '信任此工作区' }))
+    await user.click(await screen.findByRole('button', { name: '信任并加载' }))
+    await waitFor(() =>
+      expect(send).toHaveBeenCalledWith(
+        { type: 'trust.set', workspaceId: 'w1', trusted: true },
+        'E:/w1',
+      ),
+    )
+    await waitFor(() => expect(screen.queryByText('当前工作区尚未信任')).not.toBeInTheDocument())
+  }, 60000)
+
   it('asks before refreshing when a page has unsaved changes', async () => {
     const user = userEvent.setup()
     const load = vi.fn(async () => snapshot(4).bootstrap)

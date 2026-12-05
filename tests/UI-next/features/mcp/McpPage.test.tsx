@@ -169,7 +169,7 @@ describe('McpPage', { timeout: 60000 }, () => {
     vi.spyOn(window, 'matchMedia').mockImplementation(
       (query: string) =>
         ({
-          matches: query.includes('max-width: 1023px'),
+          matches: query.includes('max-width: 859px'),
           media: query,
           onchange: null,
           addListener: vi.fn(),
@@ -334,7 +334,7 @@ describe('McpPage', { timeout: 60000 }, () => {
     })
     renderPage([server()], host)
 
-    await user.click(screen.getByRole('button', { name: /刷\s*新/ }))
+    await user.click(screen.getByRole('button', { name: /重新加载本页/ }))
     await waitFor(() =>
       expect(document.querySelector('.ant-skeleton, .csmm-skeleton')).not.toBeNull(),
     )

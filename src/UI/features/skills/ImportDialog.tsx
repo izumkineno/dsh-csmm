@@ -138,7 +138,7 @@ export function ImportDialog({
             type="warning"
             showIcon
             title="当前工作区未受信任"
-            description="信任后才能导入技能；请先在作用域栏完成信任。"
+            description="信任后才能导入技能；请点击顶部的“信任此工作区”。"
           />
         ) : null}
         <Upload.Dragger

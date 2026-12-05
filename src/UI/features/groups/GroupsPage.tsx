@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Alert, Button, Empty, Select, Space, Typography } from 'antd'
 import type { GroupRecord } from '../../../shared/types'
+import { activationImpact } from '../../../shared/group'
 import { formatHostError } from '../../shared/lib/errors'
 import { isSameScope, scopeKey as scopeId } from '../../shared/lib/scope'
+import { useNarrowPanel } from '../../shared/hooks/useNarrowPanel'
 import { useCommandQueue } from '../../shared/hooks/useCommandQueue'
+import { useConfirm } from '../../shared/hooks/useConfirm'
 import { useCopy } from '../../shared/hooks/useCopy'
 import { useToast } from '../../shared/hooks/useToast'
 import { PreviewDrawer } from '../../app/PreviewDrawer'
@@ -50,32 +53,6 @@ import {
 } from './selectors'
 import type { GroupLane } from './state'
 
-function useNarrowPanel() {
-  const ref = useRef<HTMLDivElement>(null)
-  const [narrow, setNarrow] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches,
-  )
-
-  useEffect(() => {
-    const element = ref.current
-    if (!element) return
-    const update = () => {
-      const width = element.getBoundingClientRect().width
-      setNarrow(width > 0 ? width < 1024 : window.matchMedia('(max-width: 1023px)').matches)
-    }
-    update()
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', update)
-      return () => window.removeEventListener('resize', update)
-    }
-    const observer = new ResizeObserver(update)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-
-  return { ref, narrow }
-}
-
 const LANE_BY_KIND: Record<string, GroupLane> = {
   section: 'section',
   tool: 'tool',
@@ -88,6 +65,7 @@ export function GroupsPage() {
   const host = usePanelHost()
   const queue = useCommandQueue()
   const toast = useToast()
+  const confirm = useConfirm()
   const session = useSession()
   const catalog = useCatalog()
   const groupsState = useGroups()
@@ -272,9 +250,26 @@ export function GroupsPage() {
       dispatch({ type: 'groups/selected', id: target.id })
       dispatch({ type: 'groups/laneChanged', lane: LANE_BY_KIND[focus.kind] ?? 'all' })
       dispatch({ type: 'groups/queryChanged', query: focus.name })
+    } else {
+      const fallback =
+        activeGroup ?? catalogGroups.find((group) => groupScopeIsCurrent(group, scope))
+      if (fallback) {
+        dispatch({ type: 'groups/selected', id: fallback.id })
+        dispatch({ type: 'groups/laneChanged', lane: LANE_BY_KIND[focus.kind] ?? 'all' })
+        dispatch({ type: 'groups/queryChanged', query: focus.name })
+        toast.info(
+          '“' +
+            focus.name +
+            '”尚未加入任何配置集；已打开“' +
+            fallback.name +
+            '”，在对应分区勾选后点保存。',
+        )
+      } else {
+        toast.info('当前作用域还没有配置集；先新建配置集，再勾选“' + focus.name + '”。')
+      }
     }
     dispatch({ type: 'groups/focusItem', item: null })
-  }, [catalogGroups, dispatch, groupsState.focusItem])
+  }, [activeGroup, catalogGroups, dispatch, groupsState.focusItem, scope, toast])
 
   useEffect(() => {
     if (narrow && selectedGroup) {
@@ -316,13 +311,46 @@ export function GroupsPage() {
 
   const changeActive = async (value: string) => {
     let command
-    if (value === '__inherit') command = groupInheritCommand(scope)
-    else if (value === '__none') command = groupNoneCommand(scope)
-    else {
+    let content: ReactNode
+    if (value === '__inherit') {
+      command = groupInheritCommand(scope)
+      content = '本层将继承上层配置集；若上层也没有生效配置集，则不按配置集过滤。'
+    } else if (value === '__none') {
+      command = groupNoneCommand(scope)
+      content = '本层将不使用配置集，所有提示词段与工具不再按组过滤。'
+    } else {
       const group = catalogGroups.find((entry) => entry.id === value)
       if (!group) return
       command = groupActivateCommand(scope, group, group.name, group.items)
+      const impact = activationImpact({ items: group.items })
+      content = (
+        <Space orientation="vertical" size={4} style={{ display: 'flex' }}>
+          <span>
+            把「{group.name}
+            」设为生效后，当前作用域的提示词段与工具会按它过滤；运行上下文与插件自身提示词始终保留。
+          </span>
+          <span>
+            提示词段：{impact.sections} 个；工具：{impact.tools} 个
+            {impact.noTools ? '（会拒绝所有工具）' : ''}
+          </span>
+          {impact.emptyGroup ? (
+            <span>该配置集没有成员，设为生效后所有提示词段与工具都会被拒绝。</span>
+          ) : null}
+          {!impact.emptyGroup && impact.noSections ? (
+            <span>该配置集没有提示词段；系统提示词将为空。</span>
+          ) : null}
+          {!impact.emptyGroup && impact.noTools ? (
+            <span>该配置集没有工具；设为生效后所有工具都会被拒绝。</span>
+          ) : null}
+        </Space>
+      )
     }
+    const confirmed = await confirm({
+      title: '切换生效配置集？',
+      content,
+      okText: '切换生效',
+    })
+    if (!confirmed) return
     const result = await queue.run([command], { continueOnError: false })
     if (result.failed.length > 0) {
       toast.error('切换生效配置集失败：' + result.failed[0].error)
@@ -350,23 +378,16 @@ export function GroupsPage() {
   ]
 
   return (
-    <div className="csmm-groups-page" ref={ref}>
+    <div className="csmm-groups-page" data-narrow={narrow ? 'true' : undefined} ref={ref}>
       <div className="csmm-groups-toolbar">
-        <div>
-          <Typography.Title level={4} className="csmm-groups-heading">
-            配置集
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            当前作用域{' '}
-            {scope.kind === 'global' ? '全局' : (workspace?.title ?? scope.id ?? '工作区')} ·{' '}
-            {catalogGroups.length} 个配置集
-          </Typography.Text>
-        </div>
+        <Typography.Title level={2} className="csmm-visually-hidden">
+          配置集
+        </Typography.Title>
         <Space wrap>
           <Button onClick={() => setPreviewOpen(true)}>预览</Button>
           <Button onClick={() => setLocksOpen(true)}>存储锁</Button>
           <Button onClick={() => void reloadBootstrap()} loading={bootstrapStatus === 'loading'}>
-            刷新
+            重新加载本页
           </Button>
           <Button type="primary" onClick={() => void createGroup()}>
             新配置集

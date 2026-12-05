@@ -328,7 +328,7 @@ describe('SkillsPage', { timeout: 60000 }, () => {
     vi.spyOn(window, 'matchMedia').mockImplementation(
       (query: string) =>
         ({
-          matches: query.includes('max-width: 1023px'),
+          matches: query.includes('max-width: 859px'),
           media: query,
           onchange: null,
           addListener: vi.fn(),

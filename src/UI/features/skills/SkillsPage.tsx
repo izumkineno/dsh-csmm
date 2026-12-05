@@ -15,6 +15,7 @@ import {
 } from '../../../shared/skillMarkdown'
 import { formatHostError } from '../../shared/lib/errors'
 import { isSameScope } from '../../shared/lib/scope'
+import { useNarrowPanel } from '../../shared/hooks/useNarrowPanel'
 import { useCommandQueue } from '../../shared/hooks/useCommandQueue'
 import { useConfirm } from '../../shared/hooks/useConfirm'
 import { useCopy } from '../../shared/hooks/useCopy'
@@ -41,7 +42,7 @@ import {
 } from '../../app/state/selectors'
 import { groupSaveCommand } from '../groups/commands'
 import { uniqueGroupName } from '../groups/selectors'
-import { SkillDetail, skillTitle } from './SkillDetail'
+import { SkillDetail } from './SkillDetail'
 import { ImportDialog } from './ImportDialog'
 import type { ImportPlan } from './importSkills'
 import { SkillRow } from './SkillList'
@@ -83,32 +84,6 @@ const FILTER_LABEL: Record<SkillFilter, string> = {
   all: '全部',
   disabled: '已停用',
   override: '本层覆盖',
-}
-
-function useNarrowPanel() {
-  const ref = useRef<HTMLDivElement>(null)
-  const [narrow, setNarrow] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches,
-  )
-
-  useEffect(() => {
-    const element = ref.current
-    if (!element) return
-    const update = () => {
-      const width = element.getBoundingClientRect().width
-      setNarrow(width > 0 ? width < 1024 : window.matchMedia('(max-width: 1023px)').matches)
-    }
-    update()
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', update)
-      return () => window.removeEventListener('resize', update)
-    }
-    const observer = new ResizeObserver(update)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-
-  return { ref, narrow }
 }
 
 interface PolicyPrompt {
@@ -979,16 +954,11 @@ export function SkillsPage() {
       : '当前作用域还没有技能'
 
   return (
-    <div className="csmm-skills-page" ref={ref}>
+    <div className="csmm-skills-page" data-narrow={narrow ? 'true' : undefined} ref={ref}>
       <div className="csmm-skills-toolbar">
-        <div>
-          <Typography.Title level={4} className="csmm-skills-heading">
-            技能
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            查看 {scope.kind === 'global' ? '全局' : '当前工作区'} 的插件技能、DSH 技能与运行策略。
-          </Typography.Text>
-        </div>
+        <Typography.Title level={2} className="csmm-visually-hidden">
+          技能
+        </Typography.Title>
         <Space wrap>
           <Typography.Text type="secondary">
             插件 {counts.plugin} · DSH {counts.dsh}
@@ -1023,7 +993,7 @@ export function SkillsPage() {
             </span>
           </Tooltip>
           <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void refresh()}>
-            刷新
+            重新加载本页
           </Button>
         </Space>
       </div>
@@ -1077,12 +1047,7 @@ export function SkillsPage() {
         </aside>
 
         {narrow ? (
-          <PanelDrawer
-            open={selected !== null}
-            title={selected ? skillTitle(selected, plugin, dsh) : '技能详情'}
-            onClose={closeDetail}
-            size={440}
-          >
+          <PanelDrawer open={selected !== null} title="技能详情" onClose={closeDetail} size={440}>
             {detailView}
           </PanelDrawer>
         ) : (

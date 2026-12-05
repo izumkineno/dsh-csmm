@@ -1,18 +1,24 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { Alert, Button } from 'antd'
 import type { Scope } from '../../shared/types'
 import { ErrorBoundary } from './ErrorBoundary'
 import { PageTabs } from './PageTabs'
 import { ScopeRail, ScopeSelect } from './ScopeRail'
 import { TopBar } from './TopBar'
 import { selectMainFocusRequest } from './state/selectors'
-import { useUiSelector } from './state/StateContext'
+import { useSession, useUiSelector } from './state/StateContext'
 import { usePanelNavigation } from './usePanelNavigation'
 import { useConfirm } from '../shared/hooks/useConfirm'
 import { useDirtyGuard } from '../shared/hooks/useDirtyGuard'
 import { useAnyDirty } from './DirtyState'
+import { useCommandQueue } from '../shared/hooks/useCommandQueue'
+import { useToast } from '../shared/hooks/useToast'
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { refresh, switchScope, refreshing } = usePanelNavigation()
+  const session = useSession()
+  const queue = useCommandQueue()
+  const toast = useToast()
   const mainFocusRequest = useUiSelector(selectMainFocusRequest)
   const mainRef = useRef<HTMLElement>(null)
   const confirm = useConfirm()
@@ -42,17 +48,60 @@ export function AppShell({ children }: { children: ReactNode }) {
     })
   }
 
+  const workspace =
+    session.scope.kind === 'workspace'
+      ? session.workspaces.find((entry) => entry.id === session.scope.id)
+      : undefined
+  const untrusted = workspace !== undefined && !workspace.trusted
+
+  const handleTrust = () => {
+    if (!workspace) return
+    void guard().then(async (ok) => {
+      if (!ok) return
+      const confirmed = await confirm({
+        title: `信任工作区「${workspace.title}」？`,
+        content:
+          '信任后允许插件写入该工作区的 .dsh/ 技能与备份，并读取工作区层的提示词、技能和 MCP。请只信任你控制的目录。',
+        okText: '信任并加载',
+        cancelText: '暂不信任',
+      })
+      if (!confirmed) return
+      const result = await queue.run([
+        { type: 'trust.set', workspaceId: workspace.id, trusted: true },
+      ])
+      if (result.failed.length > 0) {
+        toast.error('信任工作区失败：' + result.failed[0].error)
+        return
+      }
+      toast.success('已信任工作区，已重新加载')
+    })
+  }
+
   return (
     <div className="csmm-shell">
       <a className="csmm-skip-link" href="#csmm-main">
         跳到主内容
       </a>
       <TopBar onRefresh={handleRefresh} refreshing={refreshing} />
+      {untrusted ? (
+        <Alert
+          className="csmm-trust-banner"
+          type="warning"
+          showIcon
+          title="当前工作区尚未信任"
+          description="未受信任时只读取全局层，当前工作区的提示词、技能与 MCP 不可编辑。"
+          action={
+            <Button size="small" type="primary" loading={queue.pending} onClick={handleTrust}>
+              信任此工作区
+            </Button>
+          }
+        />
+      ) : null}
       <div className="csmm-compact-scope">
         <ScopeSelect onSwitchScope={handleSwitchScope} />
       </div>
       <div aria-busy={refreshing} className="csmm-shell-body">
-        <nav aria-label="作用域" className="csmm-scope">
+        <nav aria-label="作用域导航" className="csmm-scope">
           <ErrorBoundary title="作用域栏渲染出错了">
             <ScopeRail onSwitchScope={handleSwitchScope} />
           </ErrorBoundary>

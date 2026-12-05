@@ -130,6 +130,10 @@
   background: var(--csmm-bg);
 }
 
+.csmm-trust-banner {
+  margin: 8px 16px 0;
+}
+
 .csmm-skip-link {
   position: absolute;
   z-index: 1000;
@@ -295,10 +299,12 @@
 }
 
 .csmm-main {
+  display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 0;
-  overflow: auto;
-  padding: 16px 24px 24px;
+  overflow: hidden;
+  padding: 8px 12px 12px;
   outline: none;
 }
 
@@ -347,12 +353,33 @@
   }
 }
 
+/* 仅供读屏/测试的页面标题：页签已经表达当前页，不再重复占视觉空间。 */
+.csmm-prompts-toolbar > .csmm-space,
+.csmm-mcp-toolbar > .csmm-space,
+.csmm-skills-toolbar > .csmm-space,
+.csmm-groups-toolbar > .csmm-space {
+  width: 100%;
+  justify-content: flex-end;
+}
+
+.csmm-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* 共享层：实体行、详情头、键值编辑、空/错/载。 */
 .csmm-entity-row {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 6px 8px;
+  gap: 6px;
+  padding: 4px 6px;
   border-radius: 8px;
 }
 
@@ -396,6 +423,15 @@ button.csmm-entity-row-main:focus-visible {
   font-size: 12px;
 }
 
+.csmm-entity-row-description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
 .csmm-entity-row-meta {
   color: var(--csmm-faint);
   font-size: 11px;
@@ -408,31 +444,52 @@ button.csmm-entity-row-main:focus-visible {
   gap: 2px;
 }
 
+.csmm-entity-row-actions .csmm-checkbox-wrapper {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 8px;
+  margin: -8px;
+  justify-content: center;
+}
+
 .csmm-detail-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--csmm-line);
 }
 
 .csmm-detail-header-main {
+  flex: 1 1 220px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .csmm-detail-header-title {
   margin: 0 !important;
+  overflow-wrap: anywhere;
+}
+
+.csmm-detail-header-actions {
+  flex: 0 1 auto;
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+@container (max-width: 560px) {
+  .csmm-detail-header-actions {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
 }
 
 .csmm-detail-header-meta {
   margin-top: 2px;
   color: var(--csmm-muted);
   font-size: 12px;
-}
-
-.csmm-detail-header-actions {
-  flex: 0 0 auto;
 }
 
 .csmm-token-stat {
@@ -624,25 +681,22 @@ button.csmm-entity-row-main:focus-visible {
 .csmm-mcp-page {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
 
 .csmm-mcp-toolbar {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.csmm-mcp-heading {
-  margin: 0 !important;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .csmm-mcp-layout {
   display: grid;
   grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
-  gap: 16px;
+  gap: 12px;
   align-items: start;
   min-width: 0;
 }
@@ -650,7 +704,7 @@ button.csmm-entity-row-main:focus-visible {
 .csmm-mcp-list-pane,
 .csmm-mcp-detail-pane {
   min-width: 0;
-  padding: 12px;
+  padding: 8px;
   border: 1px solid var(--csmm-line);
   border-radius: var(--csmm-radius);
   background: var(--csmm-panel);
@@ -805,13 +859,6 @@ button.csmm-entity-row-main:focus-visible {
 }
 
 @container csmm-shell (max-width: 1023px) {
-  .csmm-mcp-layout {
-    grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
-    gap: 12px;
-  }
-}
-
-@container csmm-shell (max-width: 1023px) {
   .csmm-mcp-toolbar {
     flex-direction: column;
   }
@@ -838,25 +885,22 @@ button.csmm-entity-row-main:focus-visible {
 .csmm-prompts-page {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
 
 .csmm-prompts-toolbar {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.csmm-prompts-heading {
-  margin: 0 !important;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .csmm-prompts-layout {
   display: grid;
   grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
-  gap: 16px;
+  gap: 12px;
   align-items: start;
   min-width: 0;
 }
@@ -864,7 +908,7 @@ button.csmm-entity-row-main:focus-visible {
 .csmm-prompts-list-pane,
 .csmm-prompts-detail-pane {
   min-width: 0;
-  padding: 12px;
+  padding: 8px;
   border: 1px solid var(--csmm-line);
   border-radius: var(--csmm-radius);
   background: var(--csmm-panel);
@@ -920,13 +964,6 @@ button.csmm-entity-row-main:focus-visible {
 }
 
 @container csmm-shell (max-width: 1023px) {
-  .csmm-prompts-layout {
-    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
-    gap: 12px;
-  }
-}
-
-@container csmm-shell (max-width: 1023px) {
   .csmm-prompts-toolbar {
     flex-direction: column;
   }
@@ -945,25 +982,22 @@ button.csmm-entity-row-main:focus-visible {
 .csmm-skills-page {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
 
 .csmm-skills-toolbar {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.csmm-skills-heading {
-  margin: 0 !important;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .csmm-skills-layout {
   display: grid;
   grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
-  gap: 16px;
+  gap: 12px;
   align-items: start;
   min-width: 0;
 }
@@ -971,7 +1005,7 @@ button.csmm-entity-row-main:focus-visible {
 .csmm-skills-list-pane,
 .csmm-skills-detail-pane {
   min-width: 0;
-  padding: 12px;
+  padding: 8px;
   border: 1px solid var(--csmm-line);
   border-radius: var(--csmm-radius);
   background: var(--csmm-panel);
@@ -1114,13 +1148,6 @@ button.csmm-entity-row-main:focus-visible {
 }
 
 @container csmm-shell (max-width: 1023px) {
-  .csmm-skills-layout {
-    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
-    gap: 12px;
-  }
-}
-
-@container csmm-shell (max-width: 1023px) {
   .csmm-skills-toolbar {
     flex-direction: column;
   }
@@ -1139,12 +1166,20 @@ button.csmm-entity-row-main:focus-visible {
 .csmm-resource-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
 
 .csmm-resource-list-title {
   font-size: 13px;
+}
+
+.csmm-resource-list-count {
+  min-width: 18px;
+  color: var(--csmm-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .csmm-resource-list-group-label {
@@ -1162,33 +1197,39 @@ button.csmm-entity-row-main:focus-visible {
   border-bottom: 1px solid var(--csmm-line);
 }
 
+.csmm-resource-list .csmm-collapse-header {
+  padding: 8px 2px !important;
+  align-items: center !important;
+}
+
+.csmm-resource-list .csmm-collapse-content-box {
+  padding: 0 !important;
+}
+
 .csmm-resource-list-item {
-  padding: 2px 0;
+  padding: 0;
 }
 
 /* 配置集页：列表/编辑器两栏，窄宽由 PanelDrawer 承载编辑器。 */
 .csmm-groups-page {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
 
 .csmm-groups-toolbar {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.csmm-groups-heading {
-  margin: 0 !important;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .csmm-groups-layout {
   display: grid;
   grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
-  gap: 16px;
+  gap: 12px;
   align-items: start;
   min-width: 0;
 }
@@ -1196,7 +1237,7 @@ button.csmm-entity-row-main:focus-visible {
 .csmm-groups-list-pane,
 .csmm-groups-detail-pane {
   min-width: 0;
-  padding: 12px;
+  padding: 8px;
   border: 1px solid var(--csmm-line);
   border-radius: var(--csmm-radius);
   background: var(--csmm-panel);
@@ -1241,6 +1282,10 @@ button.csmm-entity-row-main:focus-visible {
   flex: 1 1 260px;
 }
 
+.csmm-groups-detail {
+  container-type: inline-size;
+}
+
 .csmm-groups-filters {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 140px minmax(0, 1fr);
@@ -1255,7 +1300,28 @@ button.csmm-entity-row-main:focus-visible {
   padding: 8px;
   border: 1px solid var(--csmm-line);
   border-radius: var(--csmm-radius);
-  background: var(--csmm-surface);
+  background: var(--csmm-panel-2);
+}
+
+.csmm-groups-selected-head {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+}
+
+.csmm-groups-selected-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--csmm-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.csmm-groups-selected-breakdown b {
+  color: var(--csmm-text);
+  font-weight: 600;
 }
 
 .csmm-groups-group {
@@ -1301,23 +1367,38 @@ button.csmm-entity-row-main:focus-visible {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding-top: 12px;
-  border-top: 1px solid var(--csmm-line);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--csmm-line);
+  background: var(--csmm-panel);
 }
 
-@container csmm-shell (max-width: 1023px) {
-  .csmm-groups-layout {
-    grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
-    gap: 12px;
-  }
-
+@container (max-width: 760px) {
   .csmm-groups-filters {
-    grid-template-columns: minmax(0, 1fr) 120px;
+    grid-template-columns: minmax(0, 1fr) 140px;
   }
 
-  .csmm-groups-filters .ant-segmented {
+  .csmm-groups-filters .csmm-segmented {
     grid-column: 1 / -1;
+    max-width: 100%;
     overflow-x: auto;
+  }
+}
+
+@container (max-width: 520px) {
+  .csmm-groups-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .csmm-groups-filters .csmm-segmented {
+    grid-column: auto;
+  }
+
+  .csmm-groups-filters .csmm-segmented-item-label {
+    padding-inline: 8px;
+    font-size: 12px;
   }
 }
 
@@ -1338,6 +1419,56 @@ button.csmm-entity-row-main:focus-visible {
   .csmm-groups-filters {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* 页面占满主区高度：工具条固定，列表与详情各自滚动，避免整个主区被长成员/正文撑出滚动条。 */
+.csmm-main > .csmm-prompts-page,
+.csmm-main > .csmm-mcp-page,
+.csmm-main > .csmm-skills-page,
+.csmm-main > .csmm-groups-page {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.csmm-prompts-layout,
+.csmm-mcp-layout,
+.csmm-skills-layout,
+.csmm-groups-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.csmm-prompts-list-pane,
+.csmm-prompts-detail-pane,
+.csmm-mcp-list-pane,
+.csmm-mcp-detail-pane,
+.csmm-skills-list-pane,
+.csmm-skills-detail-pane,
+.csmm-groups-list-pane,
+.csmm-groups-detail-pane {
+  position: static;
+  max-height: none;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* JS 以页面宽度判定窄宽；容器查询以 shell 判定。两者不一致时以窄宽为准，避免“详情在抽屉、右侧留空列”。 */
+.csmm-mcp-page[data-narrow='true'] .csmm-mcp-layout,
+.csmm-prompts-page[data-narrow='true'] .csmm-prompts-layout,
+.csmm-skills-page[data-narrow='true'] .csmm-skills-layout,
+.csmm-groups-page[data-narrow='true'] .csmm-groups-layout {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.csmm-mcp-page[data-narrow='true'] .csmm-mcp-list-pane,
+.csmm-prompts-page[data-narrow='true'] .csmm-prompts-list-pane,
+.csmm-skills-page[data-narrow='true'] .csmm-skills-list-pane,
+.csmm-groups-page[data-narrow='true'] .csmm-groups-list-pane {
+  position: static;
+  max-height: none;
 }
 
 /* 上下文预览：预算、生效摘要与明细，宽窄都由抽屉承载。 */

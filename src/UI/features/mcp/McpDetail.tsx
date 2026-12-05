@@ -226,7 +226,7 @@ export function McpDetail({
 
       <section className="csmm-mcp-tools" aria-label="工具">
         <div className="csmm-mcp-section-heading">
-          <Typography.Title level={5}>
+          <Typography.Title level={4}>
             工具（{onCount}/{tools.length} 已启用）
           </Typography.Title>
           <Button

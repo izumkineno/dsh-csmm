@@ -90,7 +90,7 @@ export function ScopeRail({ onSwitchScope }: { onSwitchScope: (scope: Scope) => 
         作用域
       </Typography.Text>
       <Menu
-        aria-label="作用域"
+        aria-label="作用域列表"
         inlineIndent={8}
         items={items}
         mode="inline"

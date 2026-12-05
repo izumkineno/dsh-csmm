@@ -14,7 +14,7 @@ export function DetailHeader({ title, status, meta, actions, className }: Detail
     <header className={['csmm-detail-header', className].filter(Boolean).join(' ')}>
       <div className="csmm-detail-header-main">
         <Space size="small" wrap>
-          <Typography.Title level={4} className="csmm-detail-header-title">
+          <Typography.Title level={3} className="csmm-detail-header-title">
             {title}
           </Typography.Title>
           {status}

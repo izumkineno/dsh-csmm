@@ -3,6 +3,7 @@ import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Alert, Button, Select, Space, Typography } from 'antd'
 import { formatHostError } from '../../shared/lib/errors'
 import { isSameScope } from '../../shared/lib/scope'
+import { useNarrowPanel } from '../../shared/hooks/useNarrowPanel'
 import { useCommandQueue } from '../../shared/hooks/useCommandQueue'
 import { useConfirm } from '../../shared/hooks/useConfirm'
 import { useCopy } from '../../shared/hooks/useCopy'
@@ -43,32 +44,6 @@ import {
   selectPromptGroups,
 } from './selectors'
 import type { PromptFilter, PromptSelection } from './state'
-
-function useNarrowPanel() {
-  const ref = useRef<HTMLDivElement>(null)
-  const [narrow, setNarrow] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches,
-  )
-
-  useEffect(() => {
-    const element = ref.current
-    if (!element) return
-    const update = () => {
-      const width = element.getBoundingClientRect().width
-      setNarrow(width > 0 ? width < 1024 : window.matchMedia('(max-width: 1023px)').matches)
-    }
-    update()
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', update)
-      return () => window.removeEventListener('resize', update)
-    }
-    const observer = new ResizeObserver(update)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-
-  return { ref, narrow }
-}
 
 const FILTER_LABEL: Record<PromptFilter, string> = {
   all: '全部',
@@ -309,17 +284,11 @@ export function PromptsPage() {
   )
 
   return (
-    <div className="csmm-prompts-page" ref={ref}>
+    <div className="csmm-prompts-page" data-narrow={narrow ? 'true' : undefined} ref={ref}>
       <div className="csmm-prompts-toolbar">
-        <div>
-          <Typography.Title level={4} className="csmm-prompts-heading">
-            提示词
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            查看 {scope.kind === 'global' ? '全局' : '当前工作区'}{' '}
-            的提示词段、运行上下文、工具定义与自定义提示词。
-          </Typography.Text>
-        </div>
+        <Typography.Title level={2} className="csmm-visually-hidden">
+          提示词
+        </Typography.Title>
         <Space wrap>
           <Select<PromptFilter>
             aria-label="按类型筛选"
@@ -332,7 +301,7 @@ export function PromptsPage() {
             style={{ minWidth: 132 }}
           />
           <Button icon={<ReloadOutlined />} onClick={refresh}>
-            刷新宿主
+            重新加载本页
           </Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
             新建自定义
@@ -387,12 +356,7 @@ export function PromptsPage() {
         </aside>
 
         {narrow ? (
-          <PanelDrawer
-            open={selected !== null}
-            title={detail?.title ?? '提示词详情'}
-            onClose={closeDetail}
-            size={420}
-          >
+          <PanelDrawer open={selected !== null} title="提示词详情" onClose={closeDetail} size={420}>
             {detailView}
           </PanelDrawer>
         ) : (

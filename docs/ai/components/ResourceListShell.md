@@ -7,7 +7,7 @@
 
 ## 职责
 
-分组资源的唯一列表壳：标题、搜索、折叠、计数、空/错/载状态与折叠状态持久化。业务行由调用方通过 `renderItem` 注入。
+分组资源的唯一列表壳：标题、搜索、折叠、计数、空/错/载状态与折叠状态持久化。业务行由调用方通过 `renderItem` 注入。分组计数用中性数字，不用红色 Badge；分组内空态与整页空态分开。
 
 ## Props
 
@@ -36,7 +36,7 @@
 
 ## 依赖
 
-- antd 6：`Alert`、`Badge`、`Button`、`Collapse`、`Empty`、`Input`、`Listy`、`Skeleton`、`Typography`
+- antd 6：`Alert`、`Button`、`Collapse`、`Empty`、`Input`、`Listy`、`Skeleton`、`Typography`
 - 共享：`useLocalStorage`
 
 ## 用法
@@ -65,7 +65,7 @@
 
 `tests/UI-next/shared/ui/ResourceListShell.test.tsx`
 
-覆盖：分组/计数、`aria-controls` 目标存在、折叠持久化、搜索强制展开与清空恢复、搜索期间折叠不入库、加载/错误/空态。
+覆盖：分组/计数、`aria-controls` 目标存在、折叠持久化、搜索强制展开与清空恢复、搜索期间折叠不入库、加载/错误/空态；分组内空态在搜索时显示“没有匹配的条目”，多组时显示“本组暂无条目”。
 
 `tests/UI-next/shared/ui/a11y.test.tsx`：搜索按钮可访问名为“搜索”，且与行操作一起按 DOM 顺序可 Tab。
 
@@ -73,3 +73,4 @@
 
 - WP1.3：新增；antd 6 的 `List` 已弃用，行渲染改用 `Listy`。
 - G2（2026-12-01）：搜索图标显式 `aria-label="搜索"`，修复搜索按钮可访问名为英文 “search”。
+- S12.1 UX 加固：分组计数由红色 `Badge` 改中性 `.csmm-resource-list-count`；分组空态与整页空态分离；折叠头内边距降为 8px、内容盒为 0、列表项去掉额外上下 2px。

@@ -146,6 +146,8 @@ describe('GroupsPage', { timeout: 60000 }, () => {
     expect(await screen.findByLabelText('配置集名称')).toHaveValue('默认组')
     expect(screen.getByText(/1 段 \/ 0 工具 \/ 0 技能 \/ 0 MCP/)).toBeInTheDocument()
     expect(screen.getByLabelText('搜索配置集成员')).toBeInTheDocument()
+    expect(await screen.findByLabelText('已选成员摘要')).toHaveTextContent('1 项')
+    expect(screen.getByLabelText('已选成员类型统计')).toHaveTextContent('1 提示词段')
 
     const read = screen.getByRole('checkbox', { name: /read/ })
     await user.click(screen.getByRole('button', { name: '全选工具' }))
@@ -361,7 +363,7 @@ describe('GroupsPage', { timeout: 60000 }, () => {
     vi.spyOn(window, 'matchMedia').mockImplementation(
       (query: string) =>
         ({
-          matches: query.includes('max-width: 1023px'),
+          matches: query.includes('max-width: 859px'),
           media: query,
           onchange: null,
           addListener: vi.fn(),

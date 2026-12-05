@@ -7,7 +7,7 @@
 
 ## 职责
 
-渲染提示词、技能、MCP、配置集四个页面页签及计数徽标，并把点击转为 `ui/tabChanged`。不渲染页面内容，也不持有当前页签副本；切换前用 `DirtyProvider`/`useDirtyGuard` 确认未保存更改。
+渲染提示词、技能、MCP、配置集四个页面页签及计数徽标，并把点击转为 `ui/tabChanged`。不渲染页面内容，也不持有当前页签副本；切换前用 `DirtyProvider`/`useDirtyGuard` 确认未保存更改。页签可用 `aria-label="资源页签"` 定位；窄宽溢出菜单的可访问名为“更多页签”（`locale.dropdownAriaLabel` + `EllipsisOutlined aria-label`）。
 
 ## Props
 
@@ -23,7 +23,8 @@
 
 ## 依赖
 
-- antd 6：`Badge`、`Tabs`
+- antd 6：`Badge`、`Tabs`；`@ant-design/icons` 的 `EllipsisOutlined`
+- 计数 Badge 用 `color="var(--csmm-muted)"`，不用默认错误红，保证与作用域栏计数一致且对比度足够
 - `PageTab` 类型、`selectCatalogCounts`、`selectUiTab`
 - `useCatalogSelector`、`useUiSelector`、`useDispatch`
 - `useAnyDirty`、`useDirtyGuard`、`useConfirm`
@@ -52,3 +53,4 @@
 - WP1.2：新增受控四页签与计数徽标。
 - WP1.5：补充组件文档与计数口径。
 - WP6.2 S7：页签切换接入 dirty guard；补脏页签用例。
+- S12.1 UX 加固：计数改中性对比色；补页签 `aria-label`、溢出菜单“更多页签”可访问名。
