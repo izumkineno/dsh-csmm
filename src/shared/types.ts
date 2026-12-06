@@ -180,11 +180,24 @@ export interface SkillCatalogResult {
   restricted?: boolean
 }
 
-export interface ConnectionOutcome {
-  status: ServerStatus
-  tools: ToolRecord[]
+/** One tool discovered by an on-demand probe. */
+export interface McpProbeTool {
+  name: string
+  description?: string
+  on: boolean
+}
+
+/** Result of one on-demand health probe; the connection is closed before it resolves. */
+export interface McpProbeOutcome {
+  status: McpProbeStatus
+  code?: McpErrorCode
   message: string
   toast: string
+  serverInfo?: McpServerInfo
+  protocolVersion?: string
+  toolCount: number
+  tools: McpProbeTool[]
+  latencyMs: number
 }
 
 export interface ToolRecord {
@@ -193,26 +206,16 @@ export interface ToolRecord {
 }
 
 export type Transport = 'stdio' | 'http'
-export type AuthMode = 'none' | 'bearer' | 'oauth'
-export type ServerStatus = 'connected' | 'disconnected' | 'error'
-
-export interface ReconnectOptions {
-  enabled: boolean
-  initialDelayMs: number
-  maxDelayMs: number
-  maxAttempts: number
-}
+export type AuthMode = 'none' | 'bearer'
 
 export interface McpServerRecord {
   name: string
   label: string
   scope: 'global' | 'workspace'
   wsId?: string
-  status: ServerStatus
   transport: Transport
   tokens: number
   auth: AuthMode
-  oauth?: boolean
   enabled?: boolean
   tools: ToolRecord[]
   instructions: string
@@ -222,9 +225,6 @@ export interface McpServerRecord {
   url?: string
   envKeys?: string[]
   headerKeys?: string[]
-  toolCallTimeoutMs?: number
-  failOnStartupError?: boolean
-  reconnect?: ReconnectOptions
 }
 
 export type GroupItemKind = 'section' | 'mcp' | 'skill' | 'tool'
@@ -283,8 +283,6 @@ export interface CopyStrings {
   refreshServers: string
   newSkillText: string
   newSkillDesc: string
-  oauthOn: string
-  oauthOff: string
   serverSaved: string
   rawSaved: string
   formTesting: string
@@ -300,6 +298,8 @@ export interface Bootstrap {
   sections: SectionRecord[]
   skills: SkillSummary[]
   servers: McpServerRecord[]
+  /** MCP 页列表与身份的唯一来源（不去重），并携带按需探测的健康状态。 */
+  mcpServers: McpServerEntry[]
   groups: GroupRecord[]
   customs: CustomPromptRecord[]
   activeGroup: Record<string, string>
@@ -388,8 +388,20 @@ export type Command =
   | (WriteBase & { type: 'skill.toggle'; scope: Scope; name: string })
   | (WriteBase & { type: 'skill.delete'; scope: Scope; name: string })
   | (WriteBase & { type: 'skill.copy'; from: Scope; to: Scope; names: string[] })
-  | (WriteBase & { type: 'skill.policy'; scope: Scope; name: string; source: string; state: SkillPolicyInput; cwd?: string })
-  | (WriteBase & { type: 'mcp.save'; scope: Scope; server: McpServerRecord; secrets?: ServerSecretsPatch })
+  | (WriteBase & {
+      type: 'skill.policy'
+      scope: Scope
+      name: string
+      source: string
+      state: SkillPolicyInput
+      cwd?: string
+    })
+  | (WriteBase & {
+      type: 'mcp.save'
+      scope: Scope
+      server: McpServerRecord
+      secrets?: ServerSecretsPatch
+    })
   | (WriteBase & { type: 'mcp.toggle'; scope: Scope; name: string })
   | (WriteBase & { type: 'mcp.delete'; scope: Scope; name: string })
   | (WriteBase & { type: 'mcp.tools'; scope: Scope; name: string; tools: ToolRecord[] })
@@ -447,4 +459,62 @@ export interface RpcError {
   code: string
   message: string
   details?: unknown
+}
+
+/* ---------------------------------------------------------------------------
+ * MCP manager contract: stored configuration plus on-demand health snapshots.
+ * ------------------------------------------------------------------------- */
+
+/** MCP 运行时统一错误码；HTTP 映射在 src/host/mcp/errors.ts。 */
+export type McpErrorCode =
+  | 'E_MCP_TRANSPORT'
+  | 'E_MCP_TIMEOUT'
+  | 'E_MCP_AUTH'
+  | 'E_MCP_SECRET'
+  | 'E_MCP_NOT_FOUND'
+  | 'E_MCP_WORKSPACE_UNTRUSTED'
+  | 'E_MCP_LIMIT'
+  | 'E_MCP_CANCELLED'
+  | 'E_MCP_INTERNAL'
+
+export interface McpServerInfo {
+  name: string
+  version: string
+}
+
+/** A tool reported by tools/list during a probe. */
+export interface McpToolInfo {
+  name: string
+  description?: string
+}
+
+/** Probe status; `timeout` and `auth` are also outcome statuses. */
+export type McpProbeStatus = 'connected' | 'timeout' | 'auth' | 'error'
+
+export type McpHealth = 'disabled' | 'unknown' | 'probing' | 'ready' | 'error'
+
+/** Runtime-only health for one stored server; never persisted to the store. */
+export interface McpHealthState {
+  health: McpHealth
+  lastProbeAt?: number
+  lastError?: { code: McpErrorCode; message: string; at: number }
+  toolCount: number
+}
+
+export interface McpHealthSnapshot {
+  health: Record<string, McpHealthState>
+  revision: number
+}
+
+export interface McpServerEntry extends McpServerRecord, McpHealthState {
+  serverKey: string
+  /** true = 该条为全局记录、当前视图未在本层保存同名副本。 */
+  inherited: boolean
+}
+
+/** serverKey 是 MCP 服务器在 UI/runtime/日志中的唯一身份；name 单独不唯一。 */
+export function serverKey(server: Pick<McpServerRecord, 'scope' | 'wsId'>, name: string): string {
+  return server.scope === 'global'
+    ? 'global:' + name
+    : 'workspace:' + (server.wsId ?? '') + ':' + name
 }

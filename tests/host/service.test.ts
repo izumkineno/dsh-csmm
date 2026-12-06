@@ -275,7 +275,7 @@ test('secrets are stored separately and never appear in snapshots', () => {
   assert.deepEqual(loadSecrets(global).servers.gh.env, { TOKEN: 'super-secret', EXTRA: 'extra-secret' })
   assert.deepEqual(loadSecrets(global).servers.gh.headers, { Authorization: 'Bearer secret-header' })
   const savedServer = snapshot.bootstrap.servers.find((s) => s.name === 'gh')
-  assert.deepEqual(savedServer?.envKeys, ['TOKEN'])
+  assert.deepEqual(savedServer?.envKeys, ['TOKEN', 'EXTRA'])
   assert.deepEqual(savedServer?.headerKeys, ['Authorization'])
 })
 
@@ -370,7 +370,6 @@ test('custom, skill copy and mcp commands persist through dispatch', () => {
     name: 'omd',
     label: 'omd',
     scope: 'global',
-    status: 'connected',
     transport: 'stdio',
     tokens: 4,
     auth: 'none',

@@ -4,10 +4,11 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
-import { handleRpc } from '../../src/host/http'
+import { handleRpc, type McpRuntimeApi } from '../../src/host/http'
+import { McpRuntimeError } from '../../src/host/mcp/errors'
 import { scopePaths } from '../../src/host/paths'
 import { CsmmService } from '../../src/host/service'
-import type { RpcRequest } from '../../src/shared/types'
+import type { RpcRequest, Scope } from '../../src/shared/types'
 
 function makeService(): CsmmService {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-csmm-http-'))
@@ -78,26 +79,164 @@ test('dispatch applies a command and returns the new revision', async () => {
   assert.equal(body.snapshot.bootstrap.activeGroup['global:'], '')
 })
 
-test('testConnection is honest when the host has no probe', async () => {
+function probeServer(name: string, scope: 'global' | 'workspace' = 'global') {
+  return {
+    name,
+    label: name,
+    scope,
+    transport: 'http' as const,
+    tokens: 0,
+    auth: 'none' as const,
+    tools: [],
+    instructions: '',
+    url: 'http://127.0.0.1:9/mcp',
+  }
+}
+
+function fakeRuntime(overrides: Partial<McpRuntimeApi> = {}): McpRuntimeApi {
+  return {
+    snapshot: () => ({
+      health: { 'global:x': { health: 'ready', toolCount: 1, lastProbeAt: 5 } },
+      revision: 3,
+    }),
+    probe: async () => ({
+      status: 'connected',
+      toolCount: 1,
+      tools: [{ name: 'echo', on: true }],
+      message: '已连接',
+      toast: '连接成功',
+      latencyMs: 12,
+    }),
+    handleCommand: async () => undefined,
+    ...overrides,
+  }
+}
+
+test('testConnection refuses to fake a result when no runtime is injected', async () => {
   const service = makeService()
   const result = await handleRpc(deps(service), {
     method: 'testConnection',
-    server: {
-      name: 'x',
-      label: 'x',
-      scope: 'global',
-      status: 'disconnected',
-      transport: 'stdio',
-      tokens: 0,
-      auth: 'none',
-      tools: [],
-      instructions: '',
+    server: probeServer('x'),
+  })
+  assert.equal(result.status, 500)
+  const body = result.body as { ok: boolean; error: { code: string; message: string } }
+  assert.equal(body.ok, false)
+  assert.equal(body.error.code, 'E_MCP_INTERNAL')
+  assert.doesNotMatch(body.error.message, /未提供/)
+})
+
+test('testConnection returns the runtime outcome for the resolved scope', async () => {
+  const service = makeService()
+  const calls: Array<{ name: string; scope?: Scope }> = []
+  const runtime = fakeRuntime({
+    probe: async (name, scope) => {
+      calls.push({ name, scope })
+      return {
+        status: 'connected',
+        toolCount: 1,
+        tools: [{ name: 'echo', on: true }],
+        message: '已连接',
+        toast: '连接成功',
+        latencyMs: 42,
+      }
     },
   })
+  const result = await handleRpc(
+    { ...deps(service), runtime },
+    { method: 'testConnection', server: probeServer('x') },
+  )
   assert.equal(result.status, 200)
-  const body = result.body as { ok: boolean; outcome: { status: string; message: string } }
+  assert.deepEqual(calls, [{ name: 'x', scope: { kind: 'global' } }])
+  const body = result.body as { ok: boolean; outcome: { status: string; toolCount: number; latencyMs: number } }
+  assert.equal(body.ok, true)
+  assert.equal(body.outcome.status, 'connected')
+  assert.equal(body.outcome.toolCount, 1)
+  assert.equal(body.outcome.latencyMs, 42)
+})
+
+test('testConnection maps a thrown runtime error to a structured outcome', async () => {
+  const service = makeService()
+  const runtime = fakeRuntime({
+    probe: async () => {
+      throw new McpRuntimeError('E_MCP_TIMEOUT', 'MCP initialize 超时')
+    },
+  })
+  const result = await handleRpc(
+    { ...deps(service), runtime },
+    { method: 'testConnection', server: probeServer('x') },
+  )
+  assert.equal(result.status, 200)
+  const body = result.body as {
+    ok: boolean
+    outcome: { status: string; code: string; message: string; toolCount: number; latencyMs: number }
+  }
+  assert.equal(body.ok, true)
   assert.equal(body.outcome.status, 'error')
-  assert.match(body.outcome.message, /未提供/)
+  assert.equal(body.outcome.code, 'E_MCP_TIMEOUT')
+  assert.equal(body.outcome.toolCount, 0)
+  assert.equal(body.outcome.latencyMs, 0)
+  assert.match(body.outcome.message, /超时/)
+})
+
+test('snapshot reports MCP servers as unknown and removed MCP RPCs are rejected', async () => {
+  const service = makeService()
+  service.dispatch({
+    type: 'mcp.save',
+    scope: { kind: 'global' },
+    expectedRevision: 0,
+    server: probeServer('x'),
+  })
+  const snapshot = await handleRpc(deps(service), { method: 'snapshot' })
+  assert.equal(snapshot.status, 200)
+  const body = snapshot.body as {
+    snapshot: {
+      bootstrap: {
+        mcpServers: Array<{ serverKey: string; health: string; toolCount: number }>
+      }
+    }
+  }
+  assert.equal(body.snapshot.bootstrap.mcpServers[0]?.serverKey, 'global:x')
+  assert.equal(body.snapshot.bootstrap.mcpServers[0]?.health, 'unknown')
+  assert.equal(body.snapshot.bootstrap.mcpServers[0]?.toolCount, 0)
+  assert.equal('runtime' in body.snapshot, false)
+
+  const removed = await handleRpc(deps(service), {
+    method: 'mcpCatalog',
+    name: 'x',
+    scope: { kind: 'global' },
+  } as unknown as RpcRequest)
+  assert.equal(removed.status, 400)
+  assert.equal((removed.body as { error: { code: string } }).error.code, 'E_KIND')
+})
+
+test('mcp.save notifies the runtime with the applied command', async () => {
+  const service = makeService()
+  const commands: string[] = []
+  const result = await handleRpc(
+    {
+      ...deps(service),
+      runtime: fakeRuntime(),
+      onChanged: (command) => {
+        if (command) commands.push(command.type)
+      },
+    },
+    {
+      method: 'dispatch',
+      command: {
+        type: 'mcp.save',
+        scope: { kind: 'global' },
+        expectedRevision: 0,
+        server: { ...probeServer('x'), command: 'node', args: ['server.js'] } as never,
+        secrets: { env: { TOKEN: 'secret' }, headers: {} },
+      },
+    },
+  )
+  assert.equal(result.status, 200)
+  assert.deepEqual(commands, ['mcp.save'])
+  const saved = (await handleRpc(deps(service), { method: 'snapshot' })).body as {
+    snapshot: { bootstrap: { servers: Array<{ name: string; envKeys?: string[] }> } }
+  }
+  assert.equal(saved.snapshot.bootstrap.servers[0].envKeys?.[0], 'TOKEN')
 })
 
 test('promptList returns the host assembly and degrades to empty', async () => {

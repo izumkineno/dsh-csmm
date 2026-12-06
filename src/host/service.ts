@@ -9,10 +9,11 @@ import type {
   DshSkill,
   DshSkillDetailResult,
   GroupRecord,
+  McpHealthSnapshot,
+  McpHealthState,
   McpServerRecord,
   Scope,
   SectionRecord,
-  SecretsDocument,
   ServerSecretsPatch,
   SkillCatalogResult,
   SkillPolicyRecord,
@@ -35,6 +36,7 @@ import {
   isTrustedWorkspace,
   sameScope,
   scopeKey,
+  serverEntries,
   shadowCount,
   skillSummary,
   visibleServers,
@@ -47,13 +49,13 @@ import {
   atomicWrite,
   clearStoreLock as clearStoreLockFile,
   inspectStoreLock,
-  loadSecrets,
   loadStore,
-  saveSecrets,
   saveStore,
   withFileLock,
   withLock,
 } from './store'
+import { applyServerSecretsPatch } from './mcp/tokens'
+import { secretsWriter } from './secretsWriter'
 
 export class ServiceError extends Error {
   readonly code: string
@@ -237,6 +239,8 @@ export interface ServiceOptions {
   contextWindow?: () => number | undefined
   /** Called after a committed write, so live agents can re-register skills. */
   onStoreChanged?: () => void
+  /** Live MCP health projection; absent means every server reads as unknown. */
+  runtime?: () => McpHealthSnapshot
 }
 
 export class CsmmService {
@@ -250,10 +254,15 @@ export class CsmmService {
     const state = this.loadMerged()
     const requested = this.requestedScope(scope)
     const target = this.resolveScope(requested, state)
-    const bootstrap = this.buildBootstrap(state.doc, target)
+    const projected = this.options.runtime?.() ?? { health: {}, revision: 0 }
+    const bootstrap = this.buildBootstrap(state.doc, target, projected.health)
     const contextWindow = this.options.contextWindow?.()
     if (contextWindow) bootstrap.contextWindow = contextWindow
-    return { revision: state.doc.revision, bootstrap, diagnostics: this.diagnostics(state.doc, requested) }
+    return {
+      revision: state.doc.revision,
+      bootstrap,
+      diagnostics: this.diagnostics(state.doc, requested),
+    }
   }
 
   /**
@@ -990,8 +999,14 @@ export class CsmmService {
         const server = this.normalizeServer(
           {
             ...(record as McpServerRecord),
-            envKeys: uniqueKeys(record.envKeys, Object.keys(env ?? {})),
-            headerKeys: uniqueKeys(record.headerKeys, Object.keys(headers ?? {})),
+            envKeys: uniqueKeys(
+              record.envKeys,
+              Object.keys({ ...(command.secrets?.env ?? {}), ...(env ?? {}) }),
+            ),
+            headerKeys: uniqueKeys(
+              record.headerKeys,
+              Object.keys({ ...(command.secrets?.headers ?? {}), ...(headers ?? {}) }),
+            ),
           },
           scope,
         )
@@ -1037,26 +1052,26 @@ export class CsmmService {
   }
 
   private writeSecrets(scope: Scope, serverName: string, patch?: ServerSecretsPatch): void {
-    const { paths, doc } = this.secretsFor(scope)
-    const current = doc.servers[serverName] ?? { env: {}, headers: {} }
-    const next = {
-      env: mergeSecrets(current.env, patch?.env),
-      headers: mergeSecrets(current.headers, patch?.headers),
-    }
-    doc.servers[serverName] = next
-    saveSecrets(paths, doc)
+    const { secrets } = this.scopePaths(scope)
+    secretsWriter.updateSync(secrets, (document) => {
+      const current = document.servers[serverName] ?? { env: {}, headers: {} }
+      document.servers = {
+        ...document.servers,
+        [serverName]: applyServerSecretsPatch(current, patch ?? { env: {}, headers: {} }),
+      }
+      return document
+    })
   }
 
   private deleteSecrets(scope: Scope, serverName: string): void {
-    const { paths, doc } = this.secretsFor(scope)
-    if (!(serverName in doc.servers)) return
-    delete doc.servers[serverName]
-    saveSecrets(paths, doc)
-  }
-
-  private secretsFor(scope: Scope): { paths: ScopePaths; doc: SecretsDocument } {
-    const binding = this.scopePaths(scope)
-    return { paths: binding, doc: loadSecrets(binding) }
+    const { secrets } = this.scopePaths(scope)
+    secretsWriter.updateSync(secrets, (document) => {
+      if (!(serverName in document.servers)) return document
+      const next = { ...document.servers }
+      delete next[serverName]
+      document.servers = next
+      return document
+    })
   }
 
   private scopePaths(scope: Scope): ScopePaths {
@@ -1093,7 +1108,11 @@ export class CsmmService {
     return { doc, global, workspace }
   }
 
-  private buildBootstrap(doc: StoreDocument, scope: Scope): Bootstrap {
+  private buildBootstrap(
+    doc: StoreDocument,
+    scope: Scope,
+    health: Record<string, McpHealthState> = {},
+  ): Bootstrap {
     const sectionList = this.options.sections ?? []
     const workspaces = this.workspaceViews(doc)
     return {
@@ -1101,6 +1120,7 @@ export class CsmmService {
       sections: sectionList,
       skills: visibleSkills(doc, scope).map(skillSummary),
       servers: visibleServers(doc, scope).map(redactServer),
+      mcpServers: serverEntries(doc, scope, health),
       groups: chainFor(doc, scope).flatMap((sc) => doc.groups.filter((g) => sameScope(g.scope, sc))),
       customs: chainFor(doc, scope).flatMap((sc) => doc.customs.filter((c) => sameScope(c.scope, sc))),
       activeGroup: { ...doc.activeGroup },
@@ -1219,13 +1239,14 @@ export class CsmmService {
       env?: Record<string, string>
       headers?: Record<string, string>
     }
-    return {
+    const normalized = {
       ...(record as McpServerRecord),
       scope: scope.kind,
       wsId: scope.kind === 'workspace' ? scope.id ?? undefined : undefined,
       envKeys: uniqueKeys(record.envKeys, Object.keys(env ?? {})),
       headerKeys: uniqueKeys(record.headerKeys, Object.keys(headers ?? {})),
-    }
+    } as unknown as Record<string, unknown>
+    return normalized as unknown as McpServerRecord
   }
 
   private localCustom(doc: StoreDocument, scope: Scope, id: string): CustomPromptRecord {
@@ -1284,27 +1305,14 @@ function uniqueKeys(current: string[] | undefined, extra: string[]): string[] {
 }
 
 function redactServer(server: McpServerRecord): McpServerRecord {
-  const { env, headers, ...rest } = server as McpServerRecord & {
-    env?: Record<string, string>
-    headers?: Record<string, string>
-  }
-  return rest as McpServerRecord
+  const rest = { ...server } as unknown as Record<string, unknown>
+  delete rest.env
+  delete rest.headers
+  return rest as unknown as McpServerRecord
 }
 
 function upsertTrust(doc: StoreDocument, workspaceId: string, trusted: boolean): void {
   const entry = doc.workspaces.find((w) => w.id === workspaceId)
   if (entry) entry.trusted = trusted
   else doc.workspaces.push({ id: workspaceId, trusted })
-}
-
-function mergeSecrets(
-  current: Record<string, string>,
-  patch?: Record<string, string | null>,
-): Record<string, string> {
-  const next = { ...current }
-  for (const [key, value] of Object.entries(patch ?? {})) {
-    if (value === null) delete next[key]
-    else if (value !== '') next[key] = value
-  }
-  return next
 }

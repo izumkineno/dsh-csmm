@@ -80,24 +80,39 @@ export function saveStore(
   return next
 }
 
-export function loadSecrets(paths: ScopePaths): SecretsDocument {
+/** Read one secrets file; ENOENT yields an empty document, malformed JSON throws E_PARSE. */
+export function readSecretsFile(secretsPath: string): SecretsDocument {
   let raw: string
   try {
-    raw = fs.readFileSync(paths.secrets, 'utf8')
+    raw = fs.readFileSync(secretsPath, 'utf8')
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return emptySecrets()
     throw error
   }
   try {
-    const parsed = JSON.parse(raw) as SecretsDocument
-    return { schemaVersion: 1, servers: parsed.servers ?? {} }
+    const parsed = JSON.parse(raw) as Record<string, unknown>
+    // Preserve unknown top-level keys: this store belongs to the user and is only appended to.
+    return {
+      ...parsed,
+      schemaVersion: 1,
+      servers: (parsed.servers ?? {}) as SecretsDocument['servers'],
+    } as SecretsDocument
   } catch {
-    throw new StoreError('E_PARSE', `cannot parse ${paths.secrets}`)
+    throw new StoreError('E_PARSE', `cannot parse ${secretsPath}`)
   }
 }
 
-export function saveSecrets(paths: ScopePaths, document: SecretsDocument): void {
-  atomicWrite(paths.secrets, `${JSON.stringify(document, null, 2)}\n`, 0o600)
+export function loadSecrets(paths: ScopePaths): SecretsDocument {
+  return readSecretsFile(paths.secrets)
+}
+
+/**
+ * Low-level atomic secrets write (0600). Imported by src/host/secretsWriter.ts only: every
+ * runtime writer goes through the process-wide SecretsWriter so concurrent read-merge-write
+ * operations cannot lose keys.
+ */
+export function writeSecretsFile(secretsPath: string, document: SecretsDocument): void {
+  atomicWrite(secretsPath, `${JSON.stringify(document, null, 2)}\n`, 0o600)
 }
 
 export function backupStore(paths: ScopePaths): void {

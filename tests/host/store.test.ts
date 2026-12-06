@@ -14,8 +14,8 @@ import {
   inspectStoreLock,
   loadSecrets,
   loadStore,
-  saveSecrets,
   saveStore,
+  writeSecretsFile,
   withFileLock,
   withLock,
 } from '../../src/host/store'
@@ -229,7 +229,7 @@ test('secrets are stored separately and normalize missing data', () => {
   const paths = scopePaths(root)
   assert.deepEqual(loadSecrets(paths), { schemaVersion: 1, servers: {} })
 
-  saveSecrets(paths, { schemaVersion: 1, servers: { s: { env: { A: '1' }, headers: {} } } })
+  writeSecretsFile(paths.secrets, { schemaVersion: 1, servers: { s: { env: { A: '1' }, headers: {} } } })
   const loaded = loadSecrets(paths)
   assert.equal(loaded.servers.s.env.A, '1')
   if (process.platform !== 'win32') {

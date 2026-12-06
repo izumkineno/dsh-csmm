@@ -14,6 +14,8 @@ import type {
   CustomPromptRecord,
   GroupItemKind,
   GroupRecord,
+  McpHealthState,
+  McpServerEntry,
   McpServerRecord,
   Scope,
   SectionRecord,
@@ -22,14 +24,13 @@ import type {
   StoreDocument,
   WorkspaceRecord,
 } from './types'
+import { serverKey } from './types'
 
 export const DEFAULT_COPY: CopyStrings = {
   skillDir: '~/.dsh/skills',
   refreshServers: '已刷新服务器状态。',
   newSkillText: '# 新技能\n\n描述这个技能做什么。',
   newSkillDesc: '新技能',
-  oauthOn: 'OAuth 已开启。',
-  oauthOff: 'OAuth 已关闭。',
   serverSaved: '服务器已保存。',
   rawSaved: '原文已保存。',
   formTesting: '正在测试连接…',
@@ -90,6 +91,58 @@ export function visibleServers(store: StoreDocument, scope: Scope): McpServerRec
     }
   }
   return [...byName.values()]
+}
+
+/** Raw server records per layer (global + the requested workspace), without de-duplication. */
+export function docEntries(
+  store: StoreDocument,
+  scope: Scope,
+): { global: McpServerRecord[]; workspace: McpServerRecord[] } {
+  return {
+    global: store.servers.filter((server) => serverScope(server).kind === 'global'),
+    workspace:
+      scope.kind === 'workspace'
+        ? store.servers.filter((server) => sameScope(serverScope(server), scope))
+        : [],
+  }
+}
+
+/**
+ * All visible MCP servers as serverKey-tagged entries, without de-duplicating by name.
+ * Global and workspace definitions sharing a name each get a row; `inherited` marks a
+ * global row whose name has no workspace copy in the requested scope.
+ */
+export function serverEntries(
+  store: StoreDocument,
+  scope: Scope,
+  health: Record<string, McpHealthState> = {},
+): McpServerEntry[] {
+  const chain = chainFor(store, scope)
+  const workspaceNames = new Set<string>()
+  for (const item of chain) {
+    if (item.kind !== 'workspace') continue
+    for (const server of store.servers) {
+      if (sameScope(serverScope(server), item)) workspaceNames.add(server.name)
+    }
+  }
+  const entries: McpServerEntry[] = []
+  for (const item of chain) {
+    for (const server of store.servers) {
+      if (!sameScope(serverScope(server), item)) continue
+      const key = serverKey(server, server.name)
+      const state = health[key]
+      entries.push({
+        ...server,
+        serverKey: key,
+        inherited: item.kind === 'global' && workspaceNames.has(server.name),
+        health: state?.health ?? (server.enabled === false ? 'disabled' : 'unknown'),
+        toolCount: state?.toolCount ?? 0,
+        ...(state?.lastProbeAt === undefined ? {} : { lastProbeAt: state.lastProbeAt }),
+        ...(state?.lastError === undefined ? {} : { lastError: state.lastError }),
+      })
+    }
+  }
+  return entries
 }
 
 export function resolvedSkill(
@@ -255,12 +308,14 @@ export function buildBootstrap(
   scope: Scope,
   workspaces: WorkspaceRecord[],
   sections: SectionRecord[],
+  health: Record<string, McpHealthState> = {},
 ): Bootstrap {
   return {
     workspaces,
     sections,
     skills: visibleSkills(store, scope).map(skillSummary),
     servers: visibleServers(store, scope),
+    mcpServers: serverEntries(store, scope, health),
     groups: groupsOf(store, scope),
     customs: customsOf(store, scope),
     activeGroup: { ...store.activeGroup },

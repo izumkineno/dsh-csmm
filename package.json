@@ -13,13 +13,15 @@
   "files": [
     "dist/index.js",
     "dist/client.js",
-    "cordis.patch.yml"
+    "dist/mcp-runtime.js",
+    "cordis.patch.yml",
+    "NOTICE"
   ],
   "scripts": {
     "dev": "vite",
     "build": "node scripts/build.mjs",
     "test": "npm run test:host && npm run test:next",
-    "test:host": "tsx --test tests/shared/*.test.ts tests/host/*.test.ts tests/client/*.test.ts",
+    "test:host": "tsx --test tests/shared/*.test.ts tests/host/*.test.ts tests/host/mcp/*.test.ts tests/client/*.test.ts",
     "test:next": "vitest run",
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc -p tsconfig.host.json --noEmit && tsc -p tsconfig.ui.json --noEmit && tsc -p tsconfig.client.json --noEmit",
@@ -46,6 +48,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
+    "@modelcontextprotocol/sdk": "^1.29.0",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",

@@ -2,8 +2,8 @@ import type {
   Bootstrap,
   Command,
   CommandInput,
-  ConnectionOutcome,
   DshSkillDetailResult,
+  McpProbeOutcome,
   McpServerRecord,
   PromptSectionView,
   RpcError,
@@ -38,7 +38,7 @@ export class HostError extends Error {
 export interface RpcResponse {
   ok?: boolean
   snapshot?: Snapshot
-  outcome?: ConnectionOutcome
+  outcome?: McpProbeOutcome
   prompts?: PromptSectionView[]
   catalog?: SkillCatalogResult
   texts?: Record<string, string>
@@ -96,7 +96,7 @@ export interface RpcSession {
   snapshot(scope?: Scope): Promise<Snapshot>
   dispatch(command: CommandInput): Promise<Snapshot>
   revision(): number
-  testConnection(server: McpServerRecord): Promise<ConnectionOutcome>
+  testConnection(server: McpServerRecord): Promise<McpProbeOutcome>
   listPrompts(sessionId?: string, presetId?: string): Promise<PromptSectionView[]>
   listDshSkills(scope?: Scope): Promise<SkillCatalogResult>
   getSkillTexts(names: string[], scope?: Scope): Promise<SkillTextsResult>
@@ -180,7 +180,7 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
     revision(): number {
       return requireCurrent().revision
     },
-    async testConnection(server: McpServerRecord): Promise<ConnectionOutcome> {
+    async testConnection(server: McpServerRecord): Promise<McpProbeOutcome> {
       const result = await requestRpc({ method: 'testConnection', server, workspaceRoot: root })
       if (!result.outcome) throw new Error('outcome missing from response')
       return result.outcome

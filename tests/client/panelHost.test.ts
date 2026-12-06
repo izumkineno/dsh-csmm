@@ -12,8 +12,6 @@ const copy = {
   refreshServers: '',
   newSkillText: '',
   newSkillDesc: '',
-  oauthOn: '',
-  oauthOff: '',
   serverSaved: '',
   rawSaved: '',
   formTesting: '',

@@ -1,8 +1,8 @@
 import type {
   Bootstrap,
   CommandInput,
-  ConnectionOutcome,
   DshSkillDetailResult,
+  McpProbeOutcome,
   McpServerRecord,
   PromptSectionView,
   Scope,
@@ -22,7 +22,7 @@ export interface PanelHost {
   load(scope: Scope, workspaceRoot?: string): Promise<Bootstrap>
   snapshot(scope?: Scope): Promise<Snapshot>
   send(command: CommandInput, workspaceRoot?: string): Promise<void>
-  testConnection(server: McpServerRecord): Promise<ConnectionOutcome>
+  testConnection(server: McpServerRecord): Promise<McpProbeOutcome>
   listPrompts(sessionId?: string, presetId?: string): Promise<PromptSectionView[]>
   listDshSkills(scope?: Scope): Promise<SkillCatalogResult>
   getSkillTexts(names: string[], scope?: Scope): Promise<SkillTextsResult>

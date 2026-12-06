@@ -177,3 +177,86 @@ test('snapshot() returns the cached snapshot without a request', async () => {
   assert.equal(captured.calls.length, 1)
   assert.equal((await session.snapshot()).revision, 8)
 })
+
+const probeOutcome = {
+  status: 'connected',
+  tools: [{ name: 'echo', on: true }],
+  message: '已连接，发现 1 个工具',
+  toast: '连接成功',
+  protocolVersion: '2025-06-18',
+  serverInfo: { name: 'demo', version: '1.0.0' },
+  toolCount: 1,
+  latencyMs: 12,
+}
+
+test('testConnection posts the saved record and unwraps the probe outcome', async () => {
+  const session = createRpcSession(manifest.initialSnapshot, manifest.workspaceRoot)
+  const server = {
+    name: 'demo',
+    label: 'Demo',
+    scope: 'global',
+    transport: 'stdio',
+    tokens: 0,
+    auth: 'none',
+    tools: [],
+    instructions: '',
+  } as const
+  const captured = await withFetch([{ status: 200, body: { ok: true, outcome: probeOutcome } }], () =>
+    session.testConnection(server),
+  )
+  assert.equal(captured.error, undefined)
+  assert.deepEqual(captured.value, probeOutcome)
+  assert.deepEqual(captured.calls[0]?.body, {
+    method: 'testConnection',
+    server,
+    workspaceRoot: manifest.workspaceRoot,
+  })
+})
+
+test('testConnection rejects an envelope without outcome', async () => {
+  const session = createRpcSession(manifest.initialSnapshot, manifest.workspaceRoot)
+  const server = {
+    name: 'demo',
+    label: 'Demo',
+    scope: 'global',
+    transport: 'stdio',
+    tokens: 0,
+    auth: 'none',
+    tools: [],
+    instructions: '',
+  } as const
+  const missing = await withFetch([{ status: 200, body: { ok: true } }], () =>
+    session.testConnection(server),
+  )
+  assert.equal(missing.value, undefined)
+  assert.match((missing.error as Error).message, /outcome missing from response/)
+})
+
+test('MCP timeout outcomes stay visible to the client', async () => {
+  const session = createRpcSession(manifest.initialSnapshot, manifest.workspaceRoot)
+  const outcome = {
+    status: 'timeout' as const,
+    tools: [],
+    toolCount: 0,
+    latencyMs: 0,
+    message: 'MCP initialize 超时',
+    toast: '连接超时',
+    code: 'E_MCP_TIMEOUT' as const,
+  }
+  const server = (manifest.initialSnapshot.bootstrap.servers[0] ?? {
+    name: 'demo',
+    label: 'demo',
+    scope: 'global',
+    status: 'disconnected',
+    transport: 'stdio',
+    tokens: 0,
+    auth: 'none',
+    tools: [],
+    instructions: '',
+  }) as never
+  const tested = await withFetch([{ status: 200, body: { ok: true, outcome } }], () =>
+    session.testConnection(server),
+  )
+  assert.equal(tested.error, undefined)
+  assert.deepEqual(tested.value, outcome)
+})

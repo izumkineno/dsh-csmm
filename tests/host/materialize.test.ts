@@ -565,3 +565,58 @@ test('prompt, skill and tool materializers work from the same group', async () =
   assert.deepEqual(calls, [{ allow: ['grep'] }])
 })
 
+
+test('R2/R3: a group that references MCP tools passes those public names to restrict unchanged', async () => {
+  const home = tempDir('csmm-tools-')
+  const doc = globalStore([], true)
+  doc.groups[0].items = [
+    { kind: 'tool', name: 'mcp__gh__list_issues' },
+    { kind: 'tool', name: 'mcp__deadbeef__other__search' },
+    { kind: 'tool', name: 'grep' },
+  ]
+  saveStore(globalPaths(home), doc)
+
+  const calls: Array<{ allow?: string[]; deny?: string[] }> = []
+  const agent = agentAt(tempDir('csmm-cwd-'), new FakeSystemPrompt())
+  agent.ctx = {
+    ...agent.ctx,
+    tools: {
+      restrict: (filter) => {
+        calls.push(filter)
+        return () => undefined
+      },
+    },
+  }
+  const dispose = await registerAgentTools(agent, { home })
+  assert.deepEqual(calls, [
+    { allow: ['mcp__gh__list_issues', 'mcp__deadbeef__other__search', 'grep'] },
+  ])
+  assert.equal(typeof dispose, 'function')
+})
+
+test('R7: an MCP placeholder name that is not registered yet never breaks agent/created', async () => {
+  const home = tempDir('csmm-tools-')
+  const doc = globalStore([], true)
+  doc.groups[0].items = [{ kind: 'tool', name: 'mcp__gh__brand_new_tool' }]
+  saveStore(globalPaths(home), doc)
+
+  const calls: Array<{ allow?: string[] }> = []
+  const agent = agentAt(tempDir('csmm-cwd-'), new FakeSystemPrompt())
+  agent.ctx = {
+    ...agent.ctx,
+    tools: {
+      restrict: (filter) => {
+        calls.push(filter)
+        // The host may reject unknown names until the placeholder is registered; the
+        // allowlist must then fail closed instead of widening access.
+        if ((filter.allow ?? []).some((name) => name.startsWith('mcp__'))) {
+          throw new Error('unknown tool: mcp__gh__brand_new_tool')
+        }
+        return () => undefined
+      },
+    },
+  }
+  const dispose = await registerAgentTools(agent, { home })
+  assert.deepEqual(calls, [{ allow: ['mcp__gh__brand_new_tool'] }, { allow: [] }])
+  assert.equal(typeof dispose, 'function')
+})

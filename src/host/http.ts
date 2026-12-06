@@ -1,12 +1,28 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import type { ConnectionOutcome, PromptSectionView, RpcRequest } from '../shared/types'
+import type {
+  Command,
+  McpHealthSnapshot,
+  McpProbeOutcome,
+  PromptSectionView,
+  RpcRequest,
+  Scope,
+} from '../shared/types'
+import { MCP_ERROR_HTTP } from './mcp/errors'
+import { redactSecretsText } from './mcp/tokens'
 import type { CsmmService } from './service'
+
+/** The slice of the MCP runtime the RPC layer drives; the host adapts McpRuntime to it. */
+export interface McpRuntimeApi {
+  snapshot(): McpHealthSnapshot
+  probe(name: string, scope?: Scope): Promise<McpProbeOutcome>
+  handleCommand(command: Command): Promise<void>
+}
 
 export interface RpcDeps {
   service(workspaceRoot?: string, skillScope?: unknown): Promise<CsmmService>
   skillScope?(): Promise<{ key: unknown; dispose?: () => Promise<void> } | undefined>
-  probe?(serverName: string): Promise<ConnectionOutcome>
-  onChanged?(): void
+  runtime?: McpRuntimeApi
+  onChanged?(command?: Command): void
   promptList?(sessionId?: string, presetId?: string): Promise<PromptSectionView[]>
 }
 
@@ -30,7 +46,7 @@ export async function handleRpc(
       if (!request.command) return fail(400, 'E_PAYLOAD', 'command is required')
       const service = await deps.service(request.workspaceRoot)
       const snapshot = service.dispatch(request.command)
-      deps.onChanged?.()
+      deps.onChanged?.(request.command)
       return { status: 200, body: { ok: true, snapshot } }
     }
     if (request.method === 'promptList') {
@@ -141,21 +157,20 @@ export async function handleRpc(
     }
     if (request.method === 'testConnection') {
       if (!request.server) return fail(400, 'E_PAYLOAD', 'server is required')
-      if (!deps.probe) {
-        return {
-          status: 200,
-          body: {
-            ok: true,
-            outcome: {
-              status: 'error',
-              tools: [],
-              message: '宿主未提供 MCP 探测接口',
-              toast: '未接入 MCP 探测',
-            } satisfies ConnectionOutcome,
-          },
-        }
+      const scope: Scope | undefined =
+        request.scope ??
+        (request.server.scope === 'workspace'
+          ? { kind: 'workspace', id: request.server.wsId ?? null }
+          : { kind: 'global' })
+      if (!deps.runtime) {
+        return fail(500, 'E_MCP_INTERNAL', '宿主未接入 MCP 运行时，无法测试连接')
       }
-      return { status: 200, body: { ok: true, outcome: await deps.probe(request.server.name) } }
+      try {
+        const outcome = await deps.runtime.probe(request.server.name, scope)
+        return { status: 200, body: { ok: true, outcome } }
+      } catch (error) {
+        return { status: 200, body: { ok: true, outcome: outcomeFromError(error) } }
+      }
     }
     return fail(400, 'E_KIND', `unknown method: ${String(request.method)}`)
   } catch (error) {
@@ -180,9 +195,24 @@ async function withSkillService<T>(
   }
 }
 
+/** testConnection always answers 200 with a structured outcome, even for thrown failures. */
+function outcomeFromError(error: unknown): McpProbeOutcome {
+  const code = (error as { code?: string }).code
+  const message = redactSecretsText((error as Error)?.message ?? String(error))
+  return {
+    status: 'error',
+    tools: [],
+    toolCount: 0,
+    latencyMs: 0,
+    message,
+    toast: '连接测试失败',
+    ...(code ? { code: code as McpProbeOutcome['code'] } : {}),
+  }
+}
+
 function mapServiceError(error: unknown): RpcResult {
   const code = (error as { code?: string }).code ?? 'E_APPLY'
-  const message = (error as Error).message ?? String(error)
+  const message = redactSecretsText((error as Error).message ?? String(error))
   if (['E_PAYLOAD', 'E_SKILL_TOO_LARGE', 'E_SKILL_ENCODING', 'E_SCHEMA', 'E_PARSE'].includes(code)) {
     return fail(400, code, message)
   }
@@ -192,6 +222,8 @@ function mapServiceError(error: unknown): RpcResult {
   if (['E_NOT_FOUND', 'E_SOURCE_MISSING'].includes(code)) return fail(404, code, message)
   if (['E_SKILL_CONFLICT', 'E_REVISION'].includes(code)) return fail(409, code, message)
   if (code === 'E_LOCKED') return fail(423, code, message)
+  const mcpStatus = MCP_ERROR_HTTP[code as keyof typeof MCP_ERROR_HTTP]
+  if (mcpStatus !== undefined) return fail(mcpStatus, code, message)
   return fail(500, code, message)
 }
 
