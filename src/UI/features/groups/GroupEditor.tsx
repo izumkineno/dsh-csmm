@@ -185,6 +185,10 @@ export function GroupEditor({ group }: GroupEditorProps) {
             {!impact.emptyGroup && impact.noTools ? (
               <span>该配置集没有工具；设为生效后所有工具都会被拒绝。</span>
             ) : null}
+            <span>
+              生效时机：提示词在下一轮注入；工具白名单只影响之后新建的 agent；DSH
+              技能策略会由宿主即时重注册。
+            </span>
           </Space>
         )
         const confirmed = await confirm({
@@ -206,20 +210,45 @@ export function GroupEditor({ group }: GroupEditorProps) {
       }
       if (activate) commands.push(groupActivateCommand(scope, group, targetName, items))
       if (commands.length === 0) return
-      const result = await queue.run(commands, { continueOnError: false })
-      if (result.failed.length > 0) {
-        const failure = result.failed[0]
-        if (failure.command.type === 'group.save') {
-          toast.error('保存配置集失败：' + failure.error)
-        } else if (failure.command.type === 'skill.policy') {
-          toast.error('保存技能策略失败：' + failure.error)
-        } else {
-          toast.error('设为生效失败：' + failure.error)
-        }
-        return
+      const labelOf = (command: CommandInput): string => {
+        if (command.type === 'group.save') return '保存配置集'
+        if (command.type === 'skill.policy') return '保存技能策略'
+        return '设为生效'
       }
-      dispatch({ type: 'groups/saved', id: group.id })
-      toast.success(activate ? '已保存并设为生效' : '已保存配置集')
+      const runBatch = async (batch: CommandInput[]): Promise<void> => {
+        if (batch.length === 0) return
+        const result = await queue.run(batch, { continueOnError: false })
+        if (result.failed.length === 0) {
+          dispatch({ type: 'groups/saved', id: group.id })
+          toast.success(activate ? '已保存并设为生效' : '已保存配置集')
+          return
+        }
+        const failure = result.failed[0]
+        const label = labelOf(failure.command)
+        const remaining = batch.slice(failure.index)
+        if (result.applied === 0) {
+          toast.action(label + '失败：' + failure.error, '重试这一批', () => {
+            void runBatch(batch)
+          })
+          return
+        }
+        toast.action(
+          '已应用 ' +
+            result.applied +
+            '/' +
+            batch.length +
+            ' 项；' +
+            label +
+            '失败：' +
+            failure.error +
+            '。未完成的修改仍是草稿。',
+          '只重试剩余 ' + remaining.length + ' 项',
+          () => {
+            void runBatch(remaining)
+          },
+        )
+      }
+      await runBatch(commands)
     },
     [confirm, dispatch, editable, group, items, name, policyDrafts, queue, scope, toast, workspace],
   )
@@ -265,8 +294,10 @@ export function GroupEditor({ group }: GroupEditorProps) {
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
+      if (event.isComposing) return
       if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 's') return
-      if (document.querySelector('[role="dialog"]')) return
+      // 只让真正的模态弹窗拦截；窄宽侧栏抽屉本身也带 role=dialog，不能一刀切。
+      if (document.querySelector('.ant-modal-wrap')) return
       event.preventDefault()
       if (dirty && editable) void save(false)
     }
@@ -303,6 +334,11 @@ export function GroupEditor({ group }: GroupEditorProps) {
               {dirty ? '保存并设为生效' : '设为生效'}
             </Button>
           ) : null}
+          {activeGroupId === group.id && dirty ? (
+            <Button type="primary" disabled={!editable} onClick={() => void save(true)}>
+              保存并立即生效
+            </Button>
+          ) : null}
           {dirty ? (
             <Button disabled={!editable} onClick={() => void save(false)}>
               保存草稿
@@ -334,7 +370,11 @@ export function GroupEditor({ group }: GroupEditorProps) {
           type="warning"
           showIcon
           title="空组即白名单"
-          description="该配置集没有成员：保存并设为生效后，所有提示词段与工具都会被拒绝；运行上下文与插件自身提示词始终保留。"
+          description={
+            activeGroupId === group.id
+              ? '该配置集没有成员：保存并立即生效后，所有提示词段与工具都会被拒绝；运行上下文与插件自身提示词始终保留。'
+              : '该配置集没有成员：保存并设为生效后，所有提示词段与工具都会被拒绝；运行上下文与插件自身提示词始终保留。'
+          }
         />
       ) : null}
 
@@ -590,9 +630,9 @@ export function GroupEditor({ group }: GroupEditorProps) {
       ) : null}
 
       {groups.lane === 'all' ? (
-        <section className="csmm-groups-group" aria-label="DSH 技能策略">
+        <section className="csmm-groups-group" aria-label="作用域技能策略（不随配置集生效）">
           <div className="csmm-groups-group-head">
-            <Typography.Text strong>DSH 技能策略</Typography.Text>
+            <Typography.Text strong>作用域技能策略（不随配置集生效）</Typography.Text>
             <Typography.Text type="secondary">
               启用{' '}
               {
@@ -623,7 +663,8 @@ export function GroupEditor({ group }: GroupEditorProps) {
             </Space>
           </div>
           <Typography.Text type="secondary">
-            策略草稿 {policyCount} 项待保存；保存后宿主即时重注册存活
+            策略草稿 {policyCount}{' '}
+            项待保存；它属于当前作用域，不随配置集切换，点击任一保存按钮后由宿主即时重注册存活
             agent，模型下一轮按新策略生效。
           </Typography.Text>
           {visibleDsh.length === 0 ? (

@@ -606,7 +606,7 @@ describe('McpPage', { timeout: 60000 }, () => {
     const user = userEvent.setup()
     const original = window.matchMedia
     window.matchMedia = ((query: string) => ({
-      matches: query.includes('max-width: 859px'),
+      matches: query.includes('max-width: 1022px'),
       media: query,
       onchange: null,
       addListener: vi.fn(),

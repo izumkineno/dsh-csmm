@@ -125,6 +125,10 @@ describe('skills selectors', () => {
     expect(selectPluginSkillRows(skills, [], 'all', 'beta').map((row) => row.name)).toEqual([
       'beta',
     ])
+    const gamma = selectPluginSkillRows(skills, [], 'disabled', '')[0]
+    expect(gamma.enabled).toBe(false)
+    expect(gamma.tags).not.toContain('已停用')
+    expect(gamma.searchText).toContain('已停用')
     const alpha = selectPluginSkillRows(skills, [dsh({ name: 'alpha' })], 'all', '')[0]
     expect(alpha.tags).toContain('遮蔽同名 DSH')
     expect(alpha.meta).toBe('12 tok · 2.0 KB')
@@ -151,6 +155,10 @@ describe('skills selectors', () => {
         (row) => row.name,
       ),
     ).toEqual(['beta'])
+    const beta = selectDshSkillRows(entries, skills, globalScope, 'disabled', 'all', '')[0]
+    expect(beta.enabled).toBe(false)
+    expect(beta.tags).not.toContain('已停用')
+    expect(beta.searchText).toContain('已停用')
     expect(
       selectDshSkillRows(entries, skills, workspaceScope, 'override', 'all', '').map(
         (row) => row.name,

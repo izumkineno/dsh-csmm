@@ -5,9 +5,10 @@ import { useMediaQuery } from './useMediaQuery'
 
 /**
  * 宽窄判定以页面容器为准：桌面外壳里页面比视口窄，只看视口会把详情错误地塞进抽屉。
- * 默认 860px，与四页双栏布局的实际最小宽度一致。
+ * 默认 1023px，与样式里的容器查询断点一致；否则 860–1023 区间会出现
+ * React 认为“宽”（详情内联）而 CSS 已按单列堆叠的错位。
  */
-export function useNarrowPanel(threshold = 860) {
+export function useNarrowPanel(threshold = 1023) {
   const ref = useRef<HTMLDivElement>(null)
   const mediaNarrow = useMediaQuery(`(max-width: ${threshold - 1}px)`)
   const [narrow, setNarrow] = useState(mediaNarrow)

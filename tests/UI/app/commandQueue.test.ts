@@ -81,7 +81,7 @@ describe('createCommandQueue', () => {
       {
         index: 1,
         command: command('b'),
-        error: '存储锁被占用或残留；稍后重试，或打开顶部「存储锁」检查（E_LOCKED）',
+        error: '存储锁被占用或残留；稍后重试，或到配置集页工具栏打开「存储锁」检查（E_LOCKED）',
       },
     ])
     expect(load).toHaveBeenCalledTimes(1)

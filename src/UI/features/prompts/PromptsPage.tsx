@@ -17,10 +17,13 @@ import { ResourceListShell } from '../../shared/ui/ResourceListShell'
 import { usePanelHost } from '../../app/PanelHostProvider'
 import { useDispatch } from '../../app/state/DispatchContext'
 import {
+  useCatalog,
   useCatalogSelector,
   usePromptsSelector,
+  useSession,
   useSessionSelector,
 } from '../../app/state/StateContext'
+import { previewWinningLayer } from '../preview/selectors'
 import {
   selectBootstrapStatus,
   selectCustoms,
@@ -36,7 +39,7 @@ import {
   type CustomPromptInput,
 } from './customPrompt'
 import { CustomPromptModal } from './CustomPromptModal'
-import { PromptDetail } from './PromptDetail'
+import { PromptDetail, type PromptGate } from './PromptDetail'
 import { PromptRow } from './PromptList'
 import { deleteCustomCommand, saveCustomCommand, toggleCustomCommand } from './commands'
 import {
@@ -68,8 +71,13 @@ export function PromptsPage() {
   const confirm = useConfirm()
   const copy = useCopy()
   const toast = useToast()
+  const session = useSession()
+  const catalog = useCatalog()
   const scope = useSessionSelector(selectScope)
   const workspaces = useSessionSelector(selectWorkspaces)
+  const untrusted =
+    scope.kind === 'workspace' &&
+    workspaces.find((workspace) => workspace.id === scope.id)?.trusted === false
   const live = useSessionSelector((state) => state.livePrompts)
   const sections = useCatalogSelector(selectSections)
   const customs = useCatalogSelector(selectCustoms)
@@ -90,6 +98,12 @@ export function PromptsPage() {
   const returnFocusRef = useRef<HTMLElement | null>(null)
   const listFocusRef = useRef<HTMLElement | null>(null)
   const scopeKey = scope.kind + ':' + (scope.id ?? '')
+  const gate = useMemo<PromptGate>(() => {
+    const winner = previewWinningLayer(session, catalog)
+    if (!winner.group) return { kind: 'none' }
+    if (isSameScope(winner.scope, scope)) return { kind: 'local', name: winner.group.name }
+    return { kind: 'inherited', name: winner.group.name }
+  }, [catalog, scope, session])
 
   const rememberFocus = () => {
     if (document.activeElement instanceof HTMLElement)
@@ -203,6 +217,7 @@ export function PromptsPage() {
   }, [narrow, selected])
 
   const openCreate = () => {
+    if (untrusted) return
     rememberFocus()
     setForm({ mode: 'create', id: null })
   }
@@ -225,7 +240,11 @@ export function PromptsPage() {
     }
     setForm(null)
     if (!base) dispatch({ type: 'prompts/selected', selection: { kind: 'custom', id: record.id } })
-    toast.success(base ? '自定义提示词已更新' : '自定义提示词已保存')
+    const saved = base ? '自定义提示词已更新' : '自定义提示词已保存'
+    if (gate.kind === 'local') toast.success(saved)
+    else if (gate.kind === 'inherited')
+      toast.warning(saved + '；上层生效配置集不会注入本层自定义提示词')
+    else toast.warning(saved + '；尚未进入 agent（本层没有生效配置集）')
   }
 
   const remove = async () => {
@@ -244,13 +263,30 @@ export function PromptsPage() {
       return
     }
     dispatch({ type: 'prompts/selected', selection: null })
+    dispatch({ type: 'ui/focusRequested' })
     toast.success('自定义提示词已删除')
   }
 
   const toggle = async (id: string) => {
+    const record = customs.find((entry) => entry.id === id)
     const result = await queue.run([toggleCustomCommand(scope, id)])
     const failed = result.failed[0]?.error
-    if (failed) toast.error(failed)
+    if (failed) {
+      toast.error(failed)
+      return
+    }
+    const enabled = record?.enabled !== false
+    toast.undo(
+      (enabled ? '已停用「' : '已启用「') + (record?.title ?? '自定义提示词') + '」',
+      () => {
+        void (async () => {
+          const undo = await queue.run([toggleCustomCommand(scope, id)])
+          const undoError = undo.failed[0]?.error
+          if (undoError) toast.error('撤销失败：' + undoError)
+          else toast.success('已撤销')
+        })()
+      },
+    )
   }
 
   const copyDetail = async () => {
@@ -276,10 +312,12 @@ export function PromptsPage() {
       detail={detail}
       custom={custom}
       groups={usingGroups}
+      gate={gate}
       onCopy={() => void copyDetail()}
       onEdit={openEdit}
       onDelete={() => void remove()}
       onConfigure={configure}
+      onOpenGroups={() => dispatch({ type: 'ui/tabChanged', tab: 'manage' })}
     />
   ) : selected ? (
     <EmptyState
@@ -314,7 +352,13 @@ export function PromptsPage() {
           <Button icon={<ReloadOutlined />} onClick={refresh}>
             重新加载本页
           </Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            disabled={untrusted}
+            title={untrusted ? '未受信任的工作区只能查看，不能新建提示词' : undefined}
+            onClick={openCreate}
+          >
             新建自定义
           </Button>
         </Space>
@@ -348,6 +392,13 @@ export function PromptsPage() {
             error={error}
             onRetry={refresh}
             emptyText={emptyText}
+            emptyAction={
+              query.trim() || filter !== 'all' || untrusted ? undefined : (
+                <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+                  新建第一条自定义
+                </Button>
+              )
+            }
             storageKey="csmm.prompts.groups"
             renderItem={(entry) => (
               <PromptRow
@@ -385,7 +436,7 @@ export function PromptsPage() {
 
       {form ? (
         <CustomPromptModal
-          key={form.mode + ':' + (form.id ?? 'new')}
+          key={scopeKey + ':' + form.mode + ':' + (form.id ?? 'new')}
           open
           base={form.id ? (customs.find((entry) => entry.id === form.id) ?? null) : null}
           existing={scopedCustoms}

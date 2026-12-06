@@ -207,6 +207,7 @@ export type AppAction =
   | { type: 'mcp/toolsSaved'; key: string }
   | { type: 'mcp/testingStarted'; key: string; requestId: number }
   | { type: 'mcp/tested'; key: string; requestId: number; outcome: McpProbeOutcome }
+  | { type: 'mcp/testDropped'; key: string; requestId: number }
   | { type: 'write/started' }
   | { type: 'write/succeeded'; result: CommandResult }
   | { type: 'write/failed'; error: string }

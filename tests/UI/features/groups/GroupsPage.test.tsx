@@ -365,7 +365,7 @@ describe('GroupsPage', { timeout: 60000 }, () => {
     vi.spyOn(window, 'matchMedia').mockImplementation(
       (query: string) =>
         ({
-          matches: query.includes('max-width: 859px'),
+          matches: query.includes('max-width: 1022px'),
           media: query,
           onchange: null,
           addListener: vi.fn(),

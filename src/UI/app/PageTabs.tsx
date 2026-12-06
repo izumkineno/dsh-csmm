@@ -73,7 +73,7 @@ export function PageTabs() {
   ]
 
   return (
-    <div className="csmm-page-tabs">
+    <nav className="csmm-page-tabs" aria-label="资源页签">
       <Tabs
         activeKey={tab}
         aria-label="资源页签"
@@ -89,6 +89,6 @@ export function PageTabs() {
         tabBarGutter={18}
         tabBarStyle={{ marginBottom: 0 }}
       />
-    </div>
+    </nav>
   )
 }

@@ -115,7 +115,6 @@ export function selectPluginSkillRows(
       const tags = [skill.scope === 'global' ? '全局' : '工作区']
       if (skill.bundled) tags.push('内置')
       else tags.push('插件')
-      if (!enabled) tags.push('已停用')
       if (enabled && dshNames.has(skill.name)) tags.push('遮蔽同名 DSH')
       if (skill.copiedFrom)
         tags.push('复制自' + (skill.copiedFrom.from === 'global' ? '全局' : '工作区'))
@@ -128,7 +127,10 @@ export function selectPluginSkillRows(
         tags,
         enabled,
         sourceLabel: '插件',
-        searchText: [skill.name, skill.label, skill.desc, ...tags].join(' ').toLowerCase(),
+        searchText: [skill.name, skill.label, skill.desc, enabled ? '' : '已停用', ...tags]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase(),
       }
     })
 }
@@ -156,7 +158,6 @@ export function selectDshSkillRows(
       const sourceLabel = dshSkillOrigin(skill)
       const shadowed = isDshShadowed(skill, skills, effectiveSkills)
       const tags = [skill.origin === 'workspace' ? '工作区' : '全局']
-      if (skill.disabled) tags.push('已停用')
       if (shadowed) tags.push('被插件遮蔽')
       if (skill.model && !skill.user) tags.push('仅模型')
       if (!skill.model && skill.user) tags.push('仅用户')
@@ -177,6 +178,7 @@ export function selectDshSkillRows(
           skill.source,
           skill.provider,
           sourceLabel,
+          skill.disabled ? '已停用' : '',
           ...tags,
         ]
           .filter(Boolean)

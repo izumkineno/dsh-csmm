@@ -32,14 +32,27 @@ export function ProbePanel({ probe, testing, onTest }: ProbePanelProps) {
   return (
     <section className="csmm-mcp-probe" aria-label="连接测试">
       {outcome.status === 'connected' ? (
-        <Alert
-          type="success"
-          showIcon
-          title="探测成功"
-          description={
-            '耗时 ' + formatNumber(outcome.latencyMs) + ' ms；工具名与描述见下方“工具”区。'
-          }
-        />
+        outcome.toolCount === 0 ? (
+          <Alert
+            type="warning"
+            showIcon
+            title="已连接，但服务器没有提供工具"
+            description={
+              '耗时 ' +
+              formatNumber(outcome.latencyMs) +
+              ' ms；请确认服务器已启用工具，或检查其启动参数。'
+            }
+          />
+        ) : (
+          <Alert
+            type="success"
+            showIcon
+            title="探测成功"
+            description={
+              '耗时 ' + formatNumber(outcome.latencyMs) + ' ms；工具名与描述见下方“工具”区。'
+            }
+          />
+        )
       ) : (
         <Alert
           type="error"

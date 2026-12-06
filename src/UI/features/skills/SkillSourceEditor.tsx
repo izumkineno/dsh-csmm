@@ -195,6 +195,7 @@ export function SkillSourceEditor({
   useEffect(() => {
     if (!editable) return
     const onKey = (event: KeyboardEvent) => {
+      if (event.isComposing) return
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
         event.preventDefault()
         void save()

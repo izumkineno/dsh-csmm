@@ -66,7 +66,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       const confirmed = await confirm({
         title: `信任工作区「${workspace.title}」？`,
         content:
-          '信任后允许插件写入该工作区的 .dsh/ 技能与备份，并读取工作区层的提示词、技能和 MCP。请只信任你控制的目录。',
+          '不信任时仍可只读查看全局层；信任后还能读取当前工作区的提示词、技能、MCP 与配置集，并允许插件写入该工作区的 .dsh/ 技能与备份。请只信任你控制的目录。',
         okText: '信任并加载',
         cancelText: '暂不信任',
       })
@@ -94,7 +94,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           type="warning"
           showIcon
           title={issueMessage('W_TRUST')}
-          description="未受信任时只读取全局层，当前工作区的提示词、技能与 MCP 不可编辑。"
+          description="未受信任时只读取全局层；当前工作区的提示词、技能、MCP 与配置集都不能新建或编辑，切换作用域前请先信任。"
           action={
             <Button size="small" type="primary" loading={queue.pending} onClick={handleTrust}>
               信任此工作区

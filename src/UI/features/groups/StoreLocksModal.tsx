@@ -171,6 +171,12 @@ export function StoreLocksModal({ open, scope, onClose }: StoreLocksModalProps) 
         <Typography.Text type="secondary">
           只读检查当前 store 的锁文件；残留锁可以清理，持有中的锁不会提供清理入口。
         </Typography.Text>
+        <Alert
+          type="info"
+          showIcon
+          title="持有中的锁需要人工确认"
+          description="「持有中」表示锁文件属于一个仍存活的进程。请先确认对应 DSH 进程已经退出，再按表中「路径」手动删除该 .lock 文件；插件不会强制解锁存活进程的锁。"
+        />
         {error ? <Alert type="error" showIcon title={error} /> : null}
         <Table
           size="small"

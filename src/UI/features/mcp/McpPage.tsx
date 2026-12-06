@@ -52,6 +52,21 @@ function errorOf(result: { failed: { error: string }[] }): string | null {
   return result.failed[0]?.error ?? null
 }
 
+/** 只包含会影响探测结果的配置；标签、说明等展示字段变化不算失效。 */
+function serverConfigSignature(entry: McpServerEntry): string {
+  return JSON.stringify({
+    transport: entry.transport,
+    command: entry.command ?? '',
+    args: entry.args ?? [],
+    cwd: entry.cwd ?? '',
+    url: entry.url ?? '',
+    auth: entry.auth,
+    enabled: entry.enabled !== false,
+    envKeys: entry.envKeys ?? [],
+    headerKeys: entry.headerKeys ?? [],
+  })
+}
+
 /** 以 serverKey 为唯一身份的 MCP 页：配置管理 + 按需真实探测。 */
 export function McpPage() {
   const dispatch = useDispatch()
@@ -78,8 +93,16 @@ export function McpPage() {
   const [staleProbes, setStaleProbes] = useState<Record<string, boolean>>({})
   const returnFocusRef = useRef<HTMLElement | null>(null)
   const sequence = useRef(0)
+  const probeEpoch = useRef<Record<string, number>>({})
   const scopeRef = useRef(scopeSignature(scope))
   scopeRef.current = scopeSignature(scope)
+  const entriesRef = useRef(entries)
+  useEffect(() => {
+    entriesRef.current = entries
+  }, [entries])
+  const untrusted =
+    scope.kind === 'workspace' &&
+    workspaces.find((workspace) => workspace.id === scope.id)?.trusted === false
 
   const nextRequestId = useCallback(() => {
     sequence.current += 1
@@ -88,6 +111,7 @@ export function McpPage() {
 
   const markProbeStale = useCallback((targetKey: string | null | undefined) => {
     if (!targetKey) return
+    probeEpoch.current[targetKey] = (probeEpoch.current[targetKey] ?? 0) + 1
     setStaleProbes((current) => (current[targetKey] ? current : { ...current, [targetKey]: true }))
   }, [])
 
@@ -231,7 +255,13 @@ export function McpPage() {
     markProbeStale(savedKey)
     dispatch({ type: 'mcp/selected', key: savedKey })
     detailDrawer.openDrawer()
-    toast.success(formBase ? '服务器已更新' : '服务器已保存')
+    if (formBase) {
+      toast.success('服务器已更新')
+      return
+    }
+    toast.action('服务器已保存；加入生效配置集后其工具才会放行', '去配置集', () => {
+      dispatch({ type: 'ui/tabChanged', tab: 'manage' })
+    })
   }
 
   const test = async (entry: McpServerEntry) => {
@@ -241,10 +271,21 @@ export function McpPage() {
     }
     const targetKey = entry.serverKey
     const viewSignature = scopeSignature(scope)
+    const configEpoch = probeEpoch.current[targetKey] ?? 0
+    const configSignature = serverConfigSignature(entry)
     const requestId = nextRequestId()
     dispatch({ type: 'mcp/testingStarted', key: targetKey, requestId })
+    const configStillCurrent = () => {
+      if ((probeEpoch.current[targetKey] ?? 0) !== configEpoch) return false
+      const current = entriesRef.current.find((candidate) => candidate.serverKey === targetKey)
+      return Boolean(current && serverConfigSignature(current) === configSignature)
+    }
     try {
       const outcome = await host.testConnection(entry)
+      if (!configStillCurrent()) {
+        dispatch({ type: 'mcp/testDropped', key: targetKey, requestId })
+        return
+      }
       dispatch({ type: 'mcp/tested', key: targetKey, requestId, outcome })
       clearProbeStale(targetKey)
       if (scopeRef.current !== viewSignature) return
@@ -257,6 +298,10 @@ export function McpPage() {
           ),
         )
     } catch (caught) {
+      if (!configStillCurrent()) {
+        dispatch({ type: 'mcp/testDropped', key: targetKey, requestId })
+        return
+      }
       const message = formatHostError(caught)
       dispatch({
         type: 'mcp/tested',
@@ -286,7 +331,19 @@ export function McpPage() {
     }
     // 启停会改变服务器的可用性，旧的探测结果不能再代表当前配置。
     markProbeStale(entry.serverKey)
-    toast.success(entry.enabled === false ? '已启用服务器' : '已停用服务器')
+    const wasEnabled = entry.enabled !== false
+    toast.undo(wasEnabled ? '已停用服务器' : '已启用服务器', () => {
+      void (async () => {
+        const undo = await queue.run([toggleServerCommand(scopeOf(entry), entry.name)])
+        const undoError = errorOf(undo)
+        if (undoError) {
+          toast.error('撤销失败：' + undoError)
+          return
+        }
+        markProbeStale(entry.serverKey)
+        toast.success('已撤销')
+      })()
+    })
   }
 
   const remove = async (entry: McpServerEntry) => {
@@ -312,6 +369,7 @@ export function McpPage() {
     if (mcp.selectedKey === entry.serverKey) {
       detailDrawer.closeDrawer()
       dispatch({ type: 'mcp/selected', key: null })
+      dispatch({ type: 'ui/focusRequested' })
     }
     toast.success('服务器已删除')
   }
@@ -384,7 +442,13 @@ export function McpPage() {
           <Button icon={<ReloadOutlined />} onClick={() => void reload()}>
             重新加载本页
           </Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            disabled={untrusted}
+            title={untrusted ? '未受信任的工作区只能查看，不能新建服务器' : undefined}
+            onClick={openCreate}
+          >
             新建服务器
           </Button>
         </Space>
@@ -404,6 +468,13 @@ export function McpPage() {
             error={error}
             onRetry={() => void reload()}
             emptyText="没有匹配的服务器"
+            emptyAction={
+              mcp.query.trim() || untrusted ? undefined : (
+                <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+                  添加第一个服务器
+                </Button>
+              )
+            }
             storageKey="csmm.mcp.groups"
             renderItem={(entry) => (
               <McpRow
@@ -422,7 +493,7 @@ export function McpPage() {
                       label="测试连接"
                       icon={<ReloadOutlined />}
                       disabled={entry.enabled === false}
-                      title={
+                      hint={
                         entry.enabled === false
                           ? '服务器已停用，启用后才能探测'
                           : '通过宿主真实探测'
@@ -469,7 +540,7 @@ export function McpPage() {
 
       {form ? (
         <ServerFormModal
-          key={form.mode + ':' + (form.key ?? 'new')}
+          key={scopeSignature(scope) + ':' + form.mode + ':' + (form.key ?? 'new')}
           open
           base={formBase ?? null}
           existingNames={existingNames}

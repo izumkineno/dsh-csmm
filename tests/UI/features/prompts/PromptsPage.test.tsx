@@ -156,7 +156,7 @@ describe('PromptsPage', { timeout: 60000 }, () => {
       custom: { title: '代码审查口径', text: '审查时先看边界条件。', scope: { kind: 'global' } },
     })
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(await screen.findByText('自定义提示词已保存')).toBeInTheDocument()
+    expect(await screen.findByText(/自定义提示词已保存；尚未进入 agent/)).toBeInTheDocument()
   })
 
   it('edits an existing custom prompt with its initial values', async () => {
@@ -258,7 +258,7 @@ describe('PromptsPage', { timeout: 60000 }, () => {
     vi.spyOn(window, 'matchMedia').mockImplementation(
       (query: string) =>
         ({
-          matches: query.includes('max-width: 859px'),
+          matches: query.includes('max-width: 1022px'),
           media: query,
           onchange: null,
           addListener: vi.fn(),

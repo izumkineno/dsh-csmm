@@ -24,6 +24,8 @@ export interface ResourceListShellProps<T> {
   error?: string | null
   onRetry?(): void
   emptyText?: string
+  /** 空态下的主操作；列表有分组但全空时也会显示。 */
+  emptyAction?: ReactNode
   storageKey: string
   /** 把搜索框渲染到页面工具栏的挂载点；为空时渲染在列表内。 */
   searchTarget?: HTMLElement | null
@@ -42,6 +44,7 @@ export function ResourceListShell<T>({
   error = null,
   onRetry,
   emptyText = '暂无数据',
+  emptyAction,
   storageKey,
   searchTarget = null,
 }: ResourceListShellProps<T>) {
@@ -83,10 +86,12 @@ export function ResourceListShell<T>({
             description={
               searching ? '没有匹配的条目' : groups.length > 1 ? '本组暂无条目' : emptyText
             }
-          />
+          >
+            {searching ? undefined : emptyAction}
+          </Empty>
         ),
       })),
-    [emptyText, groups, renderItem, searching],
+    [emptyAction, emptyText, groups, renderItem, searching],
   )
 
   const handleQueryChange = (value: string) => {
@@ -117,9 +122,9 @@ export function ResourceListShell<T>({
 
   return (
     <section className="csmm-resource-list" aria-label={title}>
-      <Typography.Text strong className="csmm-resource-list-title">
+      <Typography.Title level={3} aria-label={`${title}列表`} className="csmm-resource-list-title">
         {title}
-      </Typography.Text>
+      </Typography.Title>
       {searchTarget ? createPortal(search, searchTarget) : search}
       {error ? (
         <Alert
@@ -135,9 +140,14 @@ export function ResourceListShell<T>({
           }
         />
       ) : loading ? (
-        <Skeleton active paragraph={{ rows: 4 }} />
+        <div role="status" aria-live="polite" aria-label={`正在加载${title}`}>
+          <Skeleton active paragraph={{ rows: 4 }} />
+          <span className="csmm-visually-hidden">正在加载{title}</span>
+        </div>
       ) : groups.length === 0 ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} />
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText}>
+          {emptyAction}
+        </Empty>
       ) : (
         <Collapse
           activeKey={effectiveActiveKey}

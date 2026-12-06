@@ -328,7 +328,7 @@ describe('SkillsPage', { timeout: 60000 }, () => {
     vi.spyOn(window, 'matchMedia').mockImplementation(
       (query: string) =>
         ({
-          matches: query.includes('max-width: 859px'),
+          matches: query.includes('max-width: 1022px'),
           media: query,
           onchange: null,
           addListener: vi.fn(),
@@ -623,7 +623,8 @@ describe('SkillsPage', { timeout: 60000 }, () => {
       to: { kind: 'workspace', id: 'w1' },
       names: ['alpha'],
     })
-    expect(await screen.findByText('已复制到当前工作区：alpha')).toBeInTheDocument()
+    expect(await screen.findByText(/已复制到当前工作区：alpha/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '新建配置集并加入' })).toBeInTheDocument()
   })
 
   it('toggles a plugin skill through the host', async () => {

@@ -12,6 +12,7 @@ import {
 
 interface DirtyContextValue {
   dirty: boolean
+  keys: ReadonlySet<string>
   setDirty(key: string, dirty: boolean): void
 }
 
@@ -29,7 +30,7 @@ export function DirtyProvider({ children }: { children: ReactNode }) {
       return next
     })
   }, [])
-  const value = useMemo(() => ({ dirty: keys.size > 0, setDirty }), [keys, setDirty])
+  const value = useMemo(() => ({ dirty: keys.size > 0, keys, setDirty }), [keys, setDirty])
   return <DirtyContext.Provider value={value}>{children}</DirtyContext.Provider>
 }
 
@@ -46,3 +47,10 @@ export function useRegisterDirty(key: string, dirty: boolean) {
 export function useAnyDirty() {
   return useContext(DirtyContext)?.dirty ?? false
 }
+
+/** 读取当前登记的 dirty key；页面内切换时用来判断“是不是这个编辑器有草稿”。 */
+export function useDirtyKeys(): ReadonlySet<string> {
+  return useContext(DirtyContext)?.keys ?? EMPTY_DIRTY_KEYS
+}
+
+const EMPTY_DIRTY_KEYS: ReadonlySet<string> = new Set()

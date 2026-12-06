@@ -556,6 +556,13 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         },
       }
 
+    case 'mcp/testDropped': {
+      if (state.mcp.testing[action.key] !== action.requestId) return state
+      const testing = { ...state.mcp.testing }
+      delete testing[action.key]
+      return { ...state, mcp: { ...state.mcp, testing } }
+    }
+
     case 'mcp/tested': {
       // 迟到响应：该 serverKey 的测试已被新请求或作用域切换接管时丢弃。
       if (state.mcp.testing[action.key] !== action.requestId) return state

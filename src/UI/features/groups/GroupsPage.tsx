@@ -16,6 +16,7 @@ import { PreviewDrawer } from '../../app/PreviewDrawer'
 import { PanelDrawer } from '../../shared/ui/PanelDrawer'
 import { ResourceListShell } from '../../shared/ui/ResourceListShell'
 import { usePanelHost } from '../../app/PanelHostProvider'
+import { useDirtyKeys } from '../../app/DirtyState'
 import { useDispatch } from '../../app/state/DispatchContext'
 import {
   useCatalog,
@@ -101,6 +102,8 @@ export function GroupsPage() {
   const currentScopeKey = scopeId(scope)
   const workspace = workspaces.find((entry) => entry.id === scope.id)
   const workspacePath = workspace?.path
+  const untrusted = scope.kind === 'workspace' && workspace?.trusted === false
+  const dirtyKeys = useDirtyKeys()
   const liveEpoch = useRef(0)
   const dshEpoch = useRef(0)
   const initialisedRef = useRef<string | null>(null)
@@ -300,7 +303,24 @@ export function GroupsPage() {
     }
   }, [narrow, selectedGroup])
 
+  const discardCurrentDraft = useCallback(async () => {
+    const id = groupsState.selectedId
+    if (!id || !dirtyKeys.has('group-editor:' + id)) return true
+    const ok = await confirm({
+      title: '放弃未保存的修改？',
+      content: '切换后当前配置集的成员与策略草稿会被丢弃。',
+      okText: '放弃并继续',
+      cancelText: '继续编辑',
+      danger: true,
+    })
+    if (!ok) return false
+    dispatch({ type: 'groups/draftCleared', id })
+    return true
+  }, [confirm, dirtyKeys, dispatch, groupsState.selectedId])
+
   const createGroup = async () => {
+    if (untrusted) return
+    if (!(await discardCurrentDraft())) return
     const name = uniqueGroupName(catalogGroups, scope)
     const group: GroupRecord = {
       id: 'g' + Date.now(),
@@ -354,6 +374,10 @@ export function GroupsPage() {
           {!impact.emptyGroup && impact.noTools ? (
             <span>该配置集没有工具；设为生效后所有工具都会被拒绝。</span>
           ) : null}
+          <span>
+            生效时机：提示词在下一轮注入；工具白名单只影响之后新建的 agent；DSH
+            技能策略会由宿主即时重注册。
+          </span>
         </Space>
       )
     }
@@ -371,13 +395,16 @@ export function GroupsPage() {
     toast.success('已切换生效配置集')
   }
 
-  const closeDetail = () => {
+  const closeDetail = async () => {
+    if (!(await discardCurrentDraft())) return
     lastOpenedRef.current = groupsState.selectedId
     detailDrawer.closeDrawer()
     dispatch({ type: 'groups/selected', id: null })
   }
 
-  const selectGroup = (id: string) => {
+  const selectGroup = async (id: string) => {
+    if (id === groupsState.selectedId) return
+    if (!(await discardCurrentDraft())) return
     lastOpenedRef.current = id
     dispatch({ type: 'groups/selected', id })
     detailDrawer.openDrawer()
@@ -404,7 +431,12 @@ export function GroupsPage() {
           <Button onClick={() => void reloadBootstrap()} loading={bootstrapStatus === 'loading'}>
             重新加载本页
           </Button>
-          <Button type="primary" onClick={() => void createGroup()}>
+          <Button
+            type="primary"
+            disabled={untrusted}
+            title={untrusted ? '未受信任的工作区只能查看，不能创建配置集' : undefined}
+            onClick={() => void createGroup()}
+          >
             新配置集
           </Button>
         </Space>
@@ -460,13 +492,20 @@ export function GroupsPage() {
             onActiveKeyChange={setActiveKeys}
             renderItem={(row) => (
               <div data-group-id={row.group.id}>
-                <GroupRow row={row} onSelect={selectGroup} />
+                <GroupRow row={row} onSelect={(id) => void selectGroup(id)} />
               </div>
             )}
             loading={bootstrapStatus === 'loading'}
             error={bootstrapError}
             onRetry={() => void reloadBootstrap()}
             emptyText={groupsState.query ? '没有匹配的配置集。' : '暂无配置集，先新建一个。'}
+            emptyAction={
+              groupsState.query || untrusted ? undefined : (
+                <Button type="primary" onClick={() => void createGroup()}>
+                  新建配置集
+                </Button>
+              )
+            }
             storageKey="csmm-groups-list"
           />
         </div>
@@ -485,7 +524,7 @@ export function GroupsPage() {
       <PanelDrawer
         open={detailDrawer.open && Boolean(selectedGroup)}
         title={selectedGroup?.name ?? '配置集'}
-        onClose={closeDetail}
+        onClose={() => void closeDetail()}
         size={440}
       >
         {selectedGroup ? <GroupEditor group={selectedGroup} /> : null}
@@ -503,6 +542,7 @@ export function GroupsPage() {
           loading={bootstrapStatus === 'loading'}
           error={bootstrapError}
           onRetry={() => void reloadBootstrap()}
+          onOpenGroups={() => setPreviewOpen(false)}
         />
       </PreviewDrawer>
 

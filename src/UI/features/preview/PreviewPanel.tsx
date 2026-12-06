@@ -13,6 +13,8 @@ export interface PreviewPanelProps {
   loading?: boolean
   error?: unknown
   onRetry?: () => void
+  /** 没有生效配置集时，返回配置集列表新建或启用。 */
+  onOpenGroups?: () => void
 }
 
 const LEVEL_TEXT: Record<PreviewModel['level'], { label: string; tone: string }> = {
@@ -63,6 +65,7 @@ export function PreviewPanel({
   loading = false,
   error,
   onRetry,
+  onOpenGroups,
 }: PreviewPanelProps) {
   if (error !== null && error !== undefined) {
     return (
@@ -132,6 +135,10 @@ export function PreviewPanel({
       </Card>
 
       <Card size="small" title="生效摘要" className="csmm-preview-summary">
+        <Typography.Paragraph type="secondary" className="csmm-preview-note">
+          配置集是总闸：没有生效配置集时，本层提示词、技能、MCP 与工具都不会注入；运行上下文与
+          dsh-csmm 工具仍保留。
+        </Typography.Paragraph>
         {view ? (
           <>
             <Descriptions
@@ -181,7 +188,13 @@ export function PreviewPanel({
             </Typography.Paragraph>
           </>
         ) : (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="当前作用域没有生效配置集" />
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="当前作用域没有生效配置集">
+            {onOpenGroups ? (
+              <Button type="primary" onClick={onOpenGroups}>
+                去配置集启用
+              </Button>
+            ) : null}
+          </Empty>
         )}
         {model.activeGroup && view && model.activeGroup.group.id !== view.group.id ? (
           <Typography.Paragraph type="secondary" className="csmm-preview-note">

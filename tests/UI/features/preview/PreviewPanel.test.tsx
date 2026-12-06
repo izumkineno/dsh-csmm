@@ -37,9 +37,16 @@ describe('PreviewPanel', { timeout: 60000 }, () => {
     expect(onRetry).toHaveBeenCalledTimes(1)
   })
 
-  it('shows the empty state when no group is effective', () => {
-    render(<PreviewPanel model={emptyModel()} onCopy={() => undefined} />)
+  it('explains the master gate and links to the groups page when no group is effective', async () => {
+    const user = userEvent.setup()
+    const onOpenGroups = vi.fn()
+    render(
+      <PreviewPanel model={emptyModel()} onOpenGroups={onOpenGroups} onCopy={() => undefined} />,
+    )
 
     expect(screen.getByText('当前作用域没有生效配置集')).toBeInTheDocument()
+    expect(screen.getByText(/配置集是总闸/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '去配置集启用' }))
+    expect(onOpenGroups).toHaveBeenCalledTimes(1)
   })
 })

@@ -26,7 +26,7 @@ import { useToast } from '../../shared/hooks/useToast'
 import { EmptyState } from '../../shared/ui/EmptyState'
 import { PanelDrawer } from '../../shared/ui/PanelDrawer'
 import { ResourceListShell } from '../../shared/ui/ResourceListShell'
-import { useRegisterDirty } from '../../app/DirtyState'
+import { useDirtyKeys, useRegisterDirty } from '../../app/DirtyState'
 import { usePanelHost } from '../../app/PanelHostProvider'
 import { useDispatch } from '../../app/state/DispatchContext'
 import {
@@ -223,6 +223,7 @@ export function SkillsPage() {
   const pluginDraft = plugin ? (drafts[plugin.name] ?? pluginBase) : null
   const pluginDirty = Boolean(pluginDraft && pluginBase && skillDraftDirty(pluginDraft, pluginBase))
   useRegisterDirty('skills-plugin-draft', pluginDirty)
+  const dirtyKeys = useDirtyKeys()
   const inherited = Boolean(plugin && plugin.scope === 'global' && scope.kind === 'workspace')
   const localPlugin = Boolean(
     plugin &&
@@ -359,7 +360,21 @@ export function SkillsPage() {
     target.focus()
   }, [policy])
 
-  const select = (selection: SkillSelection) => {
+  const discardSourceDraft = useCallback(async () => {
+    if (!selected || selected.kind !== 'dsh') return true
+    if (!dirtyKeys.has('skill-source:' + selected.name)) return true
+    const ok = await confirm({
+      title: '放弃未保存的修改？',
+      content: '切换后当前 DSH 技能的源文件编辑会被丢弃。',
+      okText: '放弃并继续',
+      cancelText: '继续编辑',
+      danger: true,
+    })
+    return ok
+  }, [confirm, dirtyKeys, selected])
+
+  const select = async (selection: SkillSelection) => {
+    if (!(await discardSourceDraft())) return
     if (narrow && document.activeElement instanceof HTMLElement) {
       listFocusRef.current = document.activeElement
     }
@@ -367,7 +382,8 @@ export function SkillsPage() {
     detailDrawer.openDrawer()
   }
 
-  const closeDetail = () => {
+  const closeDetail = async () => {
+    if (!(await discardSourceDraft())) return
     detailDrawer.closeDrawer()
     dispatch({ type: 'skills/selected', selection: null })
   }
@@ -626,12 +642,25 @@ export function SkillsPage() {
         toast.error('切换技能状态失败：' + failed)
         return
       }
-      toast.success(
-        (plugin.enabled === false ? '已启用 ' : '已停用 ') +
+      const wasEnabled = plugin.enabled !== false
+      toast.undo(
+        (wasEnabled ? '已停用 ' : '已启用 ') +
           plugin.name +
           '（' +
           (scope.kind === 'workspace' ? '当前工作区' : '全局') +
           '）',
+        () => {
+          void (async () => {
+            try {
+              const undo = await queue.run([toggleSkillCommand(scope, plugin.name)])
+              const undoError = undo.failed[0]?.error
+              if (undoError) toast.error('撤销失败：' + undoError)
+              else toast.success('已撤销')
+            } catch (caught) {
+              toast.error('撤销失败：' + formatHostError(caught))
+            }
+          })()
+        },
       )
     } catch (caught) {
       toast.error('切换技能状态失败：' + formatHostError(caught))
@@ -664,7 +693,22 @@ export function SkillsPage() {
         toast.error('复制技能失败：' + failed)
         return
       }
-      toast.success('已复制到' + copyTargetLabel + '：' + plugin.name)
+      const savedNote = '已复制到' + copyTargetLabel + '：' + plugin.name
+      if (!isSameScope(scope, copyTarget)) {
+        toast.success(savedNote + '；未加入目标作用域的生效配置集')
+        return
+      }
+      if (!localActiveGroup) {
+        toast.action(
+          savedNote + '；当前没有本层生效配置集，技能不会注入',
+          '新建配置集并加入',
+          () => {
+            void createGroupWithImported([plugin.name])
+          },
+        )
+        return
+      }
+      await appendImportedToLocalGroup(localActiveGroup, [plugin.name], savedNote, '')
     } catch (caught) {
       toast.error('复制技能失败：' + formatHostError(caught))
     }
@@ -838,6 +882,7 @@ export function SkillsPage() {
           (row) => !(row.selection.kind === 'plugin' && row.selection.name === plugin.name),
         )
       dispatch({ type: 'skills/selected', selection: nextRow?.selection ?? null })
+      if (!nextRow) dispatch({ type: 'ui/focusRequested' })
       toast.undo('已删除技能 ' + plugin.name, () => {
         void (async () => {
           const undo = await queue.run([
@@ -860,9 +905,10 @@ export function SkillsPage() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.isComposing) return
       if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 's') return
       if (!plugin || !pluginDirty || saving) return
-      if (document.querySelector('[role="dialog"]')) return
+      if (document.querySelector('.ant-modal-wrap')) return
       event.preventDefault()
       void saveDraft('local')
     }
@@ -1059,7 +1105,7 @@ export function SkillsPage() {
                 selected={
                   selected?.kind === row.selection.kind && selected.name === row.selection.name
                 }
-                onSelect={select}
+                onSelect={(selection) => void select(selection)}
               />
             )}
           />
@@ -1069,7 +1115,7 @@ export function SkillsPage() {
           <PanelDrawer
             open={detailDrawer.open && Boolean(selected)}
             title="技能详情"
-            onClose={closeDetail}
+            onClose={() => void closeDetail()}
             size={440}
           >
             {detailView}
