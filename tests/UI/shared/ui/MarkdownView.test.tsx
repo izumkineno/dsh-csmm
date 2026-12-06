@@ -91,7 +91,7 @@ describe('MarkdownView', () => {
   it('falls back to the whole body and shows an alert for unclosed frontmatter', () => {
     render(<MarkdownView source={UNCLOSED_FRONTMATTER_DOC} />)
 
-    expect(screen.getByText('frontmatter 解析失败')).toBeInTheDocument()
+    expect(screen.getByText('frontmatter 解析失败，已按正文显示（W_PARSE）')).toBeInTheDocument()
     expect(screen.getByText(/未闭合/)).toBeInTheDocument()
     expect(screen.getByText('name: 示例')).toBeInTheDocument()
   })

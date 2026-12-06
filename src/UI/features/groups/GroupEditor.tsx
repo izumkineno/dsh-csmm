@@ -10,6 +10,7 @@ import type {
   GroupRecord,
 } from '../../../shared/types'
 import { activationImpact } from '../../../shared/group'
+import { issueMessage } from '../../shared/lib/errors'
 import { isSameScope, scopeKey, scopeLabel } from '../../shared/lib/scope'
 import { useCommandQueue } from '../../shared/hooks/useCommandQueue'
 import { useConfirm } from '../../shared/hooks/useConfirm'
@@ -195,7 +196,7 @@ export function GroupEditor({ group }: GroupEditorProps) {
       }
       const cwd = scope.kind === 'workspace' ? workspace?.path : undefined
       if (policyEntries.length > 0 && scope.kind === 'workspace' && !cwd) {
-        toast.error('工作区路径不可用，无法保存技能策略')
+        toast.error(issueMessage('E_STATE', '工作区路径不可用，无法保存技能策略'))
         return
       }
       const commands: CommandInput[] = []

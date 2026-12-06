@@ -267,7 +267,9 @@ describe('GroupsPage', { timeout: 60000 }, () => {
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: '仍然设为生效' }))
 
-    expect(await screen.findByText('保存技能策略失败：策略写入失败')).toBeInTheDocument()
+    expect(
+      await screen.findByText('保存技能策略失败：策略写入失败（E_UNEXPECTED）'),
+    ).toBeInTheDocument()
     expect(host.send).toHaveBeenCalledTimes(1)
     expect((host.send as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({
       type: 'skill.policy',
@@ -337,7 +339,7 @@ describe('GroupsPage', { timeout: 60000 }, () => {
     await user.click(screen.getByRole('checkbox', { name: /dsh-one/ }))
     await user.click(await screen.findByRole('button', { name: '保存草稿' }))
 
-    expect(await screen.findByText('保存配置集失败：写入失败')).toBeInTheDocument()
+    expect(await screen.findByText('保存配置集失败：写入失败（E_UNEXPECTED）')).toBeInTheDocument()
     expect(host.send).toHaveBeenCalledTimes(1)
     expect(screen.getByTestId('probe')).toHaveTextContent('1:1')
   })
@@ -433,7 +435,7 @@ describe('GroupsPage', { timeout: 60000 }, () => {
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: '复制生效内容' }))
 
-    expect(await screen.findByText('复制已中止：部分技能正文未加载')).toBeInTheDocument()
+    expect(await screen.findByText('复制已中止：部分技能正文未加载（W_COPY）')).toBeInTheDocument()
     expect(host.getSkillTexts).toHaveBeenCalledWith(['alpha'], globalScope)
   })
 
@@ -489,7 +491,9 @@ describe('GroupsPage', { timeout: 60000 }, () => {
       const dialog = await screen.findByRole('dialog')
       await user.click(within(dialog).getByRole('button', { name: '复制生效内容' }))
 
-      expect(await screen.findByText('复制失败，请检查剪贴板权限')).toBeInTheDocument()
+      expect(
+        await screen.findByText('无法写入剪贴板，请检查浏览器权限（E_CLIPBOARD）'),
+      ).toBeInTheDocument()
     } finally {
       Reflect.deleteProperty(navigator, 'clipboard')
     }
@@ -508,7 +512,9 @@ describe('GroupsPage', { timeout: 60000 }, () => {
     renderPage({ hostPatch: { listStoreLocks: undefined } })
     await user.click(screen.getByRole('button', { name: '存储锁' }))
     const modal = await screen.findByRole('dialog')
-    expect(await within(modal).findByText('宿主未提供存储锁诊断接口')).toBeInTheDocument()
+    expect(
+      await within(modal).findByText('宿主未提供存储锁诊断接口（E_UNEXPECTED）'),
+    ).toBeInTheDocument()
   })
 
   it('keeps the lock read error visible', async () => {
@@ -522,7 +528,7 @@ describe('GroupsPage', { timeout: 60000 }, () => {
     })
     await user.click(screen.getByRole('button', { name: '存储锁' }))
     const modal = await screen.findByRole('dialog')
-    expect(await within(modal).findByText('读取失败')).toBeInTheDocument()
+    expect(await within(modal).findByText('读取失败（E_UNEXPECTED）')).toBeInTheDocument()
   })
 
   it('keeps the lock list when clearing fails', async () => {
@@ -557,7 +563,7 @@ describe('GroupsPage', { timeout: 60000 }, () => {
       within(entry).queryByRole('button', { name: '确认删除' }),
     )
     await user.click(within(confirm as HTMLElement).getByRole('button', { name: '确认删除' }))
-    expect(await screen.findByText('清理存储锁失败：清理失败')).toBeInTheDocument()
+    expect(await screen.findByText('清理存储锁失败：清理失败（E_UNEXPECTED）')).toBeInTheDocument()
     expect(within(modal).getByText('/store/.lock')).toBeInTheDocument()
   })
 

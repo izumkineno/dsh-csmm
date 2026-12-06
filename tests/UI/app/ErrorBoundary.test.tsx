@@ -21,7 +21,7 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>,
     )
     expect(screen.getByText('主内容区渲染出错了')).toBeInTheDocument()
-    expect(screen.getByText('boom')).toBeInTheDocument()
+    expect(screen.getByText('boom（E_UNEXPECTED）')).toBeInTheDocument()
     shouldThrow = false
     await user.click(screen.getByRole('button', { name: /重\s*试/ }))
     expect(screen.getByText('恢复了')).toBeInTheDocument()

@@ -43,15 +43,9 @@ export interface CommandQueue {
   setHost(host: CommandQueueHost): void
 }
 
-/** 保留 HostError 的 code：失败串同时带 code 与原始 message，便于 UI 映射成可执行提示。 */
+/** 失败命令统一用共享目录文案并保留错误码。 */
 function describeCommandError(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error)
-  const code =
-    error && typeof error === 'object' && typeof (error as { code?: unknown }).code === 'string'
-      ? (error as { code: string }).code.trim()
-      : ''
-  if (!code || message.startsWith(code)) return message
-  return code + ': ' + message
+  return formatHostError(error)
 }
 
 /**

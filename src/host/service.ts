@@ -31,6 +31,8 @@ import type {
   StoreLockInspection,
   WorkspaceRecord,
 } from '../shared/types'
+import { AppError } from '../shared/lib/errors'
+import { issueMessage, type IssueCode } from '../shared/issues'
 import {
   DEFAULT_COPY,
   chainFor,
@@ -59,13 +61,10 @@ import {
 import { applyServerSecretsPatch } from './mcp/tokens'
 import { secretsWriter } from './secretsWriter'
 
-export class ServiceError extends Error {
-  readonly code: string
-
-  constructor(code: string, message: string) {
-    super(message)
+export class ServiceError extends AppError {
+  constructor(code: IssueCode, message: string) {
+    super(code, message)
     this.name = 'ServiceError'
-    this.code = code
   }
 }
 
@@ -1135,7 +1134,7 @@ export class CsmmService {
       result.push({
         code: 'W_TRUST',
         severity: 'warning',
-        message: 'workspace is restricted until trusted',
+        message: issueMessage('W_TRUST'),
         scope: cloneScope(scope),
       })
     }
@@ -1144,7 +1143,7 @@ export class CsmmService {
       result.push({
         code: 'W_TOOL',
         severity: 'info',
-        message: `${denied} tool(s) disabled by the effective group`,
+        message: issueMessage('W_TOOL', `${denied} 个工具被生效配置集禁用`),
         scope: cloneScope(scope),
       })
     }
@@ -1153,7 +1152,7 @@ export class CsmmService {
       result.push({
         code: 'W_TOOL',
         severity: 'info',
-        message: `${shadowed} skill(s) shadowed by the effective group`,
+        message: issueMessage('W_TOOL', `${shadowed} 个技能被生效配置集遮蔽`),
         scope: cloneScope(scope),
       })
     }

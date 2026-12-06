@@ -10,6 +10,7 @@ import type {
   StoreLockFileStatus,
 } from '../shared/types'
 import type { ScopePaths } from './paths'
+import { AppError } from '../shared/lib/errors'
 
 export type StoreErrorCode =
   | 'E_SCHEMA'
@@ -18,11 +19,11 @@ export type StoreErrorCode =
   | 'E_REVISION'
   | 'E_APPLY'
 
-export class StoreError extends Error {
-  readonly code: StoreErrorCode
+export class StoreError extends AppError {
+  override readonly code: StoreErrorCode
 
   constructor(code: StoreErrorCode, message: string) {
-    super(message)
+    super(code, message)
     this.name = 'StoreError'
     this.code = code
   }

@@ -4,6 +4,7 @@
  * 这里不碰文件系统、不依赖 React 或宿主 API，供 host 与 UI 共用。
  */
 
+import { issueMessage } from './issues'
 import type { DshSkillDetail, SkillRecord } from './types'
 
 /** 单个技能正文的硬上限；超过即拒绝导入或编辑。 */
@@ -134,7 +135,10 @@ export function parseSkillMarkdown(raw: string, fallbackName: string): ParsedSki
         }
         fields.set(match[1], match[2])
       }
-      body = lines.slice(close + 1).join('\n').replace(/^\n/, '')
+      body = lines
+        .slice(close + 1)
+        .join('\n')
+        .replace(/^\n/, '')
     } else {
       warnings.push('frontmatter 未闭合，按正文处理')
     }
@@ -150,7 +154,7 @@ export function parseSkillMarkdown(raw: string, fallbackName: string): ParsedSki
   const rawName = nameValue ? unquote(nameValue).trim() : ''
   const displayName = rawName || fallbackName.trim() || 'skill'
   // frontmatter 明确给了名字时，只从它派生 ASCII 名；纯中文名归一化后为空则从 'skill' 起头。
-  const name = rawName ? (normalizeSkillName(rawName) || 'skill') : fallback
+  const name = rawName ? normalizeSkillName(rawName) || 'skill' : fallback
   const description = descriptionValue ? unquote(descriptionValue) : firstParagraph(body)
   const whenToUse = whenValue ? unquote(whenValue).trim() : ''
   const model = disableModel === undefined ? true : !booleanValue(disableModel, false)
@@ -211,7 +215,7 @@ export function selectSkillSources(entries: SkillSourceInput[]): SkillSourceSele
     seen.add(path)
 
     if (/\.zip$/i.test(path)) {
-      rejected.push({ path, reason: 'zip 暂不支持，请解压后导入' })
+      rejected.push({ path, reason: issueMessage('E_KIND', 'zip 暂不支持，请解压后导入') })
       continue
     }
     if (!isMarkdown(path)) continue
@@ -219,7 +223,10 @@ export function selectSkillSources(entries: SkillSourceInput[]): SkillSourceSele
     const slash = path.indexOf('/')
     if (slash < 0) {
       if (entry.size > MAX_SKILL_TEXT_BYTES) {
-        rejected.push({ path, reason: `技能文件超过 ${MAX_SKILL_TEXT_BYTES} 字节` })
+        rejected.push({
+          path,
+          reason: issueMessage('E_SKILL_TOO_LARGE', `技能文件超过 ${MAX_SKILL_TEXT_BYTES} 字节`),
+        })
         continue
       }
       picked.push({ path, size: entry.size, fallbackName: fallbackNameFor(path) })
@@ -244,15 +251,18 @@ export function selectSkillSources(entries: SkillSourceInput[]): SkillSourceSele
       } else {
         const reason =
           markdown.length === 0
-            ? '目录中没有 Markdown 技能文件'
-            : '目录下有多个 Markdown 候选，请保留一个 SKILL.md'
+            ? issueMessage('E_PARSE', '目录中没有 Markdown 技能文件')
+            : issueMessage('E_DUP', '目录下有多个 Markdown 候选，请保留一个 SKILL.md')
         for (const entry of list) rejected.push({ path: entry.path, reason })
         continue
       }
     }
 
     if (chosen.size > MAX_SKILL_TEXT_BYTES) {
-      rejected.push({ path: chosen.path, reason: `技能文件超过 ${MAX_SKILL_TEXT_BYTES} 字节` })
+      rejected.push({
+        path: chosen.path,
+        reason: issueMessage('E_SKILL_TOO_LARGE', `技能文件超过 ${MAX_SKILL_TEXT_BYTES} 字节`),
+      })
       continue
     }
     picked.push({

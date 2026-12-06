@@ -101,7 +101,9 @@ describe('planSkillImport', () => {
     )
 
     expect(plan.candidates.map((candidate) => candidate.path)).toEqual(['good.md'])
-    expect(plan.rejected).toEqual([{ path: 'pack.zip', reason: 'zip 暂不支持，请解压后导入' }])
+    expect(plan.rejected).toEqual([
+      { path: 'pack.zip', reason: 'zip 暂不支持，请解压后导入（E_KIND）' },
+    ])
   })
 
   it('skips an existing display name case-insensitively', () => {
@@ -112,7 +114,9 @@ describe('planSkillImport', () => {
     )
 
     expect(plan.candidates).toEqual([])
-    expect(plan.skipped).toEqual([{ path: 'alpha.md', reason: '已存在相同显示名「alpha 技能」' }])
+    expect(plan.skipped).toEqual([
+      { path: 'alpha.md', reason: '已存在相同显示名「alpha 技能」（W_DUP）' },
+    ])
   })
 
   it('skips an existing ASCII name', () => {
@@ -123,7 +127,7 @@ describe('planSkillImport', () => {
     )
 
     expect(plan.candidates).toEqual([])
-    expect(plan.skipped[0]?.reason).toBe('已存在同名技能「alpha」')
+    expect(plan.skipped[0]?.reason).toBe('已存在同名技能「alpha」（W_DUP）')
   })
 
   it('generates a unique ASCII name for a Chinese-only frontmatter name', () => {
@@ -216,6 +220,8 @@ describe('readSkillFileSources', () => {
     const result = await readSkillFileSources([good, bad])
 
     expect(result.sources).toEqual([{ path: 'folder/good.md', size: 4, text: '正文' }])
-    expect(result.rejected).toEqual([{ path: 'bad.md', reason: '读取失败：读取中断' }])
+    expect(result.rejected).toEqual([
+      { path: 'bad.md', reason: '读取失败：读取中断（E_SOURCE_MISSING）' },
+    ])
   })
 })

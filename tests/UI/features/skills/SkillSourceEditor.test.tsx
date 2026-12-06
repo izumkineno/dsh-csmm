@@ -114,7 +114,11 @@ describe('SkillSourceEditor', { timeout: 60000 }, () => {
     fireEvent.change(textarea, { target: { value: '本地保留版本' } })
     await user.click(screen.getByRole('button', { name: '保存源文件' }))
 
-    expect(await screen.findByText('源文件已在磁盘上变化')).toBeInTheDocument()
+    expect(
+      await screen.findByText(
+        '源文件已在磁盘上变化；已保留本地文本，请重新载入最新版本（W_SKILL_CONFLICT）',
+      ),
+    ).toBeInTheDocument()
     expect(host.saveDshSkillSource).toHaveBeenCalledTimes(1)
     expect(screen.getByText(/当前 bbbbbbbbbbbb/)).toBeInTheDocument()
     expect(screen.getByLabelText('SKILL.md 源文件')).toHaveValue('本地保留版本')
@@ -171,7 +175,9 @@ describe('SkillSourceEditor', { timeout: 60000 }, () => {
 
     fireEvent.change(textarea, { target: { value: '   ' } })
     await user.click(screen.getByRole('button', { name: '保存源文件' }))
-    expect((await screen.findAllByText('源文件正文不能为空')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('源文件正文不能为空（E_PAYLOAD）')).length).toBeGreaterThan(
+      0,
+    )
     expect(host.saveDshSkillSource).not.toHaveBeenCalled()
 
     fireEvent.change(textarea, { target: { value: 'x'.repeat(800001) } })

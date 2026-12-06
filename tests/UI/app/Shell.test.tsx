@@ -142,7 +142,9 @@ describe('AppShell', () => {
     )
 
     await user.click(screen.getByText('工作区一'))
-    expect(await screen.findByText('当前工作区尚未信任')).toBeInTheDocument()
+    expect(
+      await screen.findByText('工作区未受信任，当前处于受限模式（W_TRUST）'),
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: '信任此工作区' }))
     await user.click(await screen.findByRole('button', { name: '信任并加载' }))

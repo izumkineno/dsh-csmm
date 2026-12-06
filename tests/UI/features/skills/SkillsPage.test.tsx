@@ -279,7 +279,7 @@ describe('SkillsPage', { timeout: 60000 }, () => {
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: '确认停用' }))
 
-    expect(await within(dialog).findByText('策略写入失败')).toBeInTheDocument()
+    expect(await within(dialog).findByText('策略写入失败（E_UNEXPECTED）')).toBeInTheDocument()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: '确认停用' })).toBeEnabled()
   })
@@ -316,7 +316,7 @@ describe('SkillsPage', { timeout: 60000 }, () => {
       .mockResolvedValueOnce({ texts: { alpha: '重试后的正文' }, missing: [] })
     renderPage({ hostPatch: { getSkillTexts } })
 
-    expect(await screen.findByText('宿主不可达')).toBeInTheDocument()
+    expect(await screen.findByText('宿主不可达（E_UNEXPECTED）')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: '编辑' })).toHaveAttribute('aria-disabled', 'true')
     await user.click(screen.getByRole('button', { name: /重.?试/ }))
     expect(await screen.findByText('重试后的正文')).toBeInTheDocument()
@@ -453,7 +453,9 @@ describe('SkillsPage', { timeout: 60000 }, () => {
     await user.click(screen.getByRole('button', { name: /^保\s?存$/ }))
 
     await waitFor(() =>
-      expect(screen.getAllByText('保存技能失败：写入失败').length).toBeGreaterThan(0),
+      expect(screen.getAllByText('保存技能失败：写入失败（E_UNEXPECTED）').length).toBeGreaterThan(
+        0,
+      ),
     )
     expect(screen.getByLabelText('正文')).toHaveValue('更新后的正文')
     expect(screen.getByText(/未保存更改/)).toBeInTheDocument()
@@ -509,7 +511,7 @@ describe('SkillsPage', { timeout: 60000 }, () => {
     await user.click(screen.getByRole('button', { name: '删除技能' }))
     dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: '确认删除' }))
-    expect(await screen.findByText('删除技能失败：删除失败')).toBeInTheDocument()
+    expect(await screen.findByText('删除技能失败：删除失败（E_UNEXPECTED）')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: '技能详情' })).toBeInTheDocument()
     expect(screen.getByText('插件正文内容')).toBeInTheDocument()
   })

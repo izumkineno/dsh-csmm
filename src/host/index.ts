@@ -15,6 +15,7 @@ import { globalPaths, workspacePaths, type ScopePaths } from './paths'
 import { loadSections } from './sections'
 import { CsmmService, type SkillRegistryLike, type WorkspaceBinding } from './service'
 import { SkillsRefresher } from './skillsRefresh'
+import { hostLogger } from './logger'
 import { loadStore } from './store'
 import { listRegisteredPrompts, type SystemPromptAssembler } from './prompts'
 import type { McpRuntimeDoc } from './mcp/types'
@@ -118,7 +119,7 @@ export function apply(ctx: HostContext): void {
       } catch (error) {
         if (mcpRuntimeFailureLogged) throw error
         mcpRuntimeFailureLogged = true
-        process.stderr.write(`[csmm] MCP runtime unavailable: ${String(error)}\n`)
+        hostLogger.error('mcp.runtime_unavailable', 'MCP 运行时不可用', { error })
         throw error
       }
     },
@@ -146,7 +147,7 @@ export function apply(ctx: HostContext): void {
             }
           }
         } catch (error) {
-          process.stderr.write(`[csmm] agent/created failed: ${String(error)}\n`)
+          hostLogger.error('agent.register_failed', 'agent 注册失败', { error })
           return undefined
         }
       })()
@@ -183,7 +184,7 @@ export function apply(ctx: HostContext): void {
     // 探测，不得强制重载 store。
     if (!command.type.startsWith('mcp.')) return
     void runtimeApi.handleCommand(command).catch((error: unknown) => {
-      process.stderr.write(`[csmm] MCP runtime command failed: ${String(error)}\n`)
+      hostLogger.error('mcp.command_failed', 'MCP 运行时命令失败', { error })
     })
   }
 
@@ -415,7 +416,7 @@ async function loadMcpDocs(ctx: HostContext): Promise<McpRuntimeDoc[]> {
         doc: loadStore(workspacePaths(workspace.path, workspace.id)),
       })
     } catch (error) {
-      process.stderr.write(`[csmm] cannot read workspace MCP store: ${String(error)}\n`)
+      hostLogger.error('mcp.docs_load_failed', '读取工作区 MCP 配置失败', { error, workspace: workspace.id })
     }
   }
   return docs

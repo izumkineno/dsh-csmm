@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Alert, Button, Select, Space, Typography } from 'antd'
-import { formatHostError } from '../../shared/lib/errors'
+import { formatHostError, issueMessage } from '../../shared/lib/errors'
 import { isSameScope } from '../../shared/lib/scope'
 import { useNarrowDrawer } from '../../shared/hooks/useNarrowDrawer'
 import { useNarrowPanel } from '../../shared/hooks/useNarrowPanel'
@@ -257,7 +257,7 @@ export function PromptsPage() {
     if (!detail) return
     const ok = await copy(detail.text)
     if (ok) toast.success('已复制全文')
-    else toast.error('复制失败，请检查浏览器剪贴板权限')
+    else toast.error(issueMessage('E_CLIPBOARD'))
   }
 
   const configure = () => {

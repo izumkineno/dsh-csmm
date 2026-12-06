@@ -6,6 +6,7 @@ import { NextApp } from "../UI/app/NextApp";
 import { PanelRoot as NextPanelRoot } from "../UI/app/PanelRoot";
 import type { PanelBootState } from "../UI/app/Bootstrap";
 import { createPanelHost } from "../UI/data/host";
+import { clientLogger } from "./logger";
 
 export const PANEL_ID = "dsh-csmm";
 export const inject = ["slots"];
@@ -88,7 +89,7 @@ function safeRegister(name: string, register: () => (() => void) | void): () => 
   try {
     return register() ?? (() => {});
   } catch (error) {
-    console.error(`dsh-csmm: register ${name} failed`, error);
+    clientLogger.error("client.slot_register_failed", "面板槽位注册失败", { code: "E_CLIENT_REGISTER", error, slot: name });
     return () => {};
   }
 }

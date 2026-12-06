@@ -11,6 +11,7 @@ import { selectMainFocusRequest } from './state/selectors'
 import { useSession, useUiSelector } from './state/StateContext'
 import { usePanelNavigation } from './usePanelNavigation'
 import { useDshCatalogWarmup } from './useDshCatalogWarmup'
+import { issueMessage } from '../../shared/issues'
 import { useConfirm } from '../shared/hooks/useConfirm'
 import { useDirtyGuard } from '../shared/hooks/useDirtyGuard'
 import { useAnyDirty } from './DirtyState'
@@ -92,7 +93,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           className="csmm-trust-banner"
           type="warning"
           showIcon
-          title="当前工作区尚未信任"
+          title={issueMessage('W_TRUST')}
           description="未受信任时只读取全局层，当前工作区的提示词、技能与 MCP 不可编辑。"
           action={
             <Button size="small" type="primary" loading={queue.pending} onClick={handleTrust}>

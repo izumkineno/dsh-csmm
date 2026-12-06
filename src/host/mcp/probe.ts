@@ -72,7 +72,7 @@ export async function probeServer(request: ProbeRequest): Promise<McpProbeOutcom
     return {
       status: statusFromCode(runtimeError.code),
       code: runtimeError.code,
-      message: scrub(runtimeError.message, secretValues),
+      message: scrub(runtimeError.detail, secretValues) || runtimeError.code,
       toast: failureToast(statusFromCode(runtimeError.code)),
       toolCount: 0,
       tools: configured,

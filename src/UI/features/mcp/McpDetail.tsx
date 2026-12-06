@@ -12,6 +12,7 @@ import type { GroupRecord, McpServerEntry, Scope, ToolRecord } from '../../../sh
 import { useCopy } from '../../shared/hooks/useCopy'
 import { useToast } from '../../shared/hooks/useToast'
 import { formatNumber } from '../../shared/lib/format'
+import { issueMessage } from '../../shared/lib/errors'
 import { DetailHeader } from '../../shared/ui/DetailHeader'
 import { IconButton } from '../../shared/ui/IconButton'
 import { StatusTag } from '../../shared/ui/StatusTag'
@@ -75,7 +76,7 @@ export function McpDetail({
   const copyRaw = async () => {
     const ok = await copy(rawText)
     if (ok) toast.success('已复制服务器原文')
-    else toast.error('复制失败，请检查浏览器剪贴板权限')
+    else toast.error(issueMessage('E_CLIPBOARD'))
   }
   return (
     <div className="csmm-mcp-detail" data-server-key={entry.serverKey}>

@@ -20,15 +20,17 @@ import type {
   StoreLockClearResult,
   StoreLockInspection,
 } from '../shared/types'
+import { isIssueCode, type IssueCode } from '../shared/issues'
+import { issueMessage } from '../shared/lib/errors'
 
 const ROUTE = '/dsh-csmm/rpc'
 
 /** 失败的宿主 RPC，保留宿主错误码与 HTTP 状态。 */
 export class HostError extends Error {
-  readonly code: string
+  readonly code: IssueCode
   readonly status: number | undefined
 
-  constructor(code: string, status: number | undefined, message: string) {
+  constructor(code: IssueCode, status: number | undefined, message: string) {
     super(message)
     this.name = 'HostError'
     this.code = code
@@ -70,18 +72,10 @@ export async function requestRpc(
     payload = {}
   }
   if (!response.ok || payload.ok === false) {
-    if (payload.error?.code) {
-      throw new HostError(
-        payload.error.code,
-        response.status,
-        payload.error.message ?? 'RPC failed',
-      )
-    }
-    throw new HostError(
-      'E_HTTP',
-      response.status,
-      payload.error?.message ?? (raw || `RPC failed: ${response.status}`),
-    )
+    const code: IssueCode = isIssueCode(payload.error?.code) ? payload.error.code : 'E_HTTP'
+    const message =
+      payload.error?.message ?? (raw || issueMessage('E_HTTP', `HTTP ${response.status}`))
+    throw new HostError(code, response.status, message)
   }
   return payload
 }
@@ -137,12 +131,14 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
   }
 
   const requireCurrent = (): Snapshot => {
-    if (!current) throw new HostError('E_STATE', undefined, '宿主快照尚未加载')
+    if (!current) throw new HostError('E_STATE', undefined, issueMessage('E_STATE', '宿主快照尚未加载'))
     return current
   }
 
   const applySnapshot = (result: RpcResponse): Snapshot => {
-    if (!result.snapshot) throw new Error('snapshot missing from response')
+    if (!result.snapshot) {
+      throw new HostError('E_PROTOCOL', undefined, issueMessage('E_PROTOCOL', 'snapshot missing from response'))
+    }
     current = result.snapshot
     return result.snapshot
   }
@@ -184,7 +180,9 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
     },
     async testConnection(server: McpServerRecord): Promise<McpProbeOutcome> {
       const result = await requestRpc({ method: 'testConnection', server, workspaceRoot: root })
-      if (!result.outcome) throw new Error('outcome missing from response')
+      if (!result.outcome) {
+        throw new HostError('E_PROTOCOL', undefined, issueMessage('E_PROTOCOL', 'outcome missing from response'))
+      }
       return result.outcome
     },
     async listPrompts(sessionId?: string, presetId?: string): Promise<PromptSectionView[]> {
@@ -198,13 +196,15 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
     },
     async listDshSkills(scope?: Scope): Promise<SkillCatalogResult> {
       const result = await requestRpc({ method: 'skillCatalog', scope, workspaceRoot: root })
-      if (!result.catalog) throw new Error('catalog missing from response')
+      if (!result.catalog) {
+        throw new HostError('E_PROTOCOL', undefined, issueMessage('E_PROTOCOL', 'catalog missing from response'))
+      }
       return result.catalog
     },
     async getSkillTexts(names: string[], scope?: Scope): Promise<SkillTextsResult> {
       const result = await requestRpc({ method: 'skillTexts', names, scope, workspaceRoot: root })
       if (!result.texts || !result.missing) {
-        throw new HostError('E_PROTOCOL', undefined, 'texts missing from response')
+        throw new HostError('E_PROTOCOL', undefined, issueMessage('E_PROTOCOL', 'texts missing from response'))
       }
       return { texts: result.texts, missing: result.missing }
     },
@@ -215,7 +215,9 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
         scope,
         workspaceRoot: root,
       })
-      if (!result.detail) throw new Error('detail missing from response')
+      if (!result.detail) {
+        throw new HostError('E_PROTOCOL', undefined, issueMessage('E_PROTOCOL', 'detail missing from response'))
+      }
       return result.detail
     },
     async saveDshSkillSource(
@@ -235,7 +237,9 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
         text,
         expectedSha256,
       })
-      if (!result.saved) throw new HostError('E_PROTOCOL', undefined, 'saved missing from response')
+      if (!result.saved) {
+        throw new HostError('E_PROTOCOL', undefined, issueMessage('E_PROTOCOL', 'saved missing from response'))
+      }
       return result.saved
     },
     async listDshSkillBackups(name: string, scope: Scope): Promise<SkillSourceBackupsResult> {
@@ -249,7 +253,7 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
         workspaceRoot: root,
       })
       if (!result.backups) {
-        throw new HostError('E_PROTOCOL', undefined, 'backups missing from response')
+        throw new HostError('E_PROTOCOL', undefined, issueMessage('E_PROTOCOL', 'backups missing from response'))
       }
       return result.backups
     },
@@ -271,13 +275,15 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
         expectedSha256,
       })
       if (!result.restored) {
-        throw new HostError('E_PROTOCOL', undefined, 'restored missing from response')
+        throw new HostError('E_PROTOCOL', undefined, issueMessage('E_PROTOCOL', 'restored missing from response'))
       }
       return result.restored
     },
     async listStoreLocks(scope?: Scope): Promise<StoreLockInspection[]> {
       const result = await requestRpc({ method: 'storeLocks', scope, workspaceRoot: root })
-      if (!result.locks) throw new HostError('E_PROTOCOL', undefined, 'locks missing from response')
+      if (!result.locks) {
+        throw new HostError('E_PROTOCOL', undefined, issueMessage('E_PROTOCOL', 'locks missing from response'))
+      }
       return result.locks
     },
     async clearStoreLock(
@@ -293,7 +299,7 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
         workspaceRoot: root,
       })
       if (result.cleared === undefined) {
-        throw new HostError('E_PROTOCOL', undefined, 'cleared missing from response')
+        throw new HostError('E_PROTOCOL', undefined, issueMessage('E_PROTOCOL', 'cleared missing from response'))
       }
       return { cleared: result.cleared }
     },

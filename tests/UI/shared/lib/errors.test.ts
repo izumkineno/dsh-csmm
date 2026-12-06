@@ -34,8 +34,8 @@ describe('formatHostError', () => {
   })
 
   it('falls back for empty and primitive errors', () => {
-    expect(formatHostError(null)).toBe('未知错误')
-    expect(formatHostError('boom')).toBe('boom')
-    expect(formatHostError(42)).toBe('42')
+    expect(formatHostError(null)).toBe('发生未预期错误，请重试（E_UNEXPECTED）')
+    expect(formatHostError('boom')).toBe('boom（E_UNEXPECTED）')
+    expect(formatHostError(42)).toBe('42（E_UNEXPECTED）')
   })
 })

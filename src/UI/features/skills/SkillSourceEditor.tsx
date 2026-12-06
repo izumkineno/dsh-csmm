@@ -8,7 +8,11 @@ import { useCopy } from '../../shared/hooks/useCopy'
 import { useRegisterDirty } from '../../app/DirtyState'
 import { useConfirm } from '../../shared/hooks/useConfirm'
 import { useToast } from '../../shared/hooks/useToast'
-import { formatHostError } from '../../shared/lib/errors'
+import {
+  formatHostError,
+  issueMessage,
+  errorCode as sharedErrorCode,
+} from '../../shared/lib/errors'
 import { usePanelHost } from '../../app/PanelHostProvider'
 import { SkillBackups } from './SkillBackups'
 
@@ -44,16 +48,6 @@ export interface SkillSourceEditorProps {
   /** 全局来源的复制入口；未提供时不显示。 */
   onCopyToWorkspace?: () => void
   copyingToWorkspace?: boolean
-}
-
-function errorCode(error: unknown): string | null {
-  if (error && typeof error === 'object') {
-    const code = (error as { code?: unknown }).code
-    if (typeof code === 'string' && code.trim()) return code.trim()
-  }
-  const message = errorMessage(error)
-  const match = /\b(E_[A-Z][A-Z0-9_]*)\b/.exec(message)
-  return match ? match[1] : null
 }
 
 function errorMessage(error: unknown): string {
@@ -149,14 +143,18 @@ export function SkillSourceEditor({
   const save = useCallback(async () => {
     if (!editable || !dirty || status === 'saving' || !current.sha256) return
     if (!raw.trim()) {
+      const message = issueMessage('E_PAYLOAD', '源文件正文不能为空')
       setStatus('error')
-      setError('源文件正文不能为空')
-      toast.error('源文件正文不能为空')
+      setError(message)
+      toast.error(message)
       return
     }
     const bytes = byteLengthUtf8(raw)
     if (bytes > MAX_SKILL_TEXT_BYTES) {
-      const message = '源文件超过 ' + MAX_SKILL_TEXT_BYTES.toLocaleString() + ' 字节，未保存'
+      const message = issueMessage(
+        'E_SKILL_TOO_LARGE',
+        '源文件超过 ' + MAX_SKILL_TEXT_BYTES.toLocaleString() + ' 字节，未保存',
+      )
       setStatus('error')
       setError(message)
       toast.error(message)
@@ -174,12 +172,17 @@ export function SkillSourceEditor({
       toast.success('源文件已保存；当前会话已加载的正文不会自动刷新，重开会话后读取新正文')
     } catch (caught) {
       if (!alive.current) return
-      if (errorCode(caught) === 'E_SKILL_CONFLICT') {
+      if (sharedErrorCode(caught) === 'E_SKILL_CONFLICT') {
         const sha = /([0-9a-f]{64})/i.exec(errorMessage(caught))?.[1] ?? current.sha256
         setStatus('conflict')
         setConflictSha(sha)
         setError(null)
-        toast.warning('源文件已在磁盘上变化；已保留本地文本，请重新载入最新版本')
+        toast.warning(
+          issueMessage(
+            'W_SKILL_CONFLICT',
+            '源文件已在磁盘上变化；已保留本地文本，请重新载入最新版本',
+          ),
+        )
         return
       }
       const message = formatHostError(caught)
@@ -245,7 +248,7 @@ export function SkillSourceEditor({
   const copyMine = async () => {
     const ok = await copy(raw)
     if (ok) toast.success('已复制我的版本')
-    else toast.error('复制失败，请手动选中文本复制')
+    else toast.error(issueMessage('E_CLIPBOARD', '复制失败，请手动选中文本复制'))
   }
 
   return (

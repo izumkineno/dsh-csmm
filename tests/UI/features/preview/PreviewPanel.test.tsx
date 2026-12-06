@@ -32,7 +32,7 @@ describe('PreviewPanel', { timeout: 60000 }, () => {
     )
 
     expect(screen.getByText('预览数据读取失败')).toBeInTheDocument()
-    expect(screen.getByText('宿主不可达')).toBeInTheDocument()
+    expect(screen.getByText('宿主不可达（E_UNEXPECTED）')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /重.?试/ }))
     expect(onRetry).toHaveBeenCalledTimes(1)
   })

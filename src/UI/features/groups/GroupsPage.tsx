@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Alert, Button, Empty, Select, Space, Typography } from 'antd'
 import type { GroupRecord } from '../../../shared/types'
 import { activationImpact } from '../../../shared/group'
-import { formatHostError } from '../../shared/lib/errors'
+import { formatHostError, issueMessage } from '../../shared/lib/errors'
 import { isSameScope, scopeKey as scopeId } from '../../shared/lib/scope'
 import { useNarrowDrawer } from '../../shared/hooks/useNarrowDrawer'
 import { useNarrowPanel } from '../../shared/hooks/useNarrowPanel'
@@ -210,23 +210,23 @@ export function GroupsPage() {
           result.missing.length > 0 ||
           names.some((name) => typeof result.texts[name] !== 'string')
         ) {
-          toast.warning('复制已中止：部分技能正文未加载')
+          toast.warning(issueMessage('W_COPY', '复制已中止：部分技能正文未加载'))
           return
         }
         texts = result.texts
       }
       const text = buildEffectiveText(previewModel, texts)
       if (text === null) {
-        toast.warning('复制已中止：部分技能正文未加载')
+        toast.warning(issueMessage('W_COPY', '复制已中止：部分技能正文未加载'))
         return
       }
       if (!text.trim()) {
-        toast.warning('没有可复制的生效内容')
+        toast.warning(issueMessage('W_COPY', '没有可复制的生效内容'))
         return
       }
       const copied = await copy(text)
       if (copied) toast.success('已复制生效内容')
-      else toast.error('复制失败，请检查剪贴板权限')
+      else toast.error(issueMessage('E_CLIPBOARD'))
     } catch (failure) {
       toast.error('复制生效内容失败：' + formatHostError(failure))
     } finally {

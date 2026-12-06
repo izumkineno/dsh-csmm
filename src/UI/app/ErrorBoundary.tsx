@@ -2,6 +2,8 @@
 
 import { Button, Result } from 'antd'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { formatHostError } from '../shared/lib/errors'
+import { uiLogger } from '../shared/lib/logger'
 
 interface Props {
   title?: string
@@ -13,7 +15,7 @@ interface State {
 }
 
 function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
+  return formatHostError(error)
 }
 
 /** 列级错误边界：单列渲染失败不拖垮整个面板。 */
@@ -25,7 +27,11 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo): void {
-    console.error('面板区域渲染失败', error, info.componentStack)
+    uiLogger.error('ui.render_failed', '面板区域渲染失败', {
+      code: 'E_UI_RENDER',
+      error,
+      details: { componentStack: info.componentStack ?? '' },
+    })
   }
 
   private reset = (): void => {

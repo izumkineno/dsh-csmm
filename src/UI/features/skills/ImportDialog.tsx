@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { InboxOutlined } from '@ant-design/icons'
 import { Alert, Button, List, Modal, Space, Tag, Typography, Upload } from 'antd'
 import type { Scope, SkillSummary } from '../../../shared/types'
-import { formatHostError } from '../../shared/lib/errors'
+import { formatHostError, issueMessage } from '../../shared/lib/errors'
 import { planSkillImport, readSkillFileSources, type ImportPlan } from './importSkills'
 
 export interface ImportDialogProps {
@@ -139,7 +139,7 @@ export function ImportDialog({
           <Alert
             type="warning"
             showIcon
-            title="当前工作区未受信任"
+            title={issueMessage('W_TRUST')}
             description="信任后才能导入技能；请点击顶部的“信任此工作区”。"
           />
         ) : null}

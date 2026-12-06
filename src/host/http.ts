@@ -9,7 +9,8 @@ import type {
   RpcRequest,
   Scope,
 } from '../shared/types'
-import { MCP_ERROR_HTTP } from './mcp/errors'
+import { AppError, issueMessage, toAppError } from '../shared/lib/errors'
+import type { IssueCode } from '../shared/issues'
 import { redactSecretsText } from './mcp/tokens'
 import type { CsmmService } from './service'
 
@@ -199,34 +200,29 @@ async function withSkillService<T>(
 
 /** testConnection 总是返回 200 和结构化结果，即使是抛出的失败。 */
 function outcomeFromError(error: unknown): McpProbeOutcome {
-  const code = (error as { code?: string }).code
-  const message = redactSecretsText((error as Error)?.message ?? String(error))
+  const normalized = toAppError(error, 'E_MCP_INTERNAL')
+  const code = normalized.code.startsWith('E_MCP_')
+    ? (normalized.code as McpProbeOutcome['code'])
+    : 'E_MCP_INTERNAL'
+  const detail = redactSecretsText(normalized.detail)
   return {
     status: 'error',
+    code,
     tools: [],
     toolCount: 0,
     latencyMs: 0,
-    message,
+    message: detail || code || 'E_MCP_INTERNAL',
     toast: '连接测试失败',
-    ...(code ? { code: code as McpProbeOutcome['code'] } : {}),
   }
 }
 
 function mapServiceError(error: unknown): RpcResult {
-  const code = (error as { code?: string }).code ?? 'E_APPLY'
-  const message = redactSecretsText((error as Error).message ?? String(error))
-  if (['E_PAYLOAD', 'E_SKILL_TOO_LARGE', 'E_SKILL_ENCODING', 'E_SCHEMA', 'E_PARSE'].includes(code)) {
-    return fail(400, code, message)
-  }
-  if (['E_WORKSPACE_UNTRUSTED', 'E_SOURCE_READONLY', 'E_PATH_ESCAPE', 'E_TRUST'].includes(code)) {
-    return fail(403, code, message)
-  }
-  if (['E_NOT_FOUND', 'E_SOURCE_MISSING'].includes(code)) return fail(404, code, message)
-  if (['E_SKILL_CONFLICT', 'E_REVISION'].includes(code)) return fail(409, code, message)
-  if (code === 'E_LOCKED') return fail(423, code, message)
-  const mcpStatus = MCP_ERROR_HTTP[code as keyof typeof MCP_ERROR_HTTP]
-  if (mcpStatus !== undefined) return fail(mcpStatus, code, message)
-  return fail(500, code, message)
+  const normalized = toAppError(error)
+  return fail(
+    normalized.httpStatus,
+    normalized.code,
+    redactSecretsText(normalized.detail),
+  )
 }
 
 export function createRpcHandler(
@@ -238,25 +234,41 @@ export function createRpcHandler(
       res.end(JSON.stringify(body))
     }
     if (req.method !== 'POST') {
-      send(405, { ok: false, error: { code: 'E_PROFILE', message: 'method not allowed' } })
+      send(405, { ok: false, error: { code: 'E_METHOD', message: issueMessage('E_METHOD') } })
+      return
+    }
+    let parsed: RpcRequest & { workspaceRoot?: string }
+    try {
+      const raw = await readBody(req)
+      parsed = JSON.parse(raw) as RpcRequest & { workspaceRoot?: string }
+    } catch (error) {
+      const app = error instanceof AppError
+        ? error
+        : new AppError('E_PARSE', error instanceof Error ? error.message : String(error))
+      send(app.httpStatus, {
+        ok: false,
+        error: { code: app.code, message: app.message },
+      })
       return
     }
     try {
-      const raw = await readBody(req)
-      const parsed = JSON.parse(raw) as RpcRequest & { workspaceRoot?: string }
       const result = await handleRpc(deps, parsed)
       send(result.status, result.body)
     } catch (error) {
-      send(400, {
+      const app = toAppError(error)
+      send(app.httpStatus, {
         ok: false,
-        error: { code: 'E_PARSE', message: (error as Error).message ?? 'bad request' },
+        error: { code: app.code, message: app.message },
       })
     }
   }
 }
 
-function fail(status: number, code: string, message: string): RpcResult {
-  return { status, body: { ok: false, error: { code, message } } }
+function fail(status: number, code: IssueCode, detail?: string): RpcResult {
+  return {
+    status,
+    body: { ok: false, error: { code, message: issueMessage(code, detail) } },
+  }
 }
 
 async function readBody(req: IncomingMessage): Promise<string> {
@@ -265,7 +277,9 @@ async function readBody(req: IncomingMessage): Promise<string> {
   for await (const chunk of req) {
     const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
     size += buffer.length
-    if (size > MAX_BODY_BYTES) throw new Error('request body too large')
+    if (size > MAX_BODY_BYTES) {
+      throw new AppError('E_PAYLOAD', `请求体超过 ${MAX_BODY_BYTES} 字节`)
+    }
     chunks.push(buffer)
   }
   return Buffer.concat(chunks).toString('utf8')

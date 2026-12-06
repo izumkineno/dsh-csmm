@@ -205,7 +205,7 @@ describe('PromptsPage', { timeout: 60000 }, () => {
     await user.click(within(dialog).getByRole('button', { name: /保.?存/ }))
 
     await waitFor(() => expect(host.send).toHaveBeenCalledTimes(1))
-    expect(await screen.findByText('模拟写入失败')).toBeInTheDocument()
+    expect(await screen.findByText('模拟写入失败（E_UNEXPECTED）')).toBeInTheDocument()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(
       within(screen.getByRole('dialog')).getByPlaceholderText('例如 代码审查口径'),

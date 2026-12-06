@@ -15,7 +15,7 @@ import {
   buildWorkspaceSkillFromDsh,
   byteLengthUtf8,
 } from '../../../shared/skillMarkdown'
-import { formatHostError } from '../../shared/lib/errors'
+import { formatHostError, issueMessage } from '../../shared/lib/errors'
 import { isSameScope } from '../../shared/lib/scope'
 import { useNarrowDrawer } from '../../shared/hooks/useNarrowDrawer'
 import { useNarrowPanel } from '../../shared/hooks/useNarrowPanel'
@@ -382,7 +382,7 @@ export function SkillsPage() {
     if (!uniqueNames.length) return
     const current = scopeRef.current
     if (current.kind !== scope.kind || (current.id ?? null) !== (scope.id ?? null)) {
-      toast.error('作用域已切换，未新建配置集；请切回原作用域后重试')
+      toast.error(issueMessage('E_STATE', '作用域已切换，未新建配置集；请切回原作用域后重试'))
       return
     }
     const group: GroupRecord = {
@@ -424,7 +424,7 @@ export function SkillsPage() {
   ) => {
     const current = scopeRef.current
     if (current.kind !== scope.kind || (current.id ?? null) !== (scope.id ?? null)) {
-      toast.error('作用域已切换，未加入配置集；请切回原作用域后重试')
+      toast.error(issueMessage('E_STATE', '作用域已切换，未加入配置集；请切回原作用域后重试'))
       return
     }
     const existing = new Set(
@@ -433,7 +433,7 @@ export function SkillsPage() {
     const additions = [...new Set(names)].filter((name) => !existing.has(name))
     if (!additions.length) {
       const message = savedNote + '，已在配置集「' + group.name + '」中' + failedNote
-      if (failedNote) toast.warning(message)
+      if (failedNote) toast.warning(issueMessage('W_PARTIAL', message))
       else toast.success(message)
       return
     }
@@ -456,7 +456,7 @@ export function SkillsPage() {
         return
       }
       const message = savedNote + '，已加入配置集「' + group.name + '」' + failedNote
-      if (failedNote) toast.warning(message)
+      if (failedNote) toast.warning(issueMessage('W_PARTIAL', message))
       else toast.success(message)
     } catch (caught) {
       toast.action(
@@ -486,7 +486,7 @@ export function SkillsPage() {
       const saved = plan.candidates.filter((_, index) => !failedIndexes.has(index))
       const failed = plan.candidates.filter((_, index) => failedIndexes.has(index))
       if (!saved.length) {
-        const detail = result.failed[0]?.error ?? '宿主没有写入任何技能'
+        const detail = result.failed[0]?.error ?? issueMessage('E_STATE', '宿主没有写入任何技能')
         toast.error('导入技能失败：' + detail)
         return
       }
@@ -531,7 +531,7 @@ export function SkillsPage() {
   const copyPath = async (path: string) => {
     const ok = await copy(path)
     if (ok) toast.success('已复制技能路径')
-    else toast.error('复制失败，请检查浏览器剪贴板权限')
+    else toast.error(issueMessage('E_CLIPBOARD'))
   }
 
   const changeDraft = (patch: Partial<SkillDraft>) => {
@@ -558,7 +558,10 @@ export function SkillsPage() {
       try {
         const bytes = byteLengthUtf8(pluginDraft.text)
         if (bytes > MAX_SKILL_TEXT_BYTES) {
-          const message = '技能正文超过 ' + MAX_SKILL_TEXT_BYTES + ' 字节，未保存；请精简后再试'
+          const message = issueMessage(
+            'E_SKILL_TOO_LARGE',
+            '技能正文超过 ' + MAX_SKILL_TEXT_BYTES + ' 字节，未保存；请精简后再试',
+          )
           setSaveError(message)
           toast.error(message)
           return
@@ -710,7 +713,7 @@ export function SkillsPage() {
       }
       const before = detail.sha256 ?? (await sha256Text(detail.content))
       if (!before) {
-        toast.error('无法校验源技能 SHA-256，已取消复制')
+        toast.error(issueMessage('E_STATE', '无法校验源技能 SHA-256，已取消复制'))
         return
       }
       const skill = {
@@ -736,11 +739,10 @@ export function SkillsPage() {
         : undefined
       if (!after || after !== before) {
         const rollback = await queue.run([deleteSkillCommand(scope, dsh.name)])
-        toast.error(
-          rollback.failed.length
-            ? '副本已保存但源已变化，请手动删除副本'
-            : '源技能在复制期间被修改，已撤销副本，请重试',
-        )
+        const conflictDetail = rollback.failed.length
+          ? '副本已保存但源已变化，请手动删除副本'
+          : '源技能在复制期间被修改，已撤销副本，请重试'
+        toast.error(issueMessage('E_SKILL_CONFLICT', conflictDetail))
         return
       }
       await refresh()
@@ -776,7 +778,7 @@ export function SkillsPage() {
       })
       if (!ok) return
       if (!pluginBase) {
-        toast.error('技能正文未加载，未做修改')
+        toast.error(issueMessage('E_STATE', '技能正文未加载，未做修改'))
         return
       }
       const record = {
@@ -805,7 +807,7 @@ export function SkillsPage() {
     })
     if (!ok) return
     if (!pluginBase) {
-      toast.error('技能正文未加载，未做修改')
+      toast.error(issueMessage('E_STATE', '技能正文未加载，未做修改'))
       return
     }
     const removed = skillRecordFromDraft(plugin, pluginBase, scope, byteLengthUtf8(pluginBase.text))

@@ -4,6 +4,7 @@ import { Alert, Checkbox, Descriptions, Space, Tag, Typography } from 'antd'
 import { useMemo, type ReactNode } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { issueMessage } from '../lib/errors'
 import { parseFrontmatter, type FrontmatterData, type FrontmatterValue } from '../lib/frontmatter'
 
 export interface MarkdownViewProps {
@@ -164,7 +165,7 @@ export function MarkdownView({
           className="csmm-md-meta-error"
           type="warning"
           showIcon
-          title="frontmatter 解析失败"
+          title={issueMessage('W_PARSE')}
           description={`${parsed.error}；已按整段正文显示。`}
         />
       ) : null}

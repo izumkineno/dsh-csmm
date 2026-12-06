@@ -1,5 +1,7 @@
 /** host、RPC 与 UI 共享的领域类型。 */
 
+import type { IssueCode, IssueSeverity } from './issues'
+
 export type ScopeKind = 'global' | 'workspace'
 
 export interface Scope {
@@ -304,21 +306,11 @@ export interface Bootstrap {
   copy: CopyStrings
 }
 
-export type DiagnosticCode =
-  | 'E_SCHEMA'
-  | 'E_PARSE'
-  | 'E_DUP'
-  | 'E_KIND'
-  | 'E_PAYLOAD'
-  | 'E_LOCKED'
-  | 'E_APPLY'
-  | 'E_PROFILE'
-  | 'W_TRUST'
-  | 'W_TOOL'
+export type DiagnosticCode = IssueCode
 
 export interface Diagnostic {
   code: DiagnosticCode
-  severity: 'error' | 'warning' | 'info'
+  severity: IssueSeverity
   message: string
   scope?: Scope
   entity?: string
@@ -451,7 +443,8 @@ export interface RpcRequest {
 }
 
 export interface RpcError {
-  code: string
+  /** 已登记的 IssueCode；传输层保证不会把未知码泄漏给 UI。 */
+  code: IssueCode
   message: string
   details?: unknown
 }
@@ -460,17 +453,8 @@ export interface RpcError {
  * MCP 管理器契约：存储配置与按需健康快照。
  * ------------------------------------------------------------------------- */
 
-/** MCP 运行时统一错误码；HTTP 映射在 src/host/mcp/errors.ts。 */
-export type McpErrorCode =
-  | 'E_MCP_TRANSPORT'
-  | 'E_MCP_TIMEOUT'
-  | 'E_MCP_AUTH'
-  | 'E_MCP_SECRET'
-  | 'E_MCP_NOT_FOUND'
-  | 'E_MCP_WORKSPACE_UNTRUSTED'
-  | 'E_MCP_LIMIT'
-  | 'E_MCP_CANCELLED'
-  | 'E_MCP_INTERNAL'
+/** MCP 运行时错误码；级别、HTTP 状态与文案统一来自 src/shared/issues.ts。 */
+export type McpErrorCode = Extract<IssueCode, `E_MCP_${string}`>
 
 export interface McpServerInfo {
   name: string

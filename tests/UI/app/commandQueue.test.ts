@@ -78,7 +78,11 @@ describe('createCommandQueue', () => {
     expect(send).toHaveBeenCalledTimes(2)
     expect(result.applied).toBe(1)
     expect(result.failed).toEqual([
-      { index: 1, command: command('b'), error: 'E_LOCKED: storage busy' },
+      {
+        index: 1,
+        command: command('b'),
+        error: '存储锁被占用或残留；稍后重试，或打开顶部「存储锁」检查（E_LOCKED）',
+      },
     ])
     expect(load).toHaveBeenCalledTimes(1)
   })
@@ -220,6 +224,6 @@ describe('createCommandQueue', () => {
 
     expect(result.applied).toBe(1)
     expect(result.failed).toEqual([])
-    expect(onRefreshError).toHaveBeenCalledWith('read failed（E_STATE）')
+    expect(onRefreshError).toHaveBeenCalledWith('宿主状态未就绪，请刷新后重试（E_STATE）')
   })
 })

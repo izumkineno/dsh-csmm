@@ -1,5 +1,6 @@
 /** 浏览器文件/目录读取与技能导入解析。 */
 
+import { issueMessage } from '../../../shared/issues'
 import type { Scope, SkillRecord, SkillSummary } from '../../../shared/types'
 import {
   MAX_SKILL_TEXT_BYTES,
@@ -67,7 +68,10 @@ export function planSkillImport(
   for (const picked of selection.picked) {
     const source = byPath.get(picked.path)
     if (!source) {
-      rejected.push({ path: picked.path, reason: '读取失败：缺少文件内容' })
+      rejected.push({
+        path: picked.path,
+        reason: issueMessage('E_SOURCE_MISSING', '读取失败：缺少文件内容'),
+      })
       continue
     }
     let parsed
@@ -76,24 +80,36 @@ export function planSkillImport(
     } catch (error) {
       rejected.push({
         path: picked.path,
-        reason: '解析失败：' + (error instanceof Error ? error.message : String(error)),
+        reason: issueMessage(
+          'E_PARSE',
+          '解析失败：' + (error instanceof Error ? error.message : String(error)),
+        ),
       })
       continue
     }
     const labelKey = parsed.displayName.toLowerCase()
     if (existingLabels.has(labelKey)) {
-      skipped.push({ path: picked.path, reason: '已存在相同显示名「' + parsed.displayName + '」' })
+      skipped.push({
+        path: picked.path,
+        reason: issueMessage('W_DUP', '已存在相同显示名「' + parsed.displayName + '」'),
+      })
       continue
     }
     if (parsed.name === parsed.displayName && existingNames.has(parsed.name)) {
-      skipped.push({ path: picked.path, reason: '已存在同名技能「' + parsed.name + '」' })
+      skipped.push({
+        path: picked.path,
+        reason: issueMessage('W_DUP', '已存在同名技能「' + parsed.name + '」'),
+      })
       continue
     }
     const bytes = byteLengthUtf8(parsed.text)
     if (bytes > MAX_SKILL_TEXT_BYTES) {
       rejected.push({
         path: picked.path,
-        reason: '正文超过 ' + MAX_SKILL_TEXT_BYTES + ' 字节（' + bytes + ' 字节）',
+        reason: issueMessage(
+          'E_SKILL_TOO_LARGE',
+          '正文超过 ' + MAX_SKILL_TEXT_BYTES + ' 字节（' + bytes + ' 字节）',
+        ),
       })
       continue
     }
@@ -134,7 +150,10 @@ export async function readSkillFileSources(files: readonly File[]): Promise<Skil
     } catch (error) {
       rejected.push({
         path,
-        reason: '读取失败：' + (error instanceof Error ? error.message : String(error)),
+        reason: issueMessage(
+          'E_SOURCE_MISSING',
+          '读取失败：' + (error instanceof Error ? error.message : String(error)),
+        ),
       })
     }
   }

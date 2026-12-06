@@ -5,7 +5,7 @@ import { EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Button, Space, Typography } from 'antd'
 import type { GroupRecord, McpServerEntry } from '../../../shared/types'
 import { serverKey } from '../../../shared/types'
-import { formatHostError } from '../../shared/lib/errors'
+import { formatHostError, issueMessage } from '../../shared/lib/errors'
 import { useNarrowDrawer } from '../../shared/hooks/useNarrowDrawer'
 import { useNarrowPanel } from '../../shared/hooks/useNarrowPanel'
 import { useCommandQueue } from '../../shared/hooks/useCommandQueue'
@@ -236,7 +236,7 @@ export function McpPage() {
 
   const test = async (entry: McpServerEntry) => {
     if (entry.enabled === false) {
-      toast.warning('服务器已停用，启用后才能探测')
+      toast.warning(issueMessage('W_MCP_DISABLED'))
       return
     }
     const targetKey = entry.serverKey
@@ -249,7 +249,13 @@ export function McpPage() {
       clearProbeStale(targetKey)
       if (scopeRef.current !== viewSignature) return
       if (outcome.status === 'connected') toast.success(outcome.toast || '连接成功')
-      else toast.error(outcome.toast || outcome.message || '连接失败')
+      else
+        toast.error(
+          issueMessage(
+            outcome.code ?? 'E_MCP_INTERNAL',
+            outcome.message || outcome.toast || '连接失败',
+          ),
+        )
     } catch (caught) {
       const message = formatHostError(caught)
       dispatch({
