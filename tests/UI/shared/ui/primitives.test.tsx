@@ -22,6 +22,20 @@ describe('shared UI primitives', () => {
     expect(screen.getByRole('button', { name: '删除服务器' })).toBeInTheDocument()
   })
 
+  it('IconButton shows the hint instead of a native title tooltip', async () => {
+    const user = userEvent.setup()
+    renderInTheme(<IconButton label="测试连接" hint="通过宿主真实探测" icon={<DeleteOutlined />} />)
+    const button = screen.getByRole('button', { name: '测试连接' })
+    expect(button).not.toHaveAttribute('title')
+
+    await user.hover(button)
+    const tooltip = await screen.findByText('通过宿主真实探测')
+    expect(tooltip).toBeInTheDocument()
+    const container = document.querySelector('.csmm-root .csmm-tooltip .csmm-tooltip-container')
+    expect(container).toHaveTextContent('测试连接')
+    expect(container).toHaveTextContent('通过宿主真实探测')
+  })
+
   it('renders status, empty, loading and token states with their semantics', () => {
     renderInTheme(
       <>
