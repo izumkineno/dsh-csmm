@@ -32,7 +32,7 @@ export class McpRuntimeError extends Error {
   }
 }
 
-export function isMcpRuntimeError(value: unknown): value is McpRuntimeError {
+function isMcpRuntimeError(value: unknown): value is McpRuntimeError {
   return value instanceof McpRuntimeError
 }
 

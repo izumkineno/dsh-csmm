@@ -16,7 +16,7 @@ import type { ProbeEntry } from './state'
 
 const PAGE_SIZE = 10
 
-export interface McpToolsProps {
+interface McpToolsProps {
   entry: McpServerEntry
   probe?: ProbeEntry
   testing: boolean

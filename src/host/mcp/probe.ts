@@ -9,7 +9,7 @@ import { toMcpRuntimeError } from './errors'
 import { redactSecretValues, redactSecretsText } from './tokens'
 import type { McpBackend, ProbeReport } from './types'
 
-export interface ProbeRequest {
+interface ProbeRequest {
   server: McpServerRecord
   secrets: ServerSecrets
   trusted: boolean

@@ -11,22 +11,6 @@ export function saveServerCommand(
   return { type: 'mcp.save', scope, server, secrets }
 }
 
-/**
- * 已存在的 record -> mcp.save。写操作永远携带 record 自己的 {name, scope}，
- * 不能用当前视图作用域替代（全局记录不能被“编辑”到工作区）。
- */
-export function saveRecordCommand(record: McpServerRecord, scope: Scope): CommandInput {
-  return {
-    type: 'mcp.save',
-    scope,
-    server: {
-      ...record,
-      scope: scope.kind,
-      wsId: scope.kind === 'workspace' ? (scope.id ?? undefined) : undefined,
-    },
-  }
-}
-
 export function toggleServerCommand(scope: Scope, name: string): CommandInput {
   return { type: 'mcp.toggle', scope, name }
 }

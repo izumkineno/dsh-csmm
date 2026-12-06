@@ -11,7 +11,7 @@ export interface ProbeOptions {
   now?: () => number
 }
 
-export type ProbeStatus = 'connected' | 'error' | 'timeout' | 'auth'
+type ProbeStatus = 'connected' | 'error' | 'timeout' | 'auth'
 
 /** Result of one probe run; the transport is always closed before it resolves. */
 export interface ProbeReport {

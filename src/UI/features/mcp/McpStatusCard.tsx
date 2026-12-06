@@ -5,7 +5,7 @@ import { describeMcpError, findMcpErrorCode } from './errors'
 import { healthBadge, healthState } from './selectors'
 import type { ProbeEntry } from './state'
 
-export interface McpStatusCardProps {
+interface McpStatusCardProps {
   entry: McpServerEntry
   probe?: ProbeEntry
   testing?: boolean

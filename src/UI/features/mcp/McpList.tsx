@@ -6,7 +6,7 @@ import { healthBadge, healthState, selectServerAddress } from './selectors'
 import { isInheritedEntry, sourceBadge } from './scope'
 import type { ProbeEntry } from './state'
 
-export interface McpRowProps {
+interface McpRowProps {
   entry: McpServerEntry
   scope: Scope
   probe?: ProbeEntry

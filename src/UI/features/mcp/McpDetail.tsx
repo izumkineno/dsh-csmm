@@ -20,7 +20,7 @@ import { McpTools } from './McpTools'
 import { McpStatusCard } from './McpStatusCard'
 import { ProbePanel } from './ProbePanel'
 
-export interface McpDetailProps {
+interface McpDetailProps {
   entry: McpServerEntry
   scope: Scope
   tools: ToolRecord[]

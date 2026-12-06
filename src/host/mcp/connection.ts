@@ -4,9 +4,9 @@ export const MCP_TIMEOUTS = {
   initialize: 15_000,
 } as const
 
-export const STDERR_LIMIT_BYTES = 2048
+const STDERR_LIMIT_BYTES = 2048
 
-export interface Deadline {
+interface Deadline {
   signal: AbortSignal
   timedOut(): boolean
   dispose(): void

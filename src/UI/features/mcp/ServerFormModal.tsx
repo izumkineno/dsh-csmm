@@ -10,7 +10,7 @@ import {
   type ServerFormValues,
 } from './serverForm'
 
-export interface ServerFormProps {
+interface ServerFormProps {
   open: boolean
   base: McpServerRecord | null
   existingNames: string[]

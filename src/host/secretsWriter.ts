@@ -1,16 +1,10 @@
 import { mkdirSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
-import type { SecretsDocument, ServerSecrets, ServerSecretsPatch } from '../shared/types'
-import {
-  emptySecrets,
-  readSecretsFile,
-  StoreError,
-  writeSecretsFile,
-} from './store'
-import { applyServerSecretsPatch } from './mcp/tokens'
+import type { SecretsDocument, ServerSecrets } from '../shared/types'
+import { readSecretsFile, StoreError, writeSecretsFile } from './store'
 
-export type SecretsMutator = (document: SecretsDocument) => SecretsDocument | void
+type SecretsMutator = (document: SecretsDocument) => SecretsDocument | void
 
 function invalid(message: string): StoreError {
   return new StoreError('E_SCHEMA', `invalid secrets document: ${message}`)
@@ -22,7 +16,7 @@ function isStringMap(value: unknown): value is Record<string, string> {
 }
 
 /** Validate the parts the runtime writes; unknown top-level keys stay untouched. */
-export function assertSecretsDocument(value: unknown): asserts value is SecretsDocument {
+function assertSecretsDocument(value: unknown): asserts value is SecretsDocument {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw invalid('expected an object')
   const document = value as Partial<SecretsDocument>
   if (document.schemaVersion !== 1) throw invalid('unsupported schemaVersion')
@@ -107,19 +101,3 @@ export async function readServerSecrets(
   const document = await secretsWriter.read(secretsPath)
   return document.servers[serverName] ?? { env: {}, headers: {} }
 }
-
-/** Merge a patch (env/headers) into one server's secrets through the writer. */
-export async function updateServerSecrets(
-  secretsPath: string,
-  serverName: string,
-  patch: ServerSecretsPatch,
-): Promise<void> {
-  await secretsWriter.update(secretsPath, (document) => {
-    const current = document.servers[serverName] ?? { env: {}, headers: {} }
-    const next = applyServerSecretsPatch(current, patch)
-    document.servers = { ...document.servers, [serverName]: next }
-    return document
-  })
-}
-
-export { emptySecrets }

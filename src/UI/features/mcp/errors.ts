@@ -18,7 +18,7 @@ const MCP_ERROR_TEXT: Record<McpErrorCode, string> = {
 
 const KNOWN = new Set(Object.keys(MCP_ERROR_TEXT))
 
-export function isMcpErrorCode(value: unknown): value is McpErrorCode {
+function isMcpErrorCode(value: unknown): value is McpErrorCode {
   return typeof value === 'string' && KNOWN.has(value)
 }
 

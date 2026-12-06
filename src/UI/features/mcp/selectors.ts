@@ -12,7 +12,7 @@ import { isInheritedEntry, scopeOf, scopeSignature, sourceBadge } from './scope'
 
 export { isInheritedEntry, scopeOf, scopeSignature, sourceBadge }
 
-export interface McpServerGroup {
+interface McpServerGroup {
   key: 'local' | 'inherited'
   label: string
   items: McpServerEntry[]
@@ -78,7 +78,7 @@ export function isTesting(mcp: McpState, key: string): boolean {
 }
 
 /** 配置管理视角下的五种健康态：停用/未探测/探测中/可用/失败。 */
-export interface HealthBadge {
+interface HealthBadge {
   label: string
   tone: StatusTone
   health: McpHealth

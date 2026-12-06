@@ -10,11 +10,11 @@ import { redactSecretValues, redactSecretsText } from '../tokens'
 import type { McpBackend, ProbeOptions, ProbeReport } from '../types'
 
 /** Client name reported in the MCP initialize handshake. */
-export const SDK_CLIENT_VERSION = '0.1.0'
+const SDK_CLIENT_VERSION = '0.1.0'
 
 const MAX_TOOLS = 2000
 
-export interface SdkBackendOptions {
+interface SdkBackendOptions {
   clientName?: string
   clientVersion?: string
 }

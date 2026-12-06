@@ -3,13 +3,10 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import {
-  readServerSecrets,
-  SecretsWriter,
-  updateServerSecrets,
-} from '../../../src/host/secretsWriter'
+import { readServerSecrets, SecretsWriter } from '../../../src/host/secretsWriter'
 import { readSecretsFile, StoreError } from '../../../src/host/store'
-import type { SecretsDocument } from '../../../src/shared/types'
+import { applyServerSecretsPatch } from '../../../src/host/mcp/tokens'
+import type { SecretsDocument, ServerSecretsPatch } from '../../../src/shared/types'
 
 function tempSecretsPath(): string {
   return join(mkdtempSync(join(tmpdir(), 'csmm-secrets-')), 'secrets.json')
@@ -17,6 +14,23 @@ function tempSecretsPath(): string {
 
 function readJson(file: string): SecretsDocument {
   return JSON.parse(readFileSync(file, 'utf8')) as SecretsDocument
+}
+
+const patchWriter = new SecretsWriter()
+
+function patchServerSecrets(
+  file: string,
+  serverName: string,
+  patch: ServerSecretsPatch,
+): Promise<void> {
+  return patchWriter.update(file, (document) => {
+    const current = document.servers[serverName] ?? { env: {}, headers: {} }
+    document.servers = {
+      ...document.servers,
+      [serverName]: applyServerSecretsPatch(current, patch),
+    }
+    return document
+  })
 }
 
 test('S1: two services writing one secrets file concurrently never lose keys', async () => {
@@ -51,7 +65,7 @@ test('S2: concurrent updates for one server keep every key and every header', as
   const file = tempSecretsPath()
   await Promise.all(
     Array.from({ length: 30 }, (_, index) =>
-      updateServerSecrets(file, 'github', {
+      patchServerSecrets(file, 'github', {
         env: { ['KEY_' + index]: 'v' + index },
         headers: { ['X-' + index]: 'h' + index },
       }),
@@ -71,7 +85,7 @@ test('S3: a generic writer update interleaved with patch writes keeps env and he
       return document
     }),
     ...Array.from({ length: 10 }, (_, index) =>
-      updateServerSecrets(file, 'srv', { env: { ['E' + index]: 'x' } }),
+      patchServerSecrets(file, 'srv', { env: { ['E' + index]: 'x' } }),
     ),
   ])
   const secrets = await readServerSecrets(file, 'srv')
@@ -92,10 +106,10 @@ test('a missing file reads as an empty document and invalid mutators are rejecte
 
 test('S5: unknown top-level keys survive a read-merge-write round-trip', async () => {
   const file = tempSecretsPath()
-  await updateServerSecrets(file, 'srv', { env: { A: '1' } })
+  await patchServerSecrets(file, 'srv', { env: { A: '1' } })
   const document = readJson(file)
   writeWithExtra(file, { ...document, futureKey: { nested: true } })
-  await updateServerSecrets(file, 'srv', { env: { B: '2' } })
+  await patchServerSecrets(file, 'srv', { env: { B: '2' } })
   const after = readJson(file) as SecretsDocument & { futureKey?: unknown }
   assert.deepEqual(after.futureKey, { nested: true })
   assert.equal(after.servers.srv.env.A, '1')
@@ -109,9 +123,9 @@ function writeWithExtra(file: string, document: unknown): void {
 test('mixing synchronous command writes with queued async writes never loses keys', async () => {
   const file = tempSecretsPath()
   const writer = new SecretsWriter()
-  await updateServerSecrets(file, 'srv', { env: { SEED: '1' } })
+  await patchServerSecrets(file, 'srv', { env: { SEED: '1' } })
 
-  const queued = updateServerSecrets(file, 'srv', { env: { ASYNC: '1' } })
+  const queued = patchServerSecrets(file, 'srv', { env: { ASYNC: '1' } })
   writer.updateSync(file, (document) => {
     const current = document.servers.srv
     document.servers.srv = { ...current, env: { ...current.env, SYNC: '1' } }
@@ -126,7 +140,7 @@ test('mixing synchronous command writes with queued async writes never loses key
   await Promise.all(
     Array.from({ length: 10 }, (_, index) =>
       Promise.all([
-        updateServerSecrets(file, 'srv', { env: { ['ASYNC_' + index]: 'a' } }),
+        patchServerSecrets(file, 'srv', { env: { ['ASYNC_' + index]: 'a' } }),
         Promise.resolve().then(() =>
           writer.updateSync(file, (document) => {
             const current = document.servers.srv

@@ -4,7 +4,7 @@ import { formatNumber } from '../../shared/lib/format'
 import { describeMcpError } from './errors'
 import type { ProbeEntry } from './state'
 
-export interface ProbePanelProps {
+interface ProbePanelProps {
   entry: McpServerEntry
   probe?: ProbeEntry
   testing: boolean

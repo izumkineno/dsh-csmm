@@ -9,7 +9,6 @@ import {
   deleteServerCommand,
   maskedServerDefinition,
   maskedUrl,
-  saveRecordCommand,
   saveServerCommand,
   saveToolsCommand,
   serverAddress,
@@ -55,20 +54,6 @@ describe('MCP commands', () => {
     })
     if (command.type !== 'mcp.save') throw new Error('expected mcp.save')
     expect(JSON.stringify(command.server)).not.toContain('secret')
-  })
-
-  it('saves edits into the record origin scope and never copies a global record', () => {
-    const globalRecord = record({ name: 'shared' })
-    const command = saveRecordCommand(globalRecord, globalScope)
-    expect(command).toMatchObject({ type: 'mcp.save', scope: globalScope })
-    if (command.type !== 'mcp.save') throw new Error('expected mcp.save')
-    expect(command.server.scope).toBe('global')
-    expect(command.server.wsId).toBeUndefined()
-
-    const copy = saveRecordCommand(record({ name: 'shared' }), workspaceScope)
-    if (copy.type !== 'mcp.save') throw new Error('expected mcp.save')
-    expect(copy.server.scope).toBe('workspace')
-    expect(copy.server.wsId).toBe('w1')
   })
 
   it('builds toggle, delete and tools commands for the given scope', () => {
