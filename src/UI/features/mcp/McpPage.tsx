@@ -102,7 +102,7 @@ export function McpPage() {
   }, [entries])
   const untrusted =
     scope.kind === 'workspace' &&
-    workspaces.find((workspace) => workspace.id === scope.id)?.trusted === false
+    workspaces.find((workspace) => workspace.id === scope.id)?.trusted !== true
 
   const nextRequestId = useCallback(() => {
     sequence.current += 1

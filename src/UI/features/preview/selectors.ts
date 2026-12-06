@@ -101,7 +101,7 @@ export function previewChain(session: SessionState): Scope[] {
   const chain: Scope[] = [{ kind: 'global' }]
   if (session.scope.kind === 'workspace') {
     const workspace = session.workspaces.find((entry) => entry.id === session.scope.id)
-    if (workspace && workspace.trusted !== false) chain.push(session.scope)
+    if (workspace?.trusted === true) chain.push(session.scope)
   }
   return chain
 }

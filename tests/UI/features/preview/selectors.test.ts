@@ -3,6 +3,7 @@ import { createAppStateFromSnapshot, appReducer } from '../../../../src/UI/app/s
 import type { AppState } from '../../../../src/UI/app/state/types'
 import {
   buildEffectiveText,
+  previewChain,
   selectPreviewModel,
 } from '../../../../src/UI/features/preview/selectors'
 import type {
@@ -184,6 +185,16 @@ describe('preview selectors', () => {
     expect(model.covered[0].items).toBe(4)
     expect(model.sections[0].name).toBe('ws-section')
     expect(model.breakdown.total).toBe(25)
+  })
+
+  it('keeps untrusted and unknown workspaces out of the preview chain', () => {
+    const untrusted = makeState(workspaceScope, {
+      workspaces: [{ id: 'w1', title: '工作区一', path: 'E:/repo', trusted: false }],
+    })
+    expect(previewChain(untrusted.session)).toEqual([globalScope])
+
+    const unknown = makeState(workspaceScope, { workspaces: [] })
+    expect(previewChain(unknown.session)).toEqual([globalScope])
   })
 
   it('previews an unsaved override while keeping the real active group', () => {

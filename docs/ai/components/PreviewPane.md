@@ -84,10 +84,10 @@ const model = selectPreviewModel(session, catalog, selectedGroup
 ## 测试
 
 - `tests/UI/features/preview/tokenEstimate.test.ts`（4）：CJK/英文/标点、K/M 格式、70/90 阈值、<1% 文案。
-- `tests/UI/features/preview/selectors.test.ts`（5）：六段预算与计数、继承与覆盖层、草稿 override、显式不使用、复制文本与技能正文缺失。
+- `tests/UI/features/preview/selectors.test.ts`（6）：六段预算与计数、继承与覆盖层、草稿 override、显式不使用、复制文本与技能正文缺失。
 - `tests/UI/features/groups/GroupsPage.test.tsx` 中 6 条预览用例：打开抽屉与摘要、草稿预览、技能正文缺失中止、复制成功、剪贴板失败、空态。
 - `tests/UI/features/preview/PreviewPanel.test.tsx`（3）：加载、错误重试、空态；补齐 S6 预览三态。
-- 合计 18 条；真实 1440 / 320 截图见 `.omd/baseline/next-wp52-1440-preview.png`、`next-wp52-320-preview.png`。
+- 合计 19 条；真实 1440 / 320 截图见 `.omd/baseline/next-wp52-1440-preview.png`、`next-wp52-320-preview.png`。
 
 ## 变更记录
 

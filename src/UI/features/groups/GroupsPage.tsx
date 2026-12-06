@@ -102,7 +102,7 @@ export function GroupsPage() {
   const currentScopeKey = scopeId(scope)
   const workspace = workspaces.find((entry) => entry.id === scope.id)
   const workspacePath = workspace?.path
-  const untrusted = scope.kind === 'workspace' && workspace?.trusted === false
+  const untrusted = scope.kind === 'workspace' && workspace?.trusted !== true
   const dirtyKeys = useDirtyKeys()
   const liveEpoch = useRef(0)
   const dshEpoch = useRef(0)

@@ -79,7 +79,7 @@ export function ScopeRail({ onSwitchScope }: { onSwitchScope: (scope: Scope) => 
         scope,
         workspace.title,
         workspace.path,
-        workspace.trusted,
+        workspace.trusted === true,
         isSameScope(session.scope, scope),
         scopeResourceCount(catalog, scope),
       )
@@ -113,7 +113,7 @@ export function ScopeSelect({ onSwitchScope }: { onSwitchScope: (scope: Scope) =
     { value: scopeKey({ kind: 'global' }), label: '全局' },
     ...session.workspaces.map((workspace) => ({
       value: scopeKey({ kind: 'workspace', id: workspace.id }),
-      label: workspace.trusted ? workspace.title : `${workspace.title}（未信任）`,
+      label: workspace.trusted === true ? workspace.title : `${workspace.title}（未信任）`,
     })),
   ]
 

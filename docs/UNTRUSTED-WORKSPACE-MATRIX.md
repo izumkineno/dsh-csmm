@@ -17,5 +17,5 @@ DSH 插件只区分全局层与工作区层；工作区必须先由用户确认�
 - 信任标志存于全局 `store.json` 的 `workspaces[].trusted`；判定函数是 `src/shared/resolve.ts` 的 `isTrustedWorkspace`，只认显式 `true`，无记录或字段缺失都返回 `false`。
 - `src/host/materialize.ts` 的 `disabledPrompts`、`skillPolicyOff` 与 `effectiveView` 共用同一判定；未信任工作区的 `disabledPrompts` 不参与过滤。
 - 未信任探测短路在 `src/host/mcp/probe.ts`（`untrustedProbeOutcome`），运行时在读取密钥前再次判断（`src/host/mcp/runtime.ts`）。
-- UI 的未信任禁用与横幅在 `src/UI/app/AppShell.tsx` 与 `src/UI/app/TopBar.tsx`，四页各自按 `untrusted` 禁用入口并提供空态 CTA。
+- UI 的未信任禁用与横幅在 `src/UI/app/AppShell.tsx` 与 `src/UI/app/TopBar.tsx`，四页各自按 `untrusted` 禁用入口并提供空态 CTA。UI 侧所有信任判断（Shell、作用域栏、四页、预览链与技能生效集）统一只认 `trusted === true`；无记录或未知工作区一律按未信任处理。
 - 该信任只覆盖本插件的读取、注入、MCP 探测与技能源写入，不改变 DSH 原生 `AGENTS.md` 或项目技能注册。

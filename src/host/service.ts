@@ -1168,7 +1168,7 @@ export class CsmmService {
       id: w.id,
       title: w.id,
       path: '',
-      trusted: w.trusted,
+      trusted: w.trusted === true,
     }))
   }
 

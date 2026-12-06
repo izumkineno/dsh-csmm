@@ -190,7 +190,7 @@ export function SkillsPage() {
         : null,
     [scope, workspaces],
   )
-  const importRestricted = scope.kind === 'workspace' && workspace?.trusted === false
+  const importRestricted = scope.kind === 'workspace' && workspace?.trusted !== true
   const localActiveGroup = useMemo(() => {
     const id = activeGroup[scopeKey]
     if (!id) return null
@@ -982,7 +982,7 @@ export function SkillsPage() {
       groups={usingGroups}
       scope={scope}
       scopeKind={scope.kind}
-      workspaceTrusted={scope.kind === 'workspace' ? workspace?.trusted !== false : undefined}
+      workspaceTrusted={scope.kind === 'workspace' ? workspace?.trusted === true : undefined}
       shadowed={shadowed}
       policyActions={policyActions}
       onRetryText={() => {

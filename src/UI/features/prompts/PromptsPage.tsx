@@ -77,7 +77,7 @@ export function PromptsPage() {
   const workspaces = useSessionSelector(selectWorkspaces)
   const untrusted =
     scope.kind === 'workspace' &&
-    workspaces.find((workspace) => workspace.id === scope.id)?.trusted === false
+    workspaces.find((workspace) => workspace.id === scope.id)?.trusted !== true
   const live = useSessionSelector((state) => state.livePrompts)
   const sections = useCatalogSelector(selectSections)
   const customs = useCatalogSelector(selectCustoms)

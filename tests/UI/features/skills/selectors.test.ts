@@ -291,6 +291,14 @@ describe('skills selectors', () => {
         { ...workspaces[0], trusted: false },
       ]),
     ).toEqual(new Set(['alpha']))
+    expect(
+      selectEffectiveSkillNames(
+        { 'global:': 'g1', 'workspace:w1': 'g2' },
+        groups,
+        workspaceScope,
+        [],
+      ),
+    ).toEqual(new Set(['alpha']))
     expect(selectGroupsUsingSkill(groups, 'beta')).toEqual(['工作区组'])
     expect(isDshShadowed(dsh({ name: 'alpha' }), [plugin()], new Set(['alpha']))).toBe(true)
     expect(isDshShadowed(dsh({ name: 'alpha' }), [plugin()], new Set())).toBe(false)

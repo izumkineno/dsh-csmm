@@ -27,7 +27,7 @@
   - 页面状态：[mcp/state.ts](../../src/UI/features/mcp/state.ts)；action 与 reducer 在 [app/state/types.ts](../../src/UI/app/state/types.ts)、[app/state/reducer.ts](../../src/UI/app/state/reducer.ts)。探测结果是页面 overlay（`staleProbes`），配置变更即失效；不写 catalog。
   - 传输用 [src/UI/data/host.ts](../../src/UI/data/host.ts) 的 `PanelHost.testConnection(server)`；宿主未接入运行时返回 500 `E_MCP_INTERNAL`，不得显示占位成功。
   - 窄宽详情复用 [PanelDrawer.tsx](../../src/UI/shared/ui/PanelDrawer.tsx)，不新建 Drawer；抽屉由 `useNarrowDrawer` 显式打开，切页签或首次渲染不自动弹出；`PreviewDrawer` 保持预览专用。
-- 测试：[serverForm.test.ts](../../tests/UI/features/mcp/serverForm.test.ts)（10）、[commands.test.ts](../../tests/UI/features/mcp/commands.test.ts)（5）、[selectors.test.ts](../../tests/UI/features/mcp/selectors.test.ts)（8）、[McpPage.test.tsx](../../tests/UI/features/mcp/McpPage.test.tsx)（21）、[McpPage.identity.test.tsx](../../tests/UI/features/mcp/McpPage.identity.test.tsx)（6）；MCP 合计 55 条；全套 50 files / 295 tests。
+- 测试：[serverForm.test.ts](../../tests/UI/features/mcp/serverForm.test.ts)（10）、[commands.test.ts](../../tests/UI/features/mcp/commands.test.ts)（5）、[selectors.test.ts](../../tests/UI/features/mcp/selectors.test.ts)（8）、[McpPage.test.tsx](../../tests/UI/features/mcp/McpPage.test.tsx)（21）、[McpPage.identity.test.tsx](../../tests/UI/features/mcp/McpPage.identity.test.tsx)（6）；MCP 合计 55 条；全套 50 files / 296 tests。
 - 测试 SOP：[MCP-MANAGEMENT-SOP.md](../MCP-MANAGEMENT-SOP.md)：自动化门禁、真实 stdio/HTTP 冒烟（`npm run smoke:mcp`）、手工 UI 清单与通过标准；本次基线 2026-12-06。
 - 约束：密钥值不回显，只暴露环境变量/请求头名称；名称只允许 `[A-Za-z0-9_-]{1,32}` 且编辑态锁定；保存前不把无效 URL 落盘；写操作一律走 `useCommandQueue`；探测按需短连接，结果只更新展示、配置变更即失效，不写 store；工具搜索/全选只作用于当前结果；工具执行归 DSH，插件不注册工具；OAuth、resources、prompts、旧 SSE、常驻会话/自动重连均已移除；原文只显示键名与脱敏 URL，绝不输出 env/headers 值；Modal/Drawer 打开时 `.csmm-main` 锁滚动，关闭后焦点回触发控件（G3 证据见 [parity.md](parity.md)）。
 
@@ -63,7 +63,7 @@
   - [GroupsPage.tsx](../../src/UI/features/groups/GroupsPage.tsx)：两栏/窄宽 Drawer、生效切换、提示词与 DSH 目录加载、存储锁入口；[GroupEditor.tsx](../../src/UI/features/groups/GroupEditor.tsx)；[GroupList.tsx](../../src/UI/features/groups/GroupList.tsx)；[StoreLocksModal.tsx](../../src/UI/features/groups/StoreLocksModal.tsx)。
   - 纯函数：[selectors.ts](../../src/UI/features/groups/selectors.ts)（资源合并/计数/筛选/策略草稿/生效值）、[commands.ts](../../src/UI/features/groups/commands.ts)（`group.save/activate/delete/inherit/none`、`skill.policy`）。
   - 页面状态：[groups/state.ts](../../src/UI/features/groups/state.ts)；action/reducer 在 [app/state/types.ts](../../src/UI/app/state/types.ts)、[app/state/reducer.ts](../../src/UI/app/state/reducer.ts)；页面文档 [components/GroupsPage.md](components/GroupsPage.md)。
-- 测试：[selectors.test.ts](../../tests/UI/features/groups/selectors.test.ts)（4）、[commands.test.ts](../../tests/UI/features/groups/commands.test.ts)（2）、[GroupsPage.test.tsx](../../tests/UI/features/groups/GroupsPage.test.tsx)（23，其中预览 6），加上 reducer 1 条；配置集 24 + 预览 15 = 39 条。
+- 测试：[selectors.test.ts](../../tests/UI/features/groups/selectors.test.ts)（4）、[commands.test.ts](../../tests/UI/features/groups/commands.test.ts)（2）、[GroupsPage.test.tsx](../../tests/UI/features/groups/GroupsPage.test.tsx)（23，其中预览 6），加上 reducer 1 条；配置集 24 + 预览 16 = 40 条。
 - 测试 SOP：[GROUP-MANAGEMENT-SOP.md](../GROUP-MANAGEMENT-SOP.md)：自动化门禁、宿主契约、手工 UI 清单与通过标准；本次基线 2026-12-06。
 - 约束：窄宽详情抽屉只在点击行或新建组后显式打开，切页签不自动弹；空组即白名单；组头全选/清空只作用当前可见匹配；跨作用域只提示先切换；技能开关先草稿后保存；保存顺序 group→policy→activate；锁清理要二次确认与指纹 CAS；生效切换后由快照刷新摘要。
 
@@ -71,7 +71,7 @@
 
 - 实现落点（WP5.2 已落地）：[PreviewPanel.tsx](../../src/UI/features/preview/PreviewPanel.tsx)、[selectors.ts](../../src/UI/features/preview/selectors.ts)、[tokenEstimate.ts](../../src/UI/features/preview/tokenEstimate.ts)、[PreviewDrawer.tsx](../../src/UI/app/PreviewDrawer.tsx)；页面文档 [components/PreviewPane.md](components/PreviewPane.md)。
 - 纯函数：`selectPreviewModel`（预算/摘要/覆盖层/明细）、`buildEffectiveText`（缺技能正文返回 null）、`tokenEstimate` / `formatWindow` / `budgetLevel`。
-- 测试：[tokenEstimate.test.ts](../../tests/UI/features/preview/tokenEstimate.test.ts)（4）、[selectors.test.ts](../../tests/UI/features/preview/selectors.test.ts)（5）、[GroupsPage.test.tsx](../../tests/UI/features/groups/GroupsPage.test.tsx) 中预览 6 条，合计 15 条。
+- 测试：[tokenEstimate.test.ts](../../tests/UI/features/preview/tokenEstimate.test.ts)（4）、[selectors.test.ts](../../tests/UI/features/preview/selectors.test.ts)（6）、[GroupsPage.test.tsx](../../tests/UI/features/groups/GroupsPage.test.tsx) 中预览 6 条，合计 16 条。
 - 约束：估算只用于展示，不参与注入决策；预算六段与旧 Preview 同口径；复制不含工具、缺技能正文中止；显式不使用配置集时预览为空且无覆盖层；宽 640/窄 420 共用 Drawer。
 
 ### 改错误码 / 警告码 / 日志

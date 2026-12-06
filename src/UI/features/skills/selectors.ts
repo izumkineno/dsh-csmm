@@ -67,7 +67,7 @@ export function selectEffectiveSkillNames(
   const chain: Scope[] = [{ kind: 'global' }]
   if (scope.kind === 'workspace') {
     const workspace = workspaces.find((entry) => entry.id === scope.id)
-    if (workspace?.trusted !== false) chain.push({ kind: 'workspace', id: scope.id })
+    if (workspace?.trusted === true) chain.push({ kind: 'workspace', id: scope.id })
   }
   for (let index = chain.length - 1; index >= 0; index -= 1) {
     const key = scopeKey(chain[index])

@@ -57,7 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     session.scope.kind === 'workspace'
       ? session.workspaces.find((entry) => entry.id === session.scope.id)
       : undefined
-  const untrusted = workspace !== undefined && !workspace.trusted
+  const untrusted = session.scope.kind === 'workspace' && workspace?.trusted !== true
 
   const handleTrust = () => {
     if (!workspace) return
@@ -84,7 +84,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const handleRevokeTrust = () => {
     const target = workspace
-    if (!target?.trusted) return
+    if (target?.trusted !== true) return
     void guard().then(async (ok) => {
       if (!ok) return
       const confirmed = await confirm({
@@ -115,9 +115,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       </a>
       <TopBar
         onRefresh={handleRefresh}
-        onRevokeTrust={workspace?.trusted ? handleRevokeTrust : undefined}
+        onRevokeTrust={workspace?.trusted === true ? handleRevokeTrust : undefined}
         refreshing={refreshing}
-        trustedWorkspaceTitle={workspace?.trusted ? workspace.title : undefined}
+        trustedWorkspaceTitle={workspace?.trusted === true ? workspace.title : undefined}
       />
       {untrusted ? (
         <Alert

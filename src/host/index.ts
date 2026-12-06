@@ -297,7 +297,7 @@ async function openService(
   const trusted = new Set<string>()
   try {
     for (const record of loadStore(global).workspaces) {
-      if (record.trusted) trusted.add(record.id)
+      if (record.trusted === true) trusted.add(record.id)
     }
   } catch {
     // 全局 store 不可读时，由 service 在首次使用时报告
