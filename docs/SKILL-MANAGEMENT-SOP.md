@@ -16,7 +16,7 @@ npm run verify
 
 | 命令                                    | 期望                                                                                                                                  |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| npm run test:host                       | 180 pass / 0 fail                                                                                                                     |
+| npm run test:host                       | 0 fail（当前 189 pass；以实际命令输出为准）                                                                                           |
 | npx vitest run tests/UI/features/skills | 7 files / 72 tests pass：selectors 6、commands 3、SkillEditor 4、importSkills 11、SkillSourceEditor 9、SkillBackups 10、SkillsPage 29 |
 | npm run verify                          | exit 0；发布前必须跑                                                                                                                  |
 
@@ -78,10 +78,12 @@ npx tsx --test tests/host/service.test.ts tests/host/skillPolicy.test.ts tests/h
 - DSH 策略的写入由 host 测试覆盖；真实 agent 重注册/生效需要在真实 DSH 会话观察，SOP 只验证 UI 状态与刷新。
 - 导入只接受 Markdown；zip 与其他非 Markdown 文件按设计跳过或拒绝。
 - 技能 UI 测试运行在 jsdom，不等同于真实浏览器布局；SKILL-13 必须手工执行。
+- 未受信任工作区的统一能力见 [UNTRUSTED-WORKSPACE-MATRIX.md](UNTRUSTED-WORKSPACE-MATRIX.md)。
 
 ## 7. 本次基线（2026-12-06）
 
-- Host：180/180。
+- Host：0 fail（当前 189 pass）。
+- 结果级抽检（允许 BLOCKED）：在真实宿主停用一个 DSH 技能并观察存活的 agent 是否即时重注册；无法观察时标 BLOCKED。
 - 技能 UI：7 files / 72 tests；INDEX 含 reducer 2 条，共 74。
 - npm run verify：exit 0。
 - 手工 UI 清单尚未由本 SOP 执行者在真实宿主逐条签字；首次执行请注明“首次执行”。

@@ -7,7 +7,7 @@
 
 ## 职责
 
-渲染提示词、技能、MCP、配置集四个页面页签及计数徽标，并把点击转为 `ui/tabChanged`。不渲染页面内容，也不持有当前页签副本；切换前用 `DirtyProvider`/`useDirtyGuard` 确认未保存更改。页签可用 `aria-label="资源页签"` 定位；窄宽溢出菜单的可访问名为“更多页签”（`locale.dropdownAriaLabel` + `EllipsisOutlined aria-label`）。
+渲染提示词、技能、MCP、配置集四个页面页签及计数徽标，并把点击转为 `ui/tabChanged`。不渲染页面内容，也不持有当前页签副本；切换前用 `DirtyProvider`/`useDirtyGuard` 确认未保存更改。页签外层是 `nav aria-label="资源页签"` 地标，内部 `Tabs` 也带同名 `aria-label`；窄宽溢出菜单的可访问名为“更多页签”（`locale.dropdownAriaLabel` + `EllipsisOutlined aria-label`）。
 
 ## Props
 
@@ -55,3 +55,4 @@
 - WP6.2 S7：页签切换接入 dirty guard；补脏页签用例。
 - S12.1 UX 加固：计数改中性对比色；补页签 `aria-label`、溢出菜单“更多页签”可访问名。
 - 2026-12-05（m14549）：技能计数改由 AppShell 启动预热 DSH 技能目录，不再依赖打开技能页。
+- 2026-12-06：页签外层改 `nav` 地标，补可访问名，避免只有无角色 div。

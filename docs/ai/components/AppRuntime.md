@@ -14,7 +14,7 @@
 - 状态根：`src/UI/app/state/AppStateProvider.tsx`，具名导出 `AppStateProvider`。
 - dispatch：`src/UI/app/state/DispatchContext.tsx`，具名导出 `DispatchProvider`、`useDispatch`。
 - 九切片：`src/UI/app/state/StateContext.tsx`，具名导出 `StateProvider`、九个 `useX` 与九个 `useXSelector`。
-- 主题：`src/UI/theme/ThemeBridge.tsx`，具名导出 `ThemeBridge`、`useRootContainer`，并重导出 `usePrefersDark`。
+- 主题：`src/UI/theme/ThemeBridge.tsx`，具名导出 `ThemeBridge`、`useRootContainer`，并重导出 `usePrefersDark`；主题模式由 `.csmm-root[data-theme]` 统一驱动 antd token 与 CSS 变量。
 - 启动画面：`src/UI/view/BootScreen.tsx`，具名导出 `BootScreen`、类型 `BootScreenProps`。
 
 ## 职责
@@ -81,7 +81,7 @@ pages 的每一条写命令必须经过 `useCommandQueue`；所有未保存状�
 - `useAnyDirty(): boolean`，无 Provider 时返回 `false`。
 - `useCommandQueueContext(): CommandQueue`，页面通常用 `useCommandQueue` 包装。
 - `useRootContainer(): HTMLElement | null`，供弹层/浮层取面板根。
-- `usePrefersDark(): boolean`，由 `useColorScheme` 重导出。
+- `usePrefersDark(): boolean`，等价于 `useColorScheme() === 'dark'`，由 `ThemeBridge` 重导出。
 
 ## State / 副作用
 
@@ -89,7 +89,7 @@ pages 的每一条写命令必须经过 `useCommandQueue`；所有未保存状�
 - `PanelRoot`：`ReadyPanelRoot` 用 `useMemo` 从快照构造初始状态；快照变化才重建，不把状态写回。
 - `Bootstrap`：用 `formatHostError` 把错误转成文案；自身无状态。
 - `AppProviders`：纯组合，无状态、无 effect。
-- `ThemeBridge`：`useColorScheme` 订阅 `prefers-color-scheme`；`root` 用回调 ref 保存；`theme` 与 `cspNonce` 记忆化；读取页面首个 `script[nonce]` 传给 `ConfigProvider csp`；`getPopupContainer` 回到面板根；外面固定包一层 `.csmm-root`。
+- `ThemeBridge`：`useColorScheme` 先读宿主（`body[data-ds-dark-theme]` 为深色；否则 `body` 上存在 `--dsw-alias-bg-base` 说明在宿主内，取浅色），宿主缺失时再用 `prefers-color-scheme`；`MutationObserver` 跟随宿主属性切换。`root` 用回调 ref 保存；`theme` 与 `cspNonce` 记忆化；读取页面首个 `script[nonce]` 传给 `ConfigProvider csp`；`getPopupContainer` 回到面板根；外面固定包一层 `.csmm-root`，并用 `data-theme="light|dark"` 同时驱动 antd token 与全局 CSS 变量（`color-scheme` 同步）。Tag 的 success/processing/warning/error 预设色在 `styles/index.css` 覆盖为 `--csmm-*` 语义色，避免 antd 预设色在深浅主题下对比不足。
 - `PanelHostProvider` / `DispatchProvider`：纯 context，无副作用。
 - `AppStateProvider`：唯一 `useReducer`；不 clone state、不在 render 期 dispatch。
 - `StateProvider`：九个 context 嵌套；selector hooks 只对各自切片做 `useMemo`。
@@ -152,7 +152,7 @@ async function bootPanel(): Promise<void> {
 - `tests/UI/app/NextApp.test.tsx`（1）：四个页签切换到真实页面与关键控件。
 - `tests/UI/app/PanelRoot.test.tsx`（3）：loading 门、error 门与重试、ready 后挂载；覆盖 `Bootstrap` 与 `BootScreen`。
 - `tests/UI/app/ErrorBoundary.test.tsx`（1）：列级错误隔离与重试恢复。
-- `tests/UI/theme/ThemeBridge.test.tsx`（5）：`csmm` 前缀与弹层根、CSP nonce、中文 locale、深色按钮对比度、跟随系统主题。
+- `tests/UI/theme/ThemeBridge.test.tsx`（6）：`csmm` 前缀与弹层根、CSP nonce、中文 locale、深色按钮对比度、跟随系统主题、宿主主题优先于 OS。
 - `tests/UI/app/Shell.test.tsx`（2）：顶栏刷新与作用域切换、主内容焦点、脏状态刷新确认；覆盖 `TopBar`、`AppShell` 与 Provider 组合。
 - `tests/UI/app/PageTabs.test.tsx`（2）：`DirtyProvider` 的登记/清除与页签切换确认。
 - `tests/UI/app/commandQueue.test.ts`（9）：串行、失败、快照刷新与作用域迟到丢弃；覆盖 `CommandQueueProvider` 的队列契约。

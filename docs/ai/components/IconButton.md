@@ -10,12 +10,13 @@
 
 ## Props
 
-| 名称    | 类型                                                      | 必填 | 默认   | 说明                                  |
-| ------- | --------------------------------------------------------- | ---- | ------ | ------------------------------------- |
-| `label` | `string`                                                  | 是   | —      | 同时作为 `aria-label` 与 Tooltip 文案 |
-| `icon`  | `ReactNode`                                               | 是   | —      | 图标节点                              |
-| `type`  | `ButtonProps['type']`                                     | 否   | `text` | 按钮类型                              |
-| 其余    | `Omit<ButtonProps, 'aria-label' \| 'children' \| 'icon'>` | 否   | —      | 透传给 antd Button                    |
+| 名称    | 类型                                                                 | 必填 | 默认   | 说明                                       |
+| ------- | -------------------------------------------------------------------- | ---- | ------ | ------------------------------------------ |
+| `label` | `string`                                                             | 是   | —      | 同时作为 `aria-label` 与 Tooltip 文案      |
+| `icon`  | `ReactNode`                                                          | 是   | —      | 图标节点                                   |
+| `hint`  | `ReactNode`                                                          | 否   | —      | Tooltip 第二行补充说明；首行始终是 `label` |
+| `type`  | `ButtonProps['type']`                                                | 否   | `text` | 按钮类型                                   |
+| 其余    | `Omit<ButtonProps, 'aria-label' \| 'children' \| 'icon' \| 'title'>` | 否   | —      | 透传给 antd Button                         |
 
 ## State / 副作用
 
@@ -42,3 +43,4 @@ antd `Button`、`Tooltip`。
 ## 变更记录
 
 - WP1.3：初始共享原语。
+- 2026-12-06：新增 `hint`（与 `label` 合成单层两行 Tooltip），并把 `title` 从透传 props 中移除，避免 antd Tooltip 与浏览器原生 title 同时出现。

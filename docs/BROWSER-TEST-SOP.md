@@ -1,6 +1,6 @@
 # dsh-csmm 浏览器测试 SOP（t3）
 
-> 本文件是 `t3` 交付物之二：从干净环境到出报告的完整标准作业流程。用例与判定口径见 `docs/TEST-CHECKLIST.md`（下称清单）；128 条完整断言见 `docs/BROWSER-TEST-MATRIX.md`（下称矩阵）；环境事实见 `D:\Temp\csmm-webtest-recon-env.md`（t1）。
+> 本文件是 `t3` 交付物之二：从干净环境到出报告的完整标准作业流程。用例与判定口径见 `docs/TEST-CHECKLIST.md`（下称清单）；完整断言见 `docs/BROWSER-TEST-MATRIX.md`（下称矩阵）；环境事实以 `README.md` 与 `docs/ai/INDEX.md` 的当前口径为准，t1 的本机路径只作历史记录。
 >
 > 实测声明：2026-11-22 已实测 **§1.2 安装、§1.3 启动、§1.4 四连验证、§3.2 CSMM 挂载、§3.6 页面内 RPC**（空 store，revision 0）；**§2.3/§2.4 的夹具播种与基线数值尚未执行**，其余步骤是脚本化待执行项，首次执行者应在报告里注明“首次执行”。
 

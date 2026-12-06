@@ -13,7 +13,8 @@
 - 展示生效摘要：预览对象、作用域、是否生效、是否继承、条目计数、实际生效组、被覆盖层。
 - 展示明细：上下文、提示词段、技能、MCP、工具、自定义提示词；正文超长折叠展开。
 - 复制生效文本：只含运行上下文、配置集段、启用技能正文、启用 MCP instructions 与自定义提示词，不含工具定义。
-- 空态：当前作用域没有生效配置集；选中组草稿时按草稿预览并标记“未生效草稿”。
+- 生效摘要常驻说明“配置集是总闸”：没有生效配置集时本层提示词、技能、MCP 与工具都不注入，运行上下文与 dsh-csmm 工具仍保留。
+- 空态：当前作用域没有生效配置集，并提供“去配置集启用”返回配置集列表；选中组草稿时按草稿预览并标记“未生效草稿”。
 - 加载/错误：由 `GroupsPage` 传入 bootstrap 状态；加载显示“正在读取预览数据”，错误显示“预览数据读取失败”并提供重试，二者优先于空态。
 - WP5.2 只做预览；配置集编辑、保存、激活仍由 `GroupsPage` / `GroupEditor` 负责。
 
@@ -27,6 +28,7 @@
 |                 | `loading`          | `boolean?`               | 加载中；优先于空态。                                       |
 |                 | `error`            | `unknown?`               | 读取失败；非空时渲染 ErrorState 与重试。                   |
 |                 | `onRetry`          | `() => void?`            | 错误态重试，由 GroupsPage 调用 reloadBootstrap。           |
+|                 | `onOpenGroups`     | `() => void?`            | 空态“去配置集启用”；GroupsPage 传入关闭预览抽屉。          |
 | `PreviewDrawer` | `open` / `onClose` | `boolean` / `() => void` | 抽屉开关。                                                 |
 |                 | `size`             | `number \| string?`      | 宽屏 640、窄宽 420，由 `GroupsPage` 传入。                 |
 |                 | `title`            | `ReactNode?`             | 默认“上下文预览”。                                         |
@@ -61,6 +63,7 @@ const model = selectPreviewModel(session, catalog, selectedGroup
     loading={bootstrapStatus === 'loading'}
     error={bootstrapError}
     onRetry={() => void reloadBootstrap()}
+    onOpenGroups={() => setPreviewOpen(false)}
     onCopy={() => void copyPreview()}
   />
 </PreviewDrawer>

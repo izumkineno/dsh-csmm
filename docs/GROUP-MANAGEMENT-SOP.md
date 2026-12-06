@@ -16,8 +16,8 @@ npm run verify
 
 | 命令                                                              | 期望                                                                                   |
 | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| npm run test:host                                                 | 180 pass / 0 fail                                                                      |
-| npx vitest run tests/UI/features/groups tests/UI/features/preview | 4 files / 38 tests pass：GroupsPage 29、preview 9；加 reducer 1 条技能/配置集用例共 39 |
+| npm run test:host                                                 | 0 fail（当前 189 pass；以实际命令输出为准）                                            |
+| npx vitest run tests/UI/features/groups tests/UI/features/preview | 0 fail；6 files / 41 tests：groups 3 文件（GroupsPage 29、selectors 4、commands 2）、preview 3 文件 12；含 reducer 用例共 42 |
 | npm run verify                                                    | exit 0；发布前必须跑                                                                   |
 
 ## 2. 数据与宿主契约检查
@@ -77,10 +77,12 @@ npx tsx --test tests/host/service.test.ts tests/host/materialize.test.ts tests/h
 - 跨作用域不提供成员搬移；需要切换作用域后重新选择。
 - 存储锁清理只针对可判定的陈旧锁，必须二次确认与指纹 CAS；不是强制解锁。
 - 配置集 UI 测试运行在 jsdom，不等同于真实宿主注入；GROUP-06 的注入结果需结合 host 测试或真实会话确认。
+- 未受信任工作区的统一能力见 [UNTRUSTED-WORKSPACE-MATRIX.md](UNTRUSTED-WORKSPACE-MATRIX.md)。
 
 ## 7. 本次基线（2026-12-06）
 
-- Host：180/180。
-- 配置集 UI：4 files / 38 tests；含 reducer 1 条共 39。
+- Host：0 fail（当前 189 pass）。
+- 配置集 UI：6 files / 41 tests；含 reducer 1 条共 42。
+- 结果级抽检（允许 BLOCKED）：在真实宿主把空组设为生效并开新会话，确认只有运行上下文与插件自身提示词保留；宿主不可达时标 BLOCKED。
 - npm run verify：exit 0。
 - 手工 UI 清单尚未由本 SOP 执行者在真实宿主逐条签字；首次执行请注明“首次执行”。

@@ -216,56 +216,56 @@
       "symbol": "SECTION_NAME",
       "kind": "const",
       "file": "src/host/materialize.ts",
-      "line": 81,
+      "line": 83,
       "exported": true
     },
     {
       "symbol": "registerAgentPrompts",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 88,
+      "line": 90,
       "exported": true
     },
     {
       "symbol": "registerAgentSkills",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 110,
+      "line": 112,
       "exported": true
     },
     {
       "symbol": "registerAgentPromptFilter",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 233,
+      "line": 235,
       "exported": true
     },
     {
       "symbol": "registerAgentTools",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 282,
+      "line": 284,
       "exported": true
     },
     {
       "symbol": "disabledPrompts",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 311,
+      "line": 325,
       "exported": true
     },
     {
       "symbol": "effectiveView",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 388,
+      "line": 402,
       "exported": true
     },
     {
       "symbol": "renderAgentPrompt",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 417,
+      "line": 431,
       "exported": true
     },
     {
@@ -332,10 +332,17 @@
       "exported": true
     },
     {
-      "symbol": "probeServer",
+      "symbol": "untrustedProbeOutcome",
       "kind": "function",
       "file": "src/host/mcp/probe.ts",
       "line": 23,
+      "exported": true
+    },
+    {
+      "symbol": "probeServer",
+      "kind": "function",
+      "file": "src/host/mcp/probe.ts",
+      "line": 36,
       "exported": true
     },
     {
@@ -356,7 +363,7 @@
       "symbol": "createMcpRuntime",
       "kind": "function",
       "file": "src/host/mcp/runtime.ts",
-      "line": 259,
+      "line": 292,
       "exported": true
     },
     {
@@ -566,112 +573,112 @@
       "symbol": "StoreErrorCode",
       "kind": "type",
       "file": "src/host/store.ts",
-      "line": 15,
+      "line": 18,
       "exported": true
     },
     {
       "symbol": "StoreError",
       "kind": "class",
       "file": "src/host/store.ts",
-      "line": 22,
+      "line": 25,
       "exported": true
     },
     {
       "symbol": "emptyStore",
       "kind": "function",
       "file": "src/host/store.ts",
-      "line": 32,
+      "line": 35,
       "exported": true
     },
     {
       "symbol": "emptySecrets",
       "kind": "function",
       "file": "src/host/store.ts",
-      "line": 47,
+      "line": 50,
       "exported": true
     },
     {
       "symbol": "loadStore",
       "kind": "function",
       "file": "src/host/store.ts",
-      "line": 51,
+      "line": 54,
       "exported": true
     },
     {
       "symbol": "saveStore",
       "kind": "function",
       "file": "src/host/store.ts",
-      "line": 68,
+      "line": 71,
       "exported": true
     },
     {
       "symbol": "readSecretsFile",
       "kind": "function",
       "file": "src/host/store.ts",
-      "line": 87,
+      "line": 90,
       "exported": true
     },
     {
       "symbol": "loadSecrets",
       "kind": "function",
       "file": "src/host/store.ts",
-      "line": 108,
+      "line": 111,
       "exported": true
     },
     {
       "symbol": "writeSecretsFile",
       "kind": "function",
       "file": "src/host/store.ts",
-      "line": 116,
+      "line": 119,
       "exported": true
     },
     {
       "symbol": "backupStore",
       "kind": "function",
       "file": "src/host/store.ts",
-      "line": 120,
+      "line": 123,
       "exported": true
     },
     {
       "symbol": "withLock",
       "kind": "function",
       "file": "src/host/store.ts",
-      "line": 129,
+      "line": 132,
       "exported": true
     },
     {
       "symbol": "withFileLock",
       "kind": "function",
       "file": "src/host/store.ts",
-      "line": 133,
+      "line": 136,
       "exported": true
     },
     {
       "symbol": "acquireLock",
       "kind": "function",
       "file": "src/host/store.ts",
-      "line": 150,
+      "line": 153,
       "exported": true
     },
     {
       "symbol": "inspectStoreLock",
       "kind": "function",
       "file": "src/host/store.ts",
-      "line": 185,
+      "line": 188,
       "exported": true
     },
     {
       "symbol": "clearStoreLock",
       "kind": "function",
       "file": "src/host/store.ts",
-      "line": 260,
+      "line": 263,
       "exported": true
     },
     {
       "symbol": "atomicWrite",
       "kind": "function",
       "file": "src/host/store.ts",
-      "line": 349,
+      "line": 363,
       "exported": true
     },
     {
@@ -1700,21 +1707,28 @@
       "symbol": "DirtyProvider",
       "kind": "function",
       "file": "src/UI/app/DirtyState.tsx",
-      "line": 21,
+      "line": 22,
       "exported": true
     },
     {
       "symbol": "useRegisterDirty",
       "kind": "function",
       "file": "src/UI/app/DirtyState.tsx",
-      "line": 37,
+      "line": 38,
       "exported": true
     },
     {
       "symbol": "useAnyDirty",
       "kind": "function",
       "file": "src/UI/app/DirtyState.tsx",
-      "line": 46,
+      "line": 47,
+      "exported": true
+    },
+    {
+      "symbol": "useDirtyKeys",
+      "kind": "function",
+      "file": "src/UI/app/DirtyState.tsx",
+      "line": 52,
       "exported": true
     },
     {
@@ -2519,7 +2533,7 @@
       "symbol": "GroupsPage",
       "kind": "function",
       "file": "src/UI/features/groups/GroupsPage.tsx",
-      "line": 66,
+      "line": 67,
       "exported": true
     },
     {
@@ -2855,7 +2869,7 @@
       "symbol": "McpPage",
       "kind": "function",
       "file": "src/UI/features/mcp/McpPage.tsx",
-      "line": 56,
+      "line": 71,
       "exported": true
     },
     {
@@ -3044,7 +3058,7 @@
       "symbol": "ServerFormModal",
       "kind": "function",
       "file": "src/UI/features/mcp/ServerFormModal.tsx",
-      "line": 23,
+      "line": 24,
       "exported": true
     },
     {
@@ -3079,7 +3093,7 @@
       "symbol": "PreviewPanel",
       "kind": "function",
       "file": "src/UI/features/preview/PreviewPanel.tsx",
-      "line": 59,
+      "line": 61,
       "exported": true
     },
     {
@@ -3310,28 +3324,35 @@
       "symbol": "CustomPromptModalProps",
       "kind": "interface",
       "file": "src/UI/features/prompts/CustomPromptModal.tsx",
-      "line": 9,
+      "line": 10,
       "exported": true
     },
     {
       "symbol": "CustomPromptModal",
       "kind": "function",
       "file": "src/UI/features/prompts/CustomPromptModal.tsx",
-      "line": 19,
+      "line": 20,
+      "exported": true
+    },
+    {
+      "symbol": "PromptGate",
+      "kind": "type",
+      "file": "src/UI/features/prompts/PromptDetail.tsx",
+      "line": 12,
       "exported": true
     },
     {
       "symbol": "PromptDetailProps",
       "kind": "interface",
       "file": "src/UI/features/prompts/PromptDetail.tsx",
-      "line": 12,
+      "line": 17,
       "exported": true
     },
     {
       "symbol": "PromptDetail",
       "kind": "function",
       "file": "src/UI/features/prompts/PromptDetail.tsx",
-      "line": 30,
+      "line": 46,
       "exported": true
     },
     {
@@ -3352,7 +3373,7 @@
       "symbol": "PromptsPage",
       "kind": "function",
       "file": "src/UI/features/prompts/PromptsPage.tsx",
-      "line": 64,
+      "line": 67,
       "exported": true
     },
     {
@@ -3905,28 +3926,28 @@
       "symbol": "DARK_QUERY",
       "kind": "const",
       "file": "src/UI/shared/hooks/useColorScheme.ts",
-      "line": 5,
+      "line": 6,
       "exported": true
     },
     {
       "symbol": "ColorScheme",
       "kind": "type",
       "file": "src/UI/shared/hooks/useColorScheme.ts",
-      "line": 7,
+      "line": 13,
       "exported": true
     },
     {
       "symbol": "useColorScheme",
       "kind": "function",
       "file": "src/UI/shared/hooks/useColorScheme.ts",
-      "line": 9,
+      "line": 47,
       "exported": true
     },
     {
       "symbol": "usePrefersDark",
       "kind": "function",
       "file": "src/UI/shared/hooks/useColorScheme.ts",
-      "line": 13,
+      "line": 53,
       "exported": true
     },
     {
@@ -4052,7 +4073,7 @@
       "symbol": "useNarrowPanel",
       "kind": "function",
       "file": "src/UI/shared/hooks/useNarrowPanel.ts",
-      "line": 10,
+      "line": 11,
       "exported": true
     },
     {
@@ -4318,7 +4339,7 @@
       "symbol": "IconButton",
       "kind": "function",
       "file": "src/UI/shared/ui/IconButton.tsx",
-      "line": 13,
+      "line": 16,
       "exported": true
     },
     {
@@ -4402,7 +4423,7 @@
       "symbol": "ResourceListShell",
       "kind": "function",
       "file": "src/UI/shared/ui/ResourceListShell.tsx",
-      "line": 33,
+      "line": 35,
       "exported": true
     },
     {
@@ -4486,14 +4507,14 @@
       "symbol": "DARK_TOKENS",
       "kind": "const",
       "file": "src/UI/theme/tokens.ts",
-      "line": 31,
+      "line": 32,
       "exported": true
     },
     {
       "symbol": "buildThemeConfig",
       "kind": "function",
       "file": "src/UI/theme/tokens.ts",
-      "line": 86,
+      "line": 88,
       "exported": true
     },
     {

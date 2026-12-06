@@ -22,7 +22,7 @@
 
 ## 依赖
 
-antd `Tag`。
+antd `Tag`。全局样式（`src/UI/styles/index.css`）把 antd 的 success/processing/warning/error 预设色覆盖为 `--csmm-*` 语义色，深浅主题使用同一映射。
 
 ## 用法
 
@@ -41,3 +41,4 @@ antd `Tag`。
 ## 变更记录
 
 - WP1.3：初始共享原语。
+- 2026-12-06：语义色改由 `--csmm-*` 驱动，修复 antd 预设色在浅/深主题下对比不足。

@@ -18,7 +18,7 @@ npm run smoke:mcp
 
 | 命令                 | 期望                                                                                                         |
 | -------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `npm run test:host`  | 180 pass / 0 fail；其中 `tests/host/mcp/*.test.ts` 17 条                                                     |
+| `npm run test:host`  | 0 fail（当前 189 pass；以实际命令输出为准）；其中 `tests/host/mcp/*.test.ts` 17 条                         |
 | `npx vitest run ...` | 6 files / 55 tests pass：serverForm 10、commands 5、selectors 8、mcp state 5、McpPage.identity 6、McpPage 21 |
 | `npm run smoke:mcp`  | exit 0；stdio 与 http 均为 `status: "connected"`，工具含 `echo`                                              |
 
@@ -75,7 +75,7 @@ npm run verify
 | MCP-08 | 探测中再改配置                                                                                            | 旧结果失效，状态回到未知/待探测；不会把旧工具写入新配置                                                         |
 | MCP-09 | 停用服务器后探测，再启用                                                                                  | 停用态不可探测或明确拒绝；启用后恢复可探测                                                                      |
 | MCP-10 | 删除工作区覆盖项，再删除全局项                                                                            | 覆盖删除后回落到全局同名项；全局删除后行消失；刷新后一致                                                        |
-| MCP-11 | 未信任工作区里对工作区服务器探测                                                                          | 受限模式只读全局，不执行工作区 command；有明确提示                                                              |
+| MCP-11 | 未信任工作区里对工作区服务器探测                                                                          | 不显示工作区服务器；若仍探测，所有传输先返回 E_MCP_WORKSPACE_UNTRUSTED，不读 secrets、不启动进程                |
 | MCP-12 | 窄宽（≤860px）点行打开详情，再点 X                                                                        | 抽屉打开/关闭正常；切换页签不自动弹出；320px 下无横向溢出                                                       |
 | MCP-13 | 快速连续保存/启停/删除                                                                                    | 最后一次操作生效；无旧响应覆盖新状态；失败有提示且保留可编辑状态                                                |
 
@@ -83,22 +83,13 @@ npm run verify
 
 - 自动化三项全过；`npm run smoke:mcp` exit 0。
 - 手工清单无 FAIL；BLOCKED 必须写明缺什么（例如没有可达的 HTTP 端点），不得填 PASS。
+- 结果级抽检（允许 BLOCKED）：用真实宿主探测一个服务器并打开工具选择，确认工具列表来自本次探测；无法连接时标 BLOCKED。
 - 证据至少包含：命令与 exit code、smoke JSON、失败截图/错误码、运行日期与插件版本。
 - 不在证据里保存 env/header 明文、token、secrets.json 内容或服务器私有 URL 的凭据部分。
 
 ## 5. 清理
 
-```bash
-rm -rf .omd/tmp-mcp-smoke
-```
-
-Windows PowerShell：
-
-```powershell
-Remove-Item -Recurse -Force .omd/tmp-mcp-smoke -ErrorAction SilentlyContinue
-```
-
-冒烟脚本会在结束时关闭自己启动的 server；若进程残留，按端口/命令行定位后只终止本次测试进程。
+冒烟脚本会在结束时关闭自己启动的 server；若进程残留，按端口/命令行定位后只终止本次测试进程。脚本不创建 `.omd/tmp-mcp-smoke`，不要按旧文档去删这个目录。
 
 ## 6. 已知限制
 
@@ -106,9 +97,10 @@ Remove-Item -Recurse -Force .omd/tmp-mcp-smoke -ErrorAction SilentlyContinue
 - `npm run smoke:mcp` 的 HTTP 是本机最小 server，不覆盖真实鉴权、代理、TLS 与厂商差异；这些用 MCP-05/MCP-06 手工覆盖。
 - 工具执行归 DSH 宿主，本 SOP 不测试 `tools/call`；插件也不向宿主注册 MCP 工具。
 - 宿主未接入运行时返回 500 `E_MCP_INTERNAL`，这不是探测成功，直接按失败记录。
+- 未受信任工作区的统一能力见 [UNTRUSTED-WORKSPACE-MATRIX.md](UNTRUSTED-WORKSPACE-MATRIX.md)。
 
 ## 7. 本次基线（2026-12-06）
 
-- Host MCP：17/17；UI MCP：6 files / 55 tests。
-- `npm run smoke:mcp`：stdio connected（csmm-smoke-stdio，echo，282ms，protocolVersion null）；http connected（csmm-smoke-http，echo，34ms，protocolVersion 2025-11-25）。
+- Host MCP：0 fail（当前 17/17）；UI MCP：0 fail（6 files / 55 tests）。
+- `npm run smoke:mcp`：以本次 JSON 为准；脚本断言 exit 0、`status: connected` 与工具含 `echo`，不断言耗时或 `protocolVersion`。
 - 手工 UI 清单尚未由本 SOP 执行者在真实宿主逐条签字；首次执行请注明“首次执行”。
