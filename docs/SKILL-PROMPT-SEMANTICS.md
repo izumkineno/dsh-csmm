@@ -4,11 +4,11 @@
 
 ## 1. 先分清三层
 
-| 层 | 回答的问题 | 主要数据 |
-|---|---|---|
-| 定义层 | 这个资源属于全局还是某个工作区 | store.json 里的 skills / servers / customs 等记录 |
-| 配置集层 | 当前作用域选哪一组资源生效 | groups、activeGroup |
-| 开关层 | 这个资源自己是否启用 | disabledPrompts、SkillRecord.enabled、skillPolicy |
+| 层       | 回答的问题                     | 主要数据                                          |
+| -------- | ------------------------------ | ------------------------------------------------- |
+| 定义层   | 这个资源属于全局还是某个工作区 | store.json 里的 skills / servers / customs 等记录 |
+| 配置集层 | 当前作用域选哪一组资源生效     | groups、activeGroup                               |
+| 开关层   | 这个资源自己是否启用           | disabledPrompts、SkillRecord.enabled、skillPolicy |
 
 三层不是互相替代的关系：
 
@@ -20,11 +20,11 @@
 
 ### 2.1 提示词的来源
 
-- 插件自有提示词段：全局 home 下 sections/**/*.md，一个文件对应一个 section。
+- 插件自有提示词段：全局 home 下 sections/\*_/_.md，一个文件对应一个 section。
 - DSH 注册提示词：由宿主注册，插件在提示词页按名字列出，并按配置集过滤。
 - 自定义提示词：按作用域保存在 store 的 customs 中，可逐条启用/停用。
 - 运行上下文：始终注入，不参与配置集，也不受普通段开关影响。
-- 工具定义：不是提示词段。工具 schema 由工具注册表单独下发，配置集通过 tools.restrict 另做白名单。
+- 工具定义：不是提示词段。工具 schema 由工具注册表单独下发，配置集通过 tools.restrict 另做白名单。MCP 服务器不是工具提供者：插件只做配置管理、按需短连接探测（connect → initialize → tools/list 后关闭）与工具目录/白名单；工具调用由 DSH 宿主负责。OAuth、resources、prompts 与旧 HTTP+SSE 已移除。
 
 提示词页中栏只读全文；成员写入统一在「配置集与生效」页完成。
 
@@ -39,7 +39,7 @@
 - 有生效配置集：按白名单过滤。
   - 提示词段：勾选的才放行，未勾选的被过滤。
   - 工具：勾选的才放行；一个都不勾选就是拒绝全部工具。
-  - contexts 和 dsh-csmm:* 始终保留；run_code 由宿主保留，不能靠白名单重新打开。
+  - contexts 和 dsh-csmm:\* 始终保留；run_code 由宿主保留，不能靠白名单重新打开。
 - disabledPrompts：全局与工作区的禁用名单取并集，禁用永远优先。工作区不能把全局已禁用的段重新打开。
 - 自定义提示词跟随生效配置集所属的作用域；只渲染该作用域内 enabled 不为 false 的记录，不把全局和工作区两份正文合并。
 
@@ -74,14 +74,14 @@
 
 插件把宿主返回的 source 映射成以下顺序，用于展示和策略键：
 
-| 顺序 | source | 含义 |
-|---|---|---|
-| 1 | project-dsh | 项目 .dsh 技能 |
-| 2 | project-agents | 项目 .agents 技能 |
-| 3 | custom | 自定义来源（由宿主提供方定义） |
-| 4 | user-dsh | 用户 .dsh 技能 |
-| 5 | user-agents | 用户 .agents 技能 |
-| 6 | bundled | 随宿主打包的技能 |
+| 顺序 | source         | 含义                           |
+| ---- | -------------- | ------------------------------ |
+| 1    | project-dsh    | 项目 .dsh 技能                 |
+| 2    | project-agents | 项目 .agents 技能              |
+| 3    | custom         | 自定义来源（由宿主提供方定义） |
+| 4    | user-dsh       | 用户 .dsh 技能                 |
+| 5    | user-agents    | 用户 .agents 技能              |
+| 6    | bundled        | 随宿主打包的技能               |
 
 runtime 和 dsh-csmm:off 是插件运行时层，不在这张用户来源表里。
 
@@ -132,16 +132,16 @@ skillPolicy 记录形如：
 
 ## 4. 对照表
 
-| | 提示词段 | 插件自有技能 | DSH 注册表技能 |
-|---|---|---|---|
-| 来源 | 插件 sections/、DSH 宿主注册 | 插件 store | ctx.skills |
-| 作用域覆盖 | 宿主注册按宿主管辖；自定义提示词跟随生效组 | 工作区同名覆盖全局 | 宿主层与 rank 裁决 |
-| 配置集 | 段白名单 | 技能白名单 | 不参与 |
-| 自身开关 | disabledPrompts（禁用优先） | enabled + 配置集勾选 | skillPolicy（on/off/inherit） |
-| 继承 | activeGroup 缺键继承，空串阻断 | 工作区同名覆盖 | 工作区 > 全局 > 默认 on |
-| 空配置集 | 段全过滤，工具全拒绝 | 不注册任何组内技能 | 不受影响 |
-| 生效时间 | 下一轮装配 | 下一轮（每次 store 写入后 dispose 并重注册存活 agent） | 下一轮（提交后即时重注册存活 agent） |
-| 写入目标 | 插件 store / 宿主注册 | 插件 store | 插件 store（只写策略，不写源） |
+|            | 提示词段                                   | 插件自有技能                                           | DSH 注册表技能                       |
+| ---------- | ------------------------------------------ | ------------------------------------------------------ | ------------------------------------ |
+| 来源       | 插件 sections/、DSH 宿主注册               | 插件 store                                             | ctx.skills                           |
+| 作用域覆盖 | 宿主注册按宿主管辖；自定义提示词跟随生效组 | 工作区同名覆盖全局                                     | 宿主层与 rank 裁决                   |
+| 配置集     | 段白名单                                   | 技能白名单                                             | 不参与                               |
+| 自身开关   | disabledPrompts（禁用优先）                | enabled + 配置集勾选                                   | skillPolicy（on/off/inherit）        |
+| 继承       | activeGroup 缺键继承，空串阻断             | 工作区同名覆盖                                         | 工作区 > 全局 > 默认 on              |
+| 空配置集   | 段全过滤，工具全拒绝                       | 不注册任何组内技能                                     | 不受影响                             |
+| 生效时间   | 下一轮装配                                 | 下一轮（每次 store 写入后 dispose 并重注册存活 agent） | 下一轮（提交后即时重注册存活 agent） |
+| 写入目标   | 插件 store / 宿主注册                      | 插件 store                                             | 插件 store（只写策略，不写源）       |
 
 ## 5. 常见问题
 

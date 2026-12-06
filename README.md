@@ -16,7 +16,7 @@ DSH 插件：在「全局 / 工作区」两个作用域里管理提示词段、�
 - **提示词目录**：插件自有段（`sections/**/*.md`）+ 宿主注册段（`DSH 注册提示词`）+ 运行上下文 + 工具定义统一列在「提示词」页；点击行在中栏看只读全文，行尾显示成员状态（已包含 / 未包含 / 另 N 个配置集），成员写入统一在「配置集与生效」页完成；运行上下文始终注入。
 - **自定义提示词**：跟随生效配置集所在作用域，可逐条启用/停用。
 - **技能**：作用域感知定义，工作区可覆盖全局；生效组的技能按 agent 注册进宿主（`source/provider: dsh-csmm`）。面板启动即自动读取 DSH 技能注册表（`ctx.skills`），标签页计数无需先打开技能页；技能页复用同一目录并在错误时重试。按来源分组列出全局可见与当前工作区可见的技能（已知 `source`（如 `oh-my-dsh`）用可读标签，未知 `source` 原样显示，`source` 为空才回退 `provider`），显示来源、描述、调用策略与路径；顶部提供刷新、技能/DSH 来源筛选、+ 添加与复制路径入口，DSH 行可勾选后批量复制到当前工作区。标签页计数随启动预热更新。插件技能可编辑 label、描述、正文与调用策略（name 只读），Ctrl+S 保存；DSH 技能在中栏按需加载 SKILL.md 全文（预览/原文，frontmatter 按注册字段重建）。DSH 工作区 project 技能可直接编辑源文件；全局/用户技能只读，可一键复制到当前工作区后再编辑（复制前后校验源 SHA-256，源在复制期间变化则回滚副本）。导入支持 `.md` / `.markdown` 与包含 `SKILL.md` 的目录，读取真实正文；同名同作用域跳过。保存后提示宿主即时重注册存活 agent、模型下一轮生效，已装配进当前轮次的提示词不会中途重写。「配置集与生效」页同步显示同一批 DSH 技能来源组；组头显示启用计数与「全选/清空」（只作用于该组内可停用的技能）；组头操作与行内开关先记入本页草稿（行显示「未保存」），点「保存草稿」或「保存并设为生效」后才写入当前作用域策略；名称右侧显示调用策略，行右侧只保留策略来源与「详情」，继承/恢复默认与详细策略在详情中调整，但 DSH 技能仍不参与配置集勾选。DSH 技能另有作用域策略：按 `source` 记录根优先级（project .dsh > project .agents > custom > user .dsh > user .agents > bundled），工作区策略覆盖全局、缺失继承；非 project、非插件运行时技能可启用/停用，停用后注册不可调用的同名遮蔽（提交后宿主即时重注册存活 agent，并广播失效通知让浏览器端重取输入框技能菜单目录，无需刷新页面）。项目 `.agents` 源只读，项目 `.dsh` 源可编辑；中栏显示根优先级与策略来源。
-- **MCP 服务器**：按作用域单独定义，工作区继承全局、同名覆盖；工具开关、连接测试（无探针时如实报错）、密钥与配置分离存储。
+- **MCP 服务器**：按作用域单独定义，工作区继承全局、同名覆盖；配置增删改/启停、按需真实探测（连接 → initialize → `tools/list` 后立即断开）、探测发现的工具启停与白名单、密钥与配置分离存储；工具执行仍由 DSH 宿主负责。
 - **陌生工作区信任**：未信任工作区进入受限模式，只加载全局配置；信任后才读取该工作区定义。
 - **上下文预览**：右侧显示当前生效内容，或正在编辑的配置集草稿（按未保存的成员预览）、诊断、token 预算（200K），以及复制生效内容。
 
@@ -92,7 +92,7 @@ src/UI/       新 React UI（antd 6：app state ｜ features ｜ shared ｜ them
 ```bash
 npm install
 npm run build        # 宿主 + 客户端打包到 dist/
-npm test             # 154 host + 271 UI（共 425 条）
+npm test             # 180 host + 292 UI（共 472 条）
 npm run dev          # Vite 开发服务器（/index.html），经代理走真实宿主 RPC
 ```
 
@@ -102,7 +102,7 @@ npm run dev          # Vite 开发服务器（/index.html），经代理走真�
 
 ## 验证
 
-- 单测：`npm test`（154 条 host/shared/传输层契约 + 271 条 Vitest/RTL；覆盖 store 原子写/锁/revision、service snapshot/dispatch/skill*、materialize 注入与过滤、resolve 作用域语义、客户端错误映射与四页交互）。
+- 单测：`npm test`（180 条 host/shared/传输层契约 + 292 条 Vitest/RTL；覆盖 store 原子写/锁/revision、service snapshot/dispatch/skill\*、materialize 注入与过滤、resolve 作用域语义、客户端错误映射与四页交互）。
 - 构建：`npm run build` 成功且 `node --check dist/index.js dist/client.js` 通过。
 - 真机：装到 `web` profile 后重启，新建会话，在会话日志的 system prompt 里核对 `dsh-csmm` 段与开关过滤效果。
 - 浏览器回归：见 [docs/BROWSER-TEST-MATRIX.md](docs/BROWSER-TEST-MATRIX.md)、[docs/TEST-CHECKLIST.md](docs/TEST-CHECKLIST.md)、[docs/BROWSER-TEST-SOP.md](docs/BROWSER-TEST-SOP.md)。
@@ -114,14 +114,14 @@ npm run verify
 npm pack --pack-destination .omd/tmp
 ```
 
-S13 实测产物 `dsh-csmm-0.1.0.tgz` 为 497,846 B；npm 会强制附带 `README.md`，运行时文件仍只有 `dist/index.js`、`dist/client.js`、`cordis.patch.yml` 与 `package.json`。安装到隔离 profile 用 `dsh plugin --profile <name> add <tgz>`，启动后核对四页、预览、空态/错误重试、深色与 768 窄宽。
+S13 实测产物 `dsh-csmm-0.1.0.tgz` 的旧 UI 体积为 497,846 B；MCP 收窄后包体以当前 `npm pack` 输出为准。运行时文件为 `dist/index.js`、`dist/mcp-runtime.js`、`dist/client.js`、`cordis.patch.yml` 与 `package.json`。安装到隔离 profile 用 `dsh plugin --profile <name> add <tgz>`，启动后核对四页、预览、空态/错误重试、深色与 768 窄宽。
 
 回滚：`git worktree add --detach .omd/tmp/rollback-pre-ui-switch pre-ui-switch`，在该 worktree 执行 `npm run build`，旧入口 `.app` 可启动；演练后 `git worktree remove --force .omd/tmp/rollback-pre-ui-switch`，不修改主工作树。
 
 ## 已知限制
 
 - 提示词开关只过滤 `sections`；工具 schema（约 107 项，含 MCP 工具）由工具注册表单独下发，不受段开关影响。工具白名单通过 `tools.restrict` 按生效配置集执行：勾选的才放行，空名单会拒绝所有工具；改动只对之后新建的 agent（新会话、子代理）生效。
-- MCP 服务器只做配置管理（增删改、工具开关、密钥分离），不做宿主启停与真实连接探测；`testConnection` 在无探针时返回明确错误。
+- MCP 服务器只做配置管理与按需探测：`testConnection` 会真实连接、initialize 并读取 `tools/list`，随后关闭；不常驻、不自动重连、不调用工具。OAuth、resources、prompts 与旧 HTTP+SSE 已移除；工具执行仍由 DSH 宿主负责。宿主未接入 MCP 运行时返回 500 `E_MCP_INTERNAL`。
 - `sections/` 为空且配置集无内容时，面板列表为空是正常状态（无内置演示数据）；`DSH 注册提示词` 列表仍可从宿主读取。
 - 插件技能编辑只写插件 store，导入只读所选文件并解析正文，不执行脚本；导入不支持 zip，超过 800000 字节拒绝。每次 store 写入成功后宿主侧的 SkillsRefresher（src/host/skillsRefresh.ts）会 dispose 旧注册并重注册所有 tracked 存活 agent，模型下一轮按新定义生效，已装配进当前轮次的提示词不会中途重写；源文件正文读取仍按会话缓存，保存 DSH 源文件后需重新打开/读取正文。导入成功时，若当前作用域有本层生效配置集，技能会自动追加到该组；若生效组继承自全局或没有生效组，导入结果提供“新建配置集并加入”入口，由用户确认后写入本层配置集。
 - bootstrap 只下发插件技能元数据与 token 估算；正文在打开详情或复制生效内容时通过 `skillTexts` 按需拉取。仍不要把密钥/内部凭据写进技能正文。插件技能保存、复制与导入同一上限 800000 字节（宿主拒绝并返回 `E_SKILL_TOO_LARGE`）。
@@ -133,13 +133,13 @@ S13 实测产物 `dsh-csmm-0.1.0.tgz` 为 497,846 B；npm 会强制附带 `READM
 
 ## 文档地图
 
-| 文件 | 性质 |
-|---|---|
-| 本 README | 当前实现的权威说明（安装/行为/存储/开发） |
-| [AGENTS.md](AGENTS.md) | agent 入口纪律（当前实现、命令与硬规则同步） |
-| [docs/SKILL-PROMPT-SEMANTICS.md](docs/SKILL-PROMPT-SEMANTICS.md) | 技能与提示词的作用域、继承与启停语义 |
-| [SPEC.md](SPEC.md) | 早期双作用域规范草案，仅作设计参考，不再是实现契约 |
-| [VSCODE-MAPPING.md](VSCODE-MAPPING.md) | 与 VS Code 配置模型的概念对照，非规范 |
-| [docs/BROWSER-TEST-MATRIX.md](docs/BROWSER-TEST-MATRIX.md) | 浏览器测试矩阵（129 例） |
-| [docs/TEST-CHECKLIST.md](docs/TEST-CHECKLIST.md) | P0 清单 |
-| [docs/BROWSER-TEST-SOP.md](docs/BROWSER-TEST-SOP.md) | 浏览器测试 SOP（含环境/夹具/证据规范） |
+| 文件                                                             | 性质                                               |
+| ---------------------------------------------------------------- | -------------------------------------------------- |
+| 本 README                                                        | 当前实现的权威说明（安装/行为/存储/开发）          |
+| [AGENTS.md](AGENTS.md)                                           | agent 入口纪律（当前实现、命令与硬规则同步）       |
+| [docs/SKILL-PROMPT-SEMANTICS.md](docs/SKILL-PROMPT-SEMANTICS.md) | 技能与提示词的作用域、继承与启停语义               |
+| [SPEC.md](SPEC.md)                                               | 早期双作用域规范草案，仅作设计参考，不再是实现契约 |
+| [VSCODE-MAPPING.md](VSCODE-MAPPING.md)                           | 与 VS Code 配置模型的概念对照，非规范              |
+| [docs/BROWSER-TEST-MATRIX.md](docs/BROWSER-TEST-MATRIX.md)       | 浏览器测试矩阵（129 例）                           |
+| [docs/TEST-CHECKLIST.md](docs/TEST-CHECKLIST.md)                 | P0 清单                                            |
+| [docs/BROWSER-TEST-SOP.md](docs/BROWSER-TEST-SOP.md)             | 浏览器测试 SOP（含环境/夹具/证据规范）             |

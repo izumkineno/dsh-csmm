@@ -1,73 +1,100 @@
 # McpPage
 
+MCP 配置管理器（v4 收窄版）。只做配置、真实探测与工具白名单；不呈现资源、提示词、OAuth、运行日志，也不执行工具调用。
+
 ## 路径与导出
 
 - 页面：`src/UI/features/mcp/McpPage.tsx`，具名导出 `McpPage`，无 props。
-- 列表行：`src/UI/features/mcp/McpList.tsx`，具名导出 `McpRow`、类型 `McpRowProps`。
-- 详情：`src/UI/features/mcp/McpDetail.tsx`，具名导出 `McpDetail`、类型 `McpDetailProps`。
-- 表单：`src/UI/features/mcp/ServerFormModal.tsx`，具名导出 `ServerFormModal`、类型 `ServerFormProps`。
-- 工具选择：`src/UI/features/mcp/ToolPicker.tsx`，具名导出 `ToolPicker`、类型 `ToolPickerProps`。
-- 纯函数：`serverForm.ts`（表单模型与校验）、`selectors.ts`（分组/工具/状态）、`commands.ts`（CommandInput 构造）。
-- 页面状态：`src/UI/features/mcp/state.ts` 的 `McpState` 与 `createInitialMcpState`；action 在 `src/UI/app/state/types.ts`，reducer 分支在 `src/UI/app/state/reducer.ts`。
+- 列表行：`McpList.tsx`，导出 `McpRow`、`McpRowProps`。
+- 详情：`McpDetail.tsx`，导出 `McpDetail`、`McpDetailProps`。
+- 状态卡：`McpStatusCard.tsx`，导出 `McpStatusCard`、`McpStatusCardProps`。
+- 探测面板：`ProbePanel.tsx`，导出 `ProbePanel`、`ProbePanelProps`。
+- 工具管理：`McpTools.tsx`，导出 `McpTools`、`McpToolsProps`。
+- 表单：`ServerFormModal.tsx`，导出 `ServerFormModal`、`ServerFormProps`。
+- 纯函数：`serverForm.ts`（表单模型与校验）、`selectors.ts`（分组/选中/工具/健康/探测）、`scope.ts`（serverKey 作用域辅助）、`commands.ts`（CommandInput 构造与脱敏）、`errors.ts`（错误码文案）。
+- 页面状态：`state.ts` 的 `McpState`、`createInitialMcpState`；action 定义在 `src/UI/app/state/types.ts`，reducer 分支在 `src/UI/app/state/reducer.ts`。
 
 ## 职责
 
-把 MCP 服务器从列表到详情的完整操作流接进新 UI：本层/继承分组、搜索、新建/编辑、启停、测试连接、删除确认、工具白名单选择与保存。页面只编排状态与命令，表单校验、地址回退、状态文案都放在可单测的纯函数里。另补齐 MCP 尾部 parity：OAuth 登录/断开（走 `mcp.save`，继承定义保存为本层副本）、重启连接反馈（只提示，不伪造宿主重连）、查看脱敏原文并复制、显示所属配置集并跳转 manage。
+- 管理全局与工作区两个作用域的 MCP 服务器：列表、搜索、新建、编辑、启停、删除、查看脱敏原文、跳转所属配置集。
+- 通过宿主 `testConnection` 做真实短连接探测：连接 → 初始化 → `tools/list`，展示健康状态、最近探测时间、工具数与脱敏后的失败原因。
+- 维护工具白名单：工具名与描述来自最近一次真实探测；勾选写回 `tools[].on`，保存走 `mcp.tools`。
+- 列表与详情默认只显示脱敏地址：`serverAddress` 对 HTTP 调用 `maskedUrl`，账号、密码与敏感 query 值均为 `***`；原始地址只出现在明确的“查看原文”入口，且该入口同样脱敏。
+
+不做：资源与资源模板、提示词、OAuth/DCR/PKCE、旧 HTTP+SSE、`tools/call` 执行、常驻会话/自动重连、运行日志、catalog 三页签。这些契约已在 v4 移除，页面与 state 不再引用。
+
+## 身份：serverKey
+
+`serverKey(server, name)` 来自 `src/shared/types.ts`：
+
+- 全局：`global:<name>`
+- 工作区：`workspace:<wsId>:<name>`
+
+同一作用域内名称唯一，但全局与工作区可以同名，因此**列表 key、选中态、工具草稿、探测状态、表单回填全部以 serverKey 为键**，不以 name 为键。
+
+- 列表同时渲染 `global:shared` 与 `workspace:w1:shared`，来源徽标分别为 `全局`/`工作区`。
+- 写命令（`mcp.toggle`、`mcp.delete`、`mcp.tools`、`mcp.save`）始终携带记录自身的作用域（`scopeOf(entry)`）；编辑继承记录仍写全局，只有显式“复制到工作区”才写入当前工作区。
+- 探测结果按 serverKey 存储；requestId 不匹配、作用域切换后的迟到结果由 reducer 丢弃，toast 再用作用域签名守卫一次。
 
 ## Props
 
-`McpPage` 无 props，从 Provider 读取 host、dispatch、作用域与 catalog。
-
-| 组件              | 名称                                       | 类型                                        | 必填 | 语义                              |
-| ----------------- | ------------------------------------------ | ------------------------------------------- | ---- | --------------------------------- |
-| `McpRow`          | server                                     | McpServerRecord                             | 是   | 当前行服务器                      |
-| `McpRow`          | scope                                      | Scope                                       | 是   | 用于标记“继承全局”                |
-| `McpRow`          | selected                                   | boolean                                     | 是   | 当前选中态                        |
-| `McpRow`          | onSelect                                   | (name: string) => void                      | 是   | 选中服务器                        |
-| `McpRow`          | actions                                    | ReactNode                                   | 是   | 测试/编辑图标动作，放在主按钮之外 |
-| `McpDetail`       | server                                     | McpServerRecord                             | 是   | 详情主体                          |
-| `McpDetail`       | scope                                      | Scope                                       | 是   | 判断本层/继承                     |
-| `McpDetail`       | tools                                      | ToolRecord[]                                | 是   | 当前工具草稿或已保存工具          |
-| `McpDetail`       | status                                     | ServerStatus                                | 是   | 测试后的覆盖状态                  |
-| `McpDetail`       | testing                                    | boolean                                     | 是   | 测试按钮 loading                  |
-| `McpDetail`       | testMessage                                | string                                      | 是   | 测试结果说明                      |
-| `McpDetail`       | onEdit/onToggle/onDelete/onTools/onTest    | () => void                                  | 是   | 详情动作                          |
-| `McpDetail`       | onOAuth                                    | () => void                                  | 是   | OAuth 登录/断开                   |
-| `McpDetail`       | onRestart                                  | () => void                                  | 是   | 重启连接反馈                      |
-| `McpDetail`       | groups                                     | GroupRecord[]                               | 是   | 包含该 MCP 的配置集               |
-| `McpDetail`       | onFocusGroup                               | (group: GroupRecord) => void                | 是   | 聚焦配置集并切 manage             |
-| `ServerFormModal` | open                                       | boolean                                     | 是   | 是否显示                          |
-| `ServerFormModal` | base                                       | McpServerRecord \| null                     | 是   | null 为新建，否则编辑             |
-| `ServerFormModal` | existingNames                              | string[]                                    | 是   | 名称重复校验                      |
-| `ServerFormModal` | onCancel                                   | () => void                                  | 是   | 关闭                              |
-| `ServerFormModal` | onSubmit                                   | (values: ServerFormValues) => Promise<void> | 是   | 校验通过后保存                    |
-| `ToolPicker`      | open                                       | boolean                                     | 是   | 是否显示                          |
-| `ToolPicker`      | server                                     | McpServerRecord                             | 是   | 标题与工具归属                    |
-| `ToolPicker`      | tools                                      | ToolRecord[]                                | 是   | 当前草稿                          |
-| `ToolPicker`      | query                                      | string                                      | 是   | 工具搜索词                        |
-| `ToolPicker`      | dirty                                      | boolean                                     | 是   | 未保存提示                        |
-| `ToolPicker`      | saving                                     | boolean                                     | 是   | 保存按钮 loading                  |
-| `ToolPicker`      | onQueryChange/onToolsChange/onClose/onSave | 函数                                        | 是   | 搜索、勾选、关闭、保存            |
+| 组件              | 名称                                              | 类型                                        | 必填 | 语义                                |
+| ----------------- | ------------------------------------------------- | ------------------------------------------- | ---- | ----------------------------------- |
+| `McpRow`          | entry                                             | McpServerEntry                              | 是   | 行服务器（含 serverKey 与健康快照） |
+| `McpRow`          | scope                                             | Scope                                       | 是   | 视图作用域，用于标记继承            |
+| `McpRow`          | probe                                             | ProbeEntry                                  | 否   | 最近一次探测结果，覆盖健康徽标      |
+| `McpRow`          | testing                                           | boolean                                     | 否   | 探测中，徽标显示“探测中”            |
+| `McpRow`          | selected                                          | boolean                                     | 是   | 当前选中态                          |
+| `McpRow`          | onSelect                                          | (key: string) => void                       | 是   | 按 serverKey 选中                   |
+| `McpRow`          | actions                                           | ReactNode                                   | 是   | 行内探测/编辑动作                   |
+| `McpDetail`       | entry                                             | McpServerEntry                              | 是   | 详情主体                            |
+| `McpDetail`       | scope                                             | Scope                                       | 是   | 判断本层/继承                       |
+| `McpDetail`       | tools                                             | ToolRecord[]                                | 是   | 工具草稿或已保存白名单              |
+| `McpDetail`       | probe                                             | ProbeEntry                                  | 否   | 最近一次探测                        |
+| `McpDetail`       | testing                                           | boolean                                     | 是   | 探测按钮 loading                    |
+| `McpDetail`       | toolQuery / toolDirty / savingTools               | string / boolean / boolean                  | 是   | 工具区搜索、脏标记、保存中          |
+| `McpDetail`       | onEdit/onCopyToWorkspace/onToggle/onDelete/onTest | () => void                                  | 是   | 详情动作                            |
+| `McpDetail`       | onToolQueryChange/onToolsChange/onSaveTools       | 函数                                        | 是   | 工具区动作                          |
+| `McpDetail`       | groups                                            | GroupRecord[]                               | 是   | 引用该服务器的配置集                |
+| `McpDetail`       | onFocusGroup                                      | (group: GroupRecord) => void                | 是   | 跳转配置集                          |
+| `McpStatusCard`   | entry                                             | McpServerEntry                              | 是   | 健康快照回退值                      |
+| `McpStatusCard`   | probe / testing                                   | ProbeEntry / boolean                        | 否   | 最近探测覆盖与探测中态              |
+| `ProbePanel`      | entry                                             | McpServerEntry                              | 是   | 当前服务器                          |
+| `ProbePanel`      | probe                                             | ProbeEntry                                  | 否   | 本次探测结果                        |
+| `ProbePanel`      | testing                                           | boolean                                     | 是   | 显示“正在探测”                      |
+| `ProbePanel`      | onTest                                            | () => void                                  | 是   | 重试探测                            |
+| `McpTools`        | entry                                             | McpServerEntry                              | 是   | 持久化白名单来源                    |
+| `McpTools`        | probe / testing                                   | ProbeEntry / boolean                        | 否   | 发现工具与加载态                    |
+| `McpTools`        | tools / toolQuery / toolDirty / savingTools       | 见类型                                      | 是   | 草稿、搜索、脏标记、保存中          |
+| `McpTools`        | onToolQueryChange/onToolsChange/onSaveTools       | 函数                                        | 是   | 搜索、勾选、保存                    |
+| `ServerFormModal` | open                                              | boolean                                     | 是   | 是否显示                            |
+| `ServerFormModal` | base                                              | McpServerRecord \| null                     | 是   | null 为新建，否则编辑/复制          |
+| `ServerFormModal` | existingNames                                     | string[]                                    | 是   | 同作用域名称重复校验                |
+| `ServerFormModal` | onCancel                                          | () => void                                  | 是   | 关闭                                |
+| `ServerFormModal` | onSubmit                                          | (values: ServerFormValues) => Promise<void> | 是   | 校验通过后保存                      |
 
 ## State / 副作用
 
-- 页面只保留 UI 局部状态：列表折叠键 `activeKeys`、工具保存中 `toolSaving`、工具弹窗 `toolOpen`；业务状态全部进 `AppState.mcp`。
-- `McpDetail` 本地 `rawOpen` 控制原文 Modal；JSON 由 `maskedServerDefinition` 构造，URL 账号/密码与敏感 query 值替换为 `***`，env/headers 只输出键名；复制走 `useCopy`，成功/失败都 toast。
-- OAuth 切换通过 `queue.run([toggleOAuthCommand(scope, server)])` 发 `mcp.save`，继承的全局定义会按当前作用域保存成本层副本；重启只 toast 复用 `copy.restart`，不调用 host；点击归属配置集 dispatch `groups/selected`、`groups/focusItem` 与 `ui/tabChanged('manage')`。
-- `useNarrowPanel` 用 `ResizeObserver` 观察页面根宽度；宽度小于 860 时详情改用 `PanelDrawer`，否则右侧内联详情。窗口没有 `ResizeObserver` 时退回 `window.resize`。
-- `reload` 由“重新加载本页”/重试事件调用：先 dispatch `bootstrap/loading`，再 `host.load(scope, root)` 与 `host.snapshot()`，最后 dispatch `bootstrap/loaded`；没有渲染期 RPC。顶栏全局刷新是另一个入口，按钮文案已区分。
-- 窄宽由共享 `useNarrowPanel(860)` 以页面容器宽度判定，页根写 `data-narrow`；为真时布局单列，详情进 `PanelDrawer`。抽屉标题固定“服务器详情”，不与正文同名标题重复；页面标题是视觉隐藏的 h2（页签已表达当前页），详情 h3、工具区 h4；工具条左侧是搜索框（门户自列表），右侧刷新/新建右对齐；窄宽搜索独占一行、操作换行。
-- 写操作全部走 `useCommandQueue().run([...])`：保存、启停、删除、工具保存各发一条 `CommandInput`；队列成功后自动 reload 快照。
-- 测试连接走 `host.testConnection(server)`，只把结果写入 `mcp.testStatuses/testMessages` 与工具草稿，不自动修改 catalog 的 `status`（`updateServer: false`）。
-- 删除继承的全局服务器时，文案改为“停用”，仍发 `mcp.delete`；宿主把它解释为当前工作区的停用覆盖。
-- 打开新建/编辑/工具弹窗前用 `returnFocusRef` 记录 `document.activeElement`；弹层全部关闭后 Effect 把焦点还给该元素。Modal/Drawer 打开时 `styles/index.css` 通过 `:has()` 给 `.csmm-main` 加 `overflow:hidden`，关闭恢复。
+- `McpState`：`selectedKey`、`query`、`toolDrafts`/`toolQueries`/`filterDirty`（均以 serverKey 为键）、`testing`（serverKey → requestId）、`probes`（serverKey → {requestId, at, outcome}）、`form`。
+- MCP 相关 action：`mcp/queryChanged`、`mcp/selected`、`mcp/formOpened|formClosed`、`mcp/toolQueryChanged`、`mcp/toolToggled|toolDraftLoaded|toolDraftChanged|toolsSaved`、`mcp/testingStarted|mcp/tested`。
+- 状态卡健康视图由 `healthState(entry, probe, testing)` 派生：停用 → disabled；探测中 → probing；有本次探测 → connected 映射 ready、timeout/auth/error 映射 error 并带上 `lastError`、`lastProbeAt` 与 `toolCount`；否则回退 bootstrap 的 `entry.health`。徽标文案固定为“已停用 / 未探测 / 探测中 / 可用 / 失败”。
+- 测试连接：`test(entry)` 先按 `enabled === false` 拦截（toast“服务器已停用，启用后才能探测”，行按钮与详情按钮同时 disabled），再派发 `mcp/testingStarted`，调用 `host.testConnection(entry)`（PanelHost 唯一 MCP 方法），结果派发 `mcp/tested`。reducer 只在 `testing[key] === requestId` 时写入，作用域切换后迟到结果被丢弃；异常折叠成 `E_MCP_INTERNAL` 的失败 outcome。
+- 探测结果失效：`mcp.save`、`mcp.toggle`、`mcp.delete` 成功后，页面把该 serverKey 的旧 probe 从展示层隔离（健康回到“未探测”、探测面板消失），直到下一次探测完成才恢复；避免配置已变却继续展示旧 tools/健康。列表行与详情共用同一 overlay。
+- 工具区：`McpTools` 把已保存白名单与最近探测到的工具合并展示（名称 + 描述），搜索匹配名称或描述；勾选只改草稿，`保存工具选择` 经 `mcp.tools` 全量写回。关闭未持久化的探测新增项会从草稿移除；持久化项保留为 off 墓碑。空列表、未探测、探测失败、加载中各有独立文案。
+- 写操作全部走 `useCommandQueue().run([...])`：`mcp.save`、`mcp.toggle`、`mcp.delete`、`mcp.tools`。保存/启停/删除使用记录自身作用域；编辑缺陷/继承记录写全局；`复制到工作区` 以 create 模式打开表单并写当前工作区。
+- 删除：继承记录会明确提示删除的是全局定义（含已保存密钥）；本层记录提示本层定义与密钥都会被删除。确认后发 `mcp.delete`；不修改配置集成员。
+- 表单：transport 仅 `stdio` 与 `http`；`stdio` 填命令/参数/工作目录/env 键值，`http` 填地址/auth(`none`|`bearer`)/headers 键值。密钥值只进 secrets 补丁，不回显、不写入记录。名称保存后锁定，规则 `/^[A-Za-z0-9_-]{1,32}$/`。
+- 脱敏原文：`maskedServerDefinition` 只输出配置与键名；URL userinfo 与敏感 query 值替换为 `***`，env/headers 不输出值；复制走 `useCopy`。
+- 窄宽：`useNarrowPanel(860)` 以页面容器宽度判定，页根写 `data-narrow`；窄宽时详情进入 `PanelDrawer`（标题“服务器详情”，420），宽屏为右侧内联详情。
+- 焦点：打开新建/编辑前记录 `document.activeElement`，弹层全部关闭后归还焦点。
+- “重新加载本页”先 `host.load(scope, root)` 再 `host.snapshot()`，派发 `bootstrap/loading|loaded|failed`；无渲染期 RPC，也不轮询健康状态。
 
 ## 依赖
 
-- antd 6：`Button`、`Space`、`Typography`、`Alert`、`Descriptions`、`Switch`、`Modal`、`Form`、`Input`、`Select`、`Collapse`、`Checkbox`、`Empty`、`Tag`。
-- 共享：`ResourceListShell`、`PanelDrawer`、`EntityRow`、`DetailHeader`、`StatusTag`、`EmptyState`、`ErrorState`、`IconButton`、`KeyValueEditor`、`useCommandQueue`、`useConfirm`、`useToast`、`useCopy`。
+- antd 6：`Button`、`Space`、`Typography`、`Alert`、`Descriptions`、`Switch`、`Modal`、`Form`、`Input`/`Input.Search`、`Select`、`Checkbox`、`Collapse`、`Empty`、`Pagination`、`Spin`、`Tag`。
+- 共享 UI：`ResourceListShell`、`PanelDrawer`、`EntityRow`、`DetailHeader`、`StatusTag`、`EmptyState`、`IconButton`、`KeyValueEditor`；hooks：`useCommandQueue`、`useConfirm`、`useToast`、`useCopy`、`useNarrowPanel`。
 - 传输：`src/UI/data/host.ts` 的 `PanelHost.load/snapshot/testConnection`；不直接 `fetch`。
-- 类型：`src/shared/types.ts` 的 `McpServerRecord`、`ToolRecord`、`GroupRecord`、`ConnectionOutcome`、`CommandInput`。
+- 类型：`src/shared/types.ts` 的 `McpServerEntry`、`McpProbeOutcome`、`McpHealthState`、`McpServerRecord`、`ToolRecord`、`GroupRecord`、`CommandInput`、`serverKey`。
 
 ## 用法
 
@@ -77,38 +104,39 @@
 </AppProviders>
 ```
 
-表单校验与命令构造可独立使用：
+纯函数可独立复用：
 
 ```ts
 const issues = validateServerForm(values, existingNames, base?.name ?? null)
-const command = saveServerCommand(values, base, { kind: 'workspace', id })
+const command = saveServerCommand(values, base, scopeOf(entry))
+const badge = healthBadge(healthState(entry, probe, testing))
 ```
 
 ## 禁忌
 
-- 不把密钥值写进 `McpServerRecord`：表单只保留键名，值走 `secrets.env`/`secrets.headers` 补丁；空值不覆盖已有密钥，`null` 表示删除。
+- 不以 name 作为列表 key、选中键或探测状态键；同名服务器必须靠 serverKey 区分。
+- 不伪造连接状态：未探测显示“未探测”，探测失败显示原因与错误码，绝不显示“已连接”。
+- 不把停用服务器送去探测；停用即跳过探测并在按钮上给出提示。
+- 不把工具描述写死或从宿主外猜测；描述只能来自最近一次真实探测。
+- 不恢复资源、提示词、OAuth、日志、`tools/call` 等已删除契约，也不新造自研弹窗/表格交互原语。
+- 不让密钥进入记录、快照或日志；原文只显示键名与脱敏地址。
 - 不在页面里直接拼 RPC 或绕过 `useCommandQueue`；所有写都必须经过单例队列。
-- 不用自研 Modal/Drawer/Confirm/Table；表单用 antd Form，窄宽详情复用 `PanelDrawer`，确认用 `useConfirm`。
-- 不把测试连接结果直接写 catalog；只在用户保存后由快照刷新。
-- 名称保存后锁定（编辑态 `Input disabled`）；名称规则固定为 `/^[A-Za-z0-9_-]{1,32}$/`，不要放宽到空格或中文。
-- 工具搜索不改变工具集合；`全选当前结果`/`全部不选`只作用于当前搜索结果。
+- 写命令不得使用当前视图作用域代替记录自身作用域。
 
 ## 测试
 
-- `tests/UI/features/mcp/serverForm.test.ts`（9 条）：默认值/名称规则、编辑回填不回显密钥、oauth 优先、名称重复与改名、stdio/http 必填、键重复与重连窗口、stdio trim 与 secret 删除、bearer 去重 Authorization、空密钥保留。
-- `tests/UI/features/mcp/commands.test.ts`（4 条）：`mcp.save` 的 secrets 不进入 server、toggle/delete 的 scope、`mcp.tools` 全量工具、stdio/http 地址回退。
-- `tests/UI/features/mcp/selectors.test.ts`（5 条）：本层/继承分组、global 无继承组、按名选中、工具搜索与计数、状态/测试覆盖。
-- `tests/UI/features/mcp/McpPage.test.tsx`（18 条）：列表搜索与详情、编辑保存、测试连接、继承服务器停用确认、窄宽 PanelDrawer、工具选择保存、新建/删除/删除失败、启停、焦点归还、连接失败重试、加载→错误→恢复；S5 增 OAuth 切换写入、重启只反馈、原文脱敏与复制、配置集归属与跳转、无归属提示。
-- `tests/UI/shared/ui/ResourceListShell.test.tsx` 新增 1 条：未保存折叠状态时搜索再清空仍显示全部分组。
-- WP2.1 合计 25 条；WP2.2 增 `McpPage` 7 条，MCP 相关合计 32 条（含 `ResourceListShell` 1 条）；`npm run test:next` 为 31 files / 127 tests（另 `ThemeBridge` +1 条中文 locale）。
-- 深色真实入口证据：`.omd/baseline/next-wp21-list-dark.png`、`next-wp21-form-errors-dark.png`、`next-wp21-detail-dark.png`、`next-wp21-delete-confirm-dark.png`、`next-wp21-narrow-empty.png`。窄宽截图只证明列表/工具栏切换，Drawer 证据由 RTL 测试提供，因为强制 420px 容器时 antd Drawer 仍按全视口定位。
-- WP2.2 证据：`.omd/baseline/next-wp22-modal-dark.png`、`next-wp22-old-mcp.png`、`next-wp22-new-mcp.png`；320×800 真实 CSS 视口见 `next-wp22-narrow-320-list.png`、`next-wp22-narrow-320-drawer.png`、`next-wp22-narrow-320-modal.png`（Headless Edge CDP）。
+- `tests/UI/features/mcp/serverForm.test.ts`（10 条）：默认值、名称规则与重复、编辑回填不回显密钥、stdio/http 必填、键重复、trim 与 secret 删除、bearer 去重。
+- `tests/UI/features/mcp/commands.test.ts`（5 条）：`mcp.save` secrets 边界、toggle/delete 作用域、`mcp.tools` 全量、地址回退与脱敏。
+- `tests/UI/features/mcp/selectors.test.ts`（8 条）：分组、按 serverKey 选中、工具搜索/计数、探测状态、五态徽标、探测覆盖健康视图、来源徽标、地址回退。
+- `tests/UI/features/mcp/McpPage.test.tsx`（18 条）：列表与 keyed 详情、编辑保存、焦点归还、真实探测成功（协议/服务器/工具数/耗时 + 工具描述与勾选保存）、配置变更后旧探测失效、取消已保存工具时保留探测草稿、停用不探测、失败错误码与重试、启停、继承删除写全局、脱敏原文（列表/详情不含原始 URL）、配置集跳转、工具保存、新建、列表 loading/error+retry/空态、窄宽抽屉。
+- `tests/UI/features/mcp/McpPage.identity.test.tsx`（6 条）：同名全局/工作区各一行、各自写回源作用域、配置集按生效记录归属、切换作用域后迟到探测丢弃、继承记录编辑写全局、显式复制到工作区。
+- `tests/UI/app/state/mcp.test.ts`（5 条）：keyed 草稿/脏标记、探测 requestId 守卫、保存清理、作用域切换重置。
+- 本页相关合计 52 条；`npm run typecheck`、`npm run test:next`、`npm run format:check`、`npm run build` 必须通过。
 
 ## 变更记录
 
-- WP2.1：新增 MCP 页、表单纯函数、命令构造、页面 selectors 与 25 条测试；复用 `PanelDrawer` 处理窄宽详情；`ResourceListShell` 修复“无已保存折叠状态时清空搜索导致全部折叠”的共享层缺陷。
-- WP2.2：补 G3 证据与 7 条页面测试（新建/删除/删除失败/启停/焦点/连接失败/加载恢复）；Modal 关闭名随 `ThemeBridge` 中文化；宿主 `.csmm-main` 滚动锁与焦点归还落地。
-- WP6.2 S5：补 OAuth 登录/断开（`toggleOAuthCommand`）、重启反馈、脱敏原文 Modal/复制、配置集归属与 manage 跳转；`McpPage.test.tsx` 增 5 条，MCP 相关合计 37 条，全套 48 files / 268 tests。
-- 2026-12-04 WP6.4 S9：复核 S5 后全套计数为 48 files / 268 tests；页面 18 条与 INDEX 一致。
-- S12.1 UX 加固：本页新增抽屉/窄宽用例不变，全套因 Shell 信任横幅增至 48 files / 269 tests。
-- 2026-12-05（m14187）：搜索框经 `createPortal` 移到工具栏左侧；`ResourceListShell` 增 1 条 portal 用例，全套 48 files / 271 tests。
+- WP2.1：新增 MCP 页、表单纯函数、命令构造、页面 selectors 与 25 条测试；窄宽复用 `PanelDrawer`。
+- WP2.2 / WP6.2 S5：补 G3 证据、Modal 焦点与滚动锁、OAuth/重启/脱敏原文/配置集跳转。
+- S12.1/S13：搜索框门户到工具栏、窄宽与焦点加固，测试并入 `tests/UI`。
+- v4 收窄（t19/t20）：删除资源、提示词、OAuth、日志、catalog 三页签与 `tools/call`；健康状态改为“已停用/未探测/探测中/可用/失败”；探测改为真实短连接；工具区改为“探测发现 + 白名单启停”；全页以 serverKey 为身份；删除 `McpServerRecord.status` 的 UI 依赖。
+- t25 修复：默认展示地址全部脱敏（原始 URL 不进列表/详情）；保存、启停、删除后旧 probe 立即失效；取消已保存工具不再丢弃未保存的探测草稿；补列表 loading/error+retry/空态测试。

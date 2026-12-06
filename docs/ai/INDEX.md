@@ -2,7 +2,7 @@
 
 > 面向 agent 的仓库地图。**A 层**（本文件）按“我要改什么”路由到实现、契约、测试与约束；**B 层**在 [components/README.md](components/README.md)，每个组件一篇；**C 层** [symbols.json](symbols.json) 由 `npm run symbols:gen` 从 src 导出生成，`npm run symbols:check` 校验与源码一致。
 >
-> 迁移状态：迁移已完成，生产入口与独立预览均为新 React UI（`src/UI`，antd 6），`index.html` 与 `src/client/index.tsx` 加载同一实现；旧版 UI、旧测试与 `index.next.html` 已在 WP7.2b S12 删除。Phase 0 已完成，Phase 1 的 WP1.0 状态骨架与四页占位、WP1.0.1 单例写队列/作用域契约、WP1.1 主题与 ConfigProvider、WP1.2 Shell、WP1.3 共享 UI/hook、WP1.4 Markdown/frontmatter、WP1.5 Shell 文档种子、WP1.6 共享层冻结、Phase 1 G2（共享组件测试 + a11y 键盘走查 + 冻结复核）、Phase 2 WP2.1 MCP 页与 WP2.2 试点评估/G3 已落地；Phase 3 WP3.1 提示词页已落地（列表/详情/自定义编辑/复制/Markdown）；Phase 4 WP4.1 技能页、WP4.2 S1 技能编辑与 S2 Markdown 导入、WP4.3 S3 DSH 源编辑器与 S4 备份恢复、Phase 5 WP5.1 配置集页与 WP5.2 上下文预览、WP6.2 S5 MCP 尾部 parity（OAuth/重启/原文/配置集归属）、WP6.1 S6 四页集成与预览三态、WP6.2 S7 全量 parity 矩阵与 R-A4 备份恢复演练（含 dirty guard）、WP6.3 S8 三断点/主题/键盘/200%/CSP/规模走查已落地；WP6.4 S9 组件文档覆盖与索引门禁已落地；WP7.1 S10 symbols 索引生成与例外清单已落地（826 symbols/157 files，空例外）；WP7.2a S11 生产入口切换已落地（pre-ui-switch tag、双入口切新 UI、client bundle 旧 UI 排除 guard、真实宿主四页截图）；WP7.2b S12 已删除旧版 UI/旧测试与 `index.next.html`，新 UI 目录更名为 `src/UI`；S12 后符号索引 571 symbols/113 files、AI 索引 208 链接；S12.1 后为 572 symbols/114 files、209 链接；页签计数预热新增 `useDshCatalogWarmup.ts` 后为 573 symbols/115 files、210 链接。S12.1 UX 加固已完成：四页共享 `useNarrowPanel(860)` 与页根 `data-narrow` 修复宽屏误走抽屉/空列，详情头换行与标题层级修正，配置集操作条置顶且已选成员改紧凑摘要，列表描述两行截断与中性计数，未信任工作区横幅提供 `trust.set`，页内刷新与抽屉标题去重；主区固定高度、列表与详情各自滚动，四页移除重复大标题并压缩主区/两栏/列表内边距；搜索框经 `createPortal` 到工具栏左侧，窄宽主区内边距压到 8px/10px。
+> 迁移状态：迁移已完成，生产入口与独立预览均为新 React UI（`src/UI`，antd 6），`index.html` 与 `src/client/index.tsx` 加载同一实现；旧版 UI、旧测试与 `index.next.html` 已在 WP7.2b S12 删除。Phase 0 已完成，Phase 1 的 WP1.0 状态骨架与四页占位、WP1.0.1 单例写队列/作用域契约、WP1.1 主题与 ConfigProvider、WP1.2 Shell、WP1.3 共享 UI/hook、WP1.4 Markdown/frontmatter、WP1.5 Shell 文档种子、WP1.6 共享层冻结、Phase 1 G2（共享组件测试 + a11y 键盘走查 + 冻结复核）、Phase 2 WP2.1 MCP 页与 WP2.2 试点评估/G3 已落地；Phase 3 WP3.1 提示词页已落地（列表/详情/自定义编辑/复制/Markdown）；Phase 4 WP4.1 技能页、WP4.2 S1 技能编辑与 S2 Markdown 导入、WP4.3 S3 DSH 源编辑器与 S4 备份恢复、Phase 5 WP5.1 配置集页与 WP5.2 上下文预览、WP6.2 S5 MCP 尾部 parity（脱敏原文/配置集归属；运行时后收窄）、WP6.1 S6 四页集成与预览三态、WP6.2 S7 全量 parity 矩阵与 R-A4 备份恢复演练（含 dirty guard）、WP6.3 S8 三断点/主题/键盘/200%/CSP/规模走查已落地；WP6.4 S9 组件文档覆盖与索引门禁已落地；WP7.1 S10 symbols 索引生成与例外清单已落地（826 symbols/157 files，空例外）；WP7.2a S11 生产入口切换已落地（pre-ui-switch tag、双入口切新 UI、client bundle 旧 UI 排除 guard、真实宿主四页截图）；WP7.2b S12 已删除旧版 UI/旧测试与 `index.next.html`，新 UI 目录更名为 `src/UI`；S12 后符号索引 571 symbols/113 files、AI 索引 208 链接；S12.1 后为 572 symbols/114 files、209 链接；页签计数预热新增 `useDshCatalogWarmup.ts` 后为 573 symbols/115 files、210 链接；MCP 收窄后当前为 637 symbols/128 files、215 链接。S12.1 UX 加固已完成：四页共享 `useNarrowPanel(860)` 与页根 `data-narrow` 修复宽屏误走抽屉/空列，详情头换行与标题层级修正，配置集操作条置顶且已选成员改紧凑摘要，列表描述两行截断与中性计数，未信任工作区横幅提供 `trust.set`，页内刷新与抽屉标题去重；主区固定高度、列表与详情各自滚动，四页移除重复大标题并压缩主区/两栏/列表内边距；搜索框经 `createPortal` 到工具栏左侧，窄宽主区内边距压到 8px/10px。
 >
 > 维护：新增/修改页面、组件、RPC、`Command`，必须更新本文件与组件文档，并跑 `npm run index:check`。
 
@@ -19,19 +19,22 @@
 ### 改 MCP 表单 / 服务器编辑 / 测试连接
 
 - 先读：
-  - [src/UI/features/mcp/serverForm.ts](../../src/UI/features/mcp/serverForm.ts)：纯表单模型、名称规则 `MCP_NAME_RE`、`${ENV}` → `!!js` 线格式、`buildServerInput`。
-  - [src/shared/types.ts](../../src/shared/types.ts)：`McpServerRecord`、`Command`、`ConnectionOutcome`。
-- 实现落点（WP2.1 已落地）：
-  - [McpPage.tsx](../../src/UI/features/mcp/McpPage.tsx)：页面组合、刷新、窄宽切换与命令队列；[McpList.tsx](../../src/UI/features/mcp/McpList.tsx) 导出 `McpRow`；[McpDetail.tsx](../../src/UI/features/mcp/McpDetail.tsx)；[ServerFormModal.tsx](../../src/UI/features/mcp/ServerFormModal.tsx)；[ToolPicker.tsx](../../src/UI/features/mcp/ToolPicker.tsx)；详情含 OAuth/重启/脱敏原文/配置集归属。
-  - 纯函数：[serverForm.ts](../../src/UI/features/mcp/serverForm.ts)（表单模型/校验/记录构造）、[selectors.ts](../../src/UI/features/mcp/selectors.ts)（分组/工具/状态）、[commands.ts](../../src/UI/features/mcp/commands.ts)（`mcp.save/toggle/delete/tools`、`toggleOAuthCommand`、`maskedServerDefinition`）。
-  - 页面状态：[mcp/state.ts](../../src/UI/features/mcp/state.ts)；action 与 reducer 在 [app/state/types.ts](../../src/UI/app/state/types.ts)、[app/state/reducer.ts](../../src/UI/app/state/reducer.ts)。
-  - 传输用 [src/UI/data/host.ts](../../src/UI/data/host.ts) 的 `PanelHost.testConnection(server)`；不要直接调 `fetch`。
+  - [src/UI/features/mcp/serverForm.ts](../../src/UI/features/mcp/serverForm.ts)：纯表单模型、名称规则 `MCP_NAME_RE`、记录构造 `buildServerRecord`；只支持 `stdio` 与 `http`。
+  - [src/shared/types.ts](../../src/shared/types.ts)：`McpServerRecord`、`McpServerEntry`、`McpProbeOutcome`、`McpHealth*`、`Command`。
+- 实现落点（v4 收窄）：
+  - [McpPage.tsx](../../src/UI/features/mcp/McpPage.tsx)：页面组合、刷新、窄宽切换与命令队列；[McpList.tsx](../../src/UI/features/mcp/McpList.tsx) 导出 `McpRow`；[McpDetail.tsx](../../src/UI/features/mcp/McpDetail.tsx)；[ServerFormModal.tsx](../../src/UI/features/mcp/ServerFormModal.tsx)；[McpTools.tsx](../../src/UI/features/mcp/McpTools.tsx)（探测发现的工具白名单）；[McpStatusCard.tsx](../../src/UI/features/mcp/McpStatusCard.tsx)；[ProbePanel.tsx](../../src/UI/features/mcp/ProbePanel.tsx)。详情只含配置、真实探测、工具白名单、脱敏原文与配置集归属，不含 OAuth/重启/日志/资源/提示词入口。
+  - 纯函数：[serverForm.ts](../../src/UI/features/mcp/serverForm.ts)（表单模型/校验/记录构造）、[selectors.ts](../../src/UI/features/mcp/selectors.ts)（分组/工具/健康态）、[commands.ts](../../src/UI/features/mcp/commands.ts)（`mcp.save/toggle/delete/tools`、`maskedServerDefinition`）、[scope.ts](../../src/UI/features/mcp/scope.ts)（serverKey 归属）、[errors.ts](../../src/UI/features/mcp/errors.ts)（错误码文案）。
+  - 页面状态：[mcp/state.ts](../../src/UI/features/mcp/state.ts)；action 与 reducer 在 [app/state/types.ts](../../src/UI/app/state/types.ts)、[app/state/reducer.ts](../../src/UI/app/state/reducer.ts)。探测结果是页面 overlay（`staleProbes`），配置变更即失效；不写 catalog。
+  - 传输用 [src/UI/data/host.ts](../../src/UI/data/host.ts) 的 `PanelHost.testConnection(server)`；宿主未接入运行时返回 500 `E_MCP_INTERNAL`，不得显示占位成功。
   - 窄宽详情复用 [PanelDrawer.tsx](../../src/UI/shared/ui/PanelDrawer.tsx)，不新建 Drawer；`PreviewDrawer` 保持预览专用。
-- 测试：[serverForm.test.ts](../../tests/UI/features/mcp/serverForm.test.ts)（9）、[commands.test.ts](../../tests/UI/features/mcp/commands.test.ts)（4）、[selectors.test.ts](../../tests/UI/features/mcp/selectors.test.ts)（5）、[McpPage.test.tsx](../../tests/UI/features/mcp/McpPage.test.tsx)（18）；MCP 合计 36 条，加 `ResourceListShell` 2 条为 38 条；全套 48 files / 271 tests（含 S7 dirty guard 2 条、提示词编辑 1 条、S8 CSP nonce 1 条、WP3.1 提示词 18 条、WP4.1 技能页 14 条、WP4.2 技能编辑 19 条、WP4.2 导入 20 条、WP4.3 源编辑 8 条、WP4.3 备份 12 条、WP5.1 配置集 24 条、WP5.2 预览 15 条、S6 预览三态 3 条）。
-  - 试点证据：[parity.md](parity.md)（S1–S6/P1–P8/K1–K10/M1–M9/GR1–GR11/V1–V4/X1–X7 共 55 行，含 R-A4 备份恢复演练）与仓库内 `.omd/specs/ui-migration-pilot.md`。
+- 测试：[serverForm.test.ts](../../tests/UI/features/mcp/serverForm.test.ts)（10）、[commands.test.ts](../../tests/UI/features/mcp/commands.test.ts)（6）、[selectors.test.ts](../../tests/UI/features/mcp/selectors.test.ts)（8）、[McpPage.test.tsx](../../tests/UI/features/mcp/McpPage.test.tsx)（21）、[McpPage.identity.test.tsx](../../tests/UI/features/mcp/McpPage.identity.test.tsx)（6）；MCP 合计 51 条；全套 50 files / 292 tests。
+- 约束：密钥值不回显，只暴露环境变量/请求头名称；名称只允许 `[A-Za-z0-9_-]{1,32}` 且编辑态锁定；保存前不把无效 URL 落盘；写操作一律走 `useCommandQueue`；探测按需短连接，结果只更新展示、配置变更即失效，不写 store；工具搜索/全选只作用于当前结果；工具执行归 DSH，插件不注册工具；OAuth、resources、prompts、旧 SSE、常驻会话/自动重连均已移除；原文只显示键名与脱敏 URL，绝不输出 env/headers 值；Modal/Drawer 打开时 `.csmm-main` 锁滚动，关闭后焦点回触发控件（G3 证据见 [parity.md](parity.md)）。
+
+### 迁移验收（S7–S8）
+
+- 试点证据：[parity.md](parity.md)（S1–S6/P1–P8/K1–K10/M1–M9/GR1–GR11/V1–V4/X1–X7 共 55 行，含 R-A4 备份恢复演练）与仓库内 `.omd/specs/ui-migration-pilot.md`。
 - S7 导航守卫：`DirtyProvider` 汇总页面/编辑器未保存状态；`PageTabs`、刷新、作用域切换共用 `useDirtyGuard` + antd 确认，放弃后才继续。
 - S8 走查：320/768/1440 三断点与 768 四页详情抽屉截图归档 `.omd/baseline`，30 项 `overflowX=false`；浅/深色、Tab/Enter/Escape、200% 缩放无 P0；500 组/技能 134–174/300–318ms；严格 CSP 下 64 个 style 全部带 nonce、console 零违规；滚动条改为细圆角主题色并加稳定 gutter，320/768 新建弹窗无窗口滚动条。
-- 约束：密钥值不回显，只暴露环境变量/请求头名称；名称只允许 `[A-Za-z0-9_-]{1,32}` 且编辑态锁定；保存前不把无效 URL 落盘；写操作一律走 `useCommandQueue`；测试连接结果不直接写 catalog；工具搜索/全选只作用于当前结果；OAuth 切换走 `mcp.save` 且继承定义保存为本层副本；重启只反馈不调宿主；原文只显示键名与脱敏 URL，绝不输出 env/headers 值；Modal/Drawer 打开时 `.csmm-main` 锁滚动，关闭后焦点回触发控件（G3 证据见 [parity.md](parity.md)）。
 
 ### 改提示词页
 
