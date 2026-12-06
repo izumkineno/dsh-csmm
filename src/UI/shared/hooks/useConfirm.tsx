@@ -1,3 +1,5 @@
+/** 统一确认弹窗入口。 */
+
 import { useCallback, type ReactNode } from 'react'
 import { App } from 'antd'
 import { useRootContainer } from '../../theme/ThemeBridge'

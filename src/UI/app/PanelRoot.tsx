@@ -1,3 +1,5 @@
+/** 面板挂载根：等待首个快照后交给 AppShell。 */
+
 import { useMemo, type ReactNode } from 'react'
 import type { Snapshot } from '../../shared/types'
 import type { PanelHost } from '../data/host'

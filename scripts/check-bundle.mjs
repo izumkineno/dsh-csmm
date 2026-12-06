@@ -1,3 +1,5 @@
+/** 校验各 bundle 的原始/gzip 体积预算与懒加载边界。 */
+
 import { readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -7,9 +9,9 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)))
 
 const budgets = {
   'dist/index.js': { raw: 300_000, gzip: 100_000 },
-  // The official MCP SDK + zod client subgraph lives only in this lazy artifact. The runtime is
-  // now probe-only (no OAuth/SSE/tool registration), measured 469_789 / 141_162; the budget keeps
-  // roughly 4-6% headroom over that measurement.
+  // 官方 MCP SDK + zod 客户端子图只存在于这个延迟加载产物中。运行时现在只做
+  // 探测（不含 OAuth/SSE/工具注册），实测 469_789 / 141_162；预算保留约
+  // 4-6% 余量。
   'dist/mcp-runtime.js': { raw: 490_000, gzip: 150_000 },
   'dist/client.js': { raw: 1_600_000, gzip: 500_000 },
 }
@@ -20,10 +22,9 @@ const CLIENT_ARTIFACT = 'dist/client.js'
 let failed = false
 const rows = []
 
-// Every artifact this build produces must be registered here: an unregistered output means the
-// budget accounting silently skipped a new bundle. The produced set comes from the esbuild
-// metafiles (plus the wrapped client bundle), not from a directory scan, so stale untracked
-// files in dist/ cannot fail a clean build.
+// 构建产出的每个产物都必须在这里登记：未登记的产物意味着体积核算悄悄漏掉了
+// 新 bundle。产物集合来自 esbuild metafile（加上包装后的 client bundle），
+// 而不是目录扫描，因此 dist/ 中残留的未跟踪文件不会让干净构建失败。
 const produced = new Set([CLIENT_ARTIFACT])
 for (const metaFile of META_FILES) {
   try {
@@ -85,7 +86,7 @@ for (const row of rows) {
 
 if (failed) process.exit(1)
 
-// The lazy boundary must actually load and expose the factory the host imports.
+// 懒加载边界必须真正加载并暴露宿主导入的工厂。
 try {
   const runtime = await import(pathToFileURL(join(root, 'dist/mcp-runtime.js')).href)
   if (typeof runtime.createMcpRuntime !== 'function') {

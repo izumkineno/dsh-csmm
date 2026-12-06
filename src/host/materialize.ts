@@ -1,3 +1,5 @@
+/** 把生效配置注入 agent：提示词段、技能与工具白名单。 */
+
 import os from 'node:os'
 import path from 'node:path'
 import type { CustomPromptRecord, GroupRecord, McpServerRecord, SectionRecord, SkillPolicyRecord, SkillRecord, StoreDocument } from '../shared/types'
@@ -8,7 +10,7 @@ import { globalPaths, workspacePaths } from './paths'
 import { loadSections } from './sections'
 import { loadStore } from './store'
 
-/** The subset of the host `systemPrompt` service this plugin needs. */
+/** 本插件需要的宿主 `systemPrompt` 服务子集。 */
 export interface PromptSectionLike {
   name: string
   order: number
@@ -21,20 +23,20 @@ export interface SystemPromptLike {
   getSectionOrder(name: string): number
 }
 
-/** The subset of the host `tools` service this plugin needs. */
+/** 本插件需要的宿主 `tools` 服务子集。 */
 export interface ToolsLike {
   restrict(filter: { allow?: string[]; deny?: string[] }): () => void
 }
 
-/** The subset of a live agent this plugin reads. */
+/** 本插件读取的活动 agent 子集。 */
 export interface AgentLike {
   id?: string
   session?: { cwd?: string }
   ctx?: {
     systemPrompt?: SystemPromptLike
     tools?: ToolsLike
-    // The host invokes listeners with event-specific arguments; never[] keeps the
-    // structural contract assignable without an explicit any.
+    // 宿主按事件类型传入不同参数调用监听器；never[] 让结构契约可赋值，
+    // 而不必显式使用 any。
     on?: (event: string, listener: (...args: never[]) => unknown) => (() => void) | void
     get?: (name: string) => unknown
     inject?: (
@@ -44,7 +46,7 @@ export interface AgentLike {
   }
 }
 
-/** The subset of the host `skills` service this plugin needs. */
+/** 本插件需要的宿主 `skills` 服务子集。 */
 export interface SkillRegistrationLike {
   name: string
   description: string
@@ -79,10 +81,9 @@ export interface MaterializeOptions {
 export const SECTION_NAME = 'dsh-csmm:prompts'
 
 /**
- * Register one prompt section in the agent's own scope. The section is
- * re-evaluated at every assembly, so a committed store write is visible on the
- * next turn without any refresh bookkeeping. Registrations made through
- * `agent.ctx` are disposed with the agent by the host.
+ * 在 agent 自身作用域注册一个提示词段。该段在每次汇编时重新求值，因此已提交的
+ * store 写入在下一轮即可见，无需任何刷新记账。通过 `agent.ctx` 完成的注册由宿主
+ * 随 agent 一起释放。
  */
 export async function registerAgentPrompts(
   agent: AgentLike,
@@ -103,9 +104,8 @@ export async function registerAgentPrompts(
 }
 
 /**
- * Register the effective group's skills in the agent's own scope. Host skills
- * are registered by name; a same-name runtime provider shadows the bundled
- * skill for this agent only.
+ * 在 agent 自身作用域注册生效组的技能。宿主技能按名称注册；同名运行时提供者
+ * 只在这个 agent 内遮蔽内置技能。
  */
 export async function registerAgentSkills(
   agent: AgentLike,
@@ -151,7 +151,7 @@ export async function registerAgentSkills(
       try {
         dispose()
       } catch {
-        // disposal must not throw into the host
+        // 释放不得向宿主抛错
       }
     }
     disposeQuietly(fiber)
@@ -162,7 +162,7 @@ function disposeQuietly(fiber: { dispose?: () => unknown } | undefined): void {
   try {
     void fiber?.dispose?.()
   } catch {
-    // disposal must not throw into the host
+    // 释放不得向宿主抛错
   }
 }
 
@@ -195,8 +195,8 @@ async function registerSkillsInScope(
   if (!off.length || typeof skills.list !== 'function') return registrations
   let catalog: SkillCatalogLike[] = []
   try {
-    // The preset-mounted filesystem providers live in the agent's own scope
-    // layer, so a cwd-only list reads the global layer and misses them.
+    // 预设挂载的文件系统提供者位于 agent 自身作用域层，因此仅按 cwd 列表
+    // 会读取全局层并漏掉它们。
     catalog = await skills.list({ cwd: target.cwd, scope: agent })
   } catch {
     catalog = []
@@ -223,13 +223,12 @@ async function registerSkillsInScope(
 }
 
 /**
- * Register a per-agent `system-prompt/assemble` waterfall that applies the
- * effective group's section allowlist and the persisted disabled list.
+ * 注册按 agent 的 `system-prompt/assemble` waterfall，应用生效组的提示词段
+ * 允许列表和持久化的停用列表。
  *
- * The policy is rebuilt on every assembly so a committed group toggle is
- * visible on the next turn. `active` (not the number of selected names)
- * decides whether the allowlist runs; contexts and this plugin's own section
- * are always protected, and `complete: true` sections cannot be removed here.
+ * 每次汇编都重建策略，因此已提交的组开关在下一轮即可见。由 `active`
+ *（而不是已选名称的数量）决定是否执行允许列表；contexts 与本插件自己的段
+ * 始终受保护，且 `complete: true` 的段不能在这里移除。
  */
 export async function registerAgentPromptFilter(
   agent: AgentLike,
@@ -275,12 +274,10 @@ export async function registerAgentPromptFilter(
 }
 
 /**
- * Restrict an agent's tool definitions to the effective group's `tool` items.
+ * 把 agent 的工具定义限制到生效组的 `tool` 项。
  *
- * The group's `tool` items are the allowlist: an empty selection still calls
- * `restrict({ allow: [] })` and denies every tool. No effective group leaves
- * the tool set untouched. `run_code` is reserved by the host, so it is removed
- * defensively.
+ * 组的 `tool` 项就是允许列表：空选择仍调用 `restrict({ allow: [] })` 并拒绝
+ * 所有工具。没有生效组时不动工具集。`run_code` 由宿主保留，因此防御性地移除。
  */
 export async function registerAgentTools(
   agent: AgentLike,
@@ -297,8 +294,8 @@ export async function registerAgentTools(
     try {
       return tools.restrict({ allow: allow.names })
     } catch {
-      // A stale name in the allowlist must not silently restore every tool.
-      // Fall back to the fail-closed empty allowlist.
+      // 允许列表中的过期名称不得悄悄恢复所有工具。
+      // 回退到失败关闭的空允许列表。
       try {
         return tools.restrict({ allow: [] })
       } catch {
@@ -310,7 +307,7 @@ export async function registerAgentTools(
   }
 }
 
-/** Union of the global and current-workspace disabled section names. */
+/** 全局与当前工作区停用提示词段名称的并集。 */
 export function disabledPrompts(target: AgentTarget): Set<string> {
   const names = new Set<string>(loadStore(globalPaths(target.home)).disabledPrompts ?? [])
   if (target.workspaceId && target.cwd) {
@@ -318,7 +315,7 @@ export function disabledPrompts(target: AgentTarget): Set<string> {
       const workspace = loadStore(workspacePaths(target.cwd, target.workspaceId))
       for (const name of workspace.disabledPrompts ?? []) names.add(name)
     } catch {
-      // missing workspace store is simply an empty disabled set
+      // 缺失工作区 store 就当作空停用集合
     }
   }
   return names
@@ -346,7 +343,7 @@ async function resolveAgentTarget(
   return { home, cwd, workspaceId }
 }
 
-/** Skills explicitly disabled for this agent's scope, after workspace-over-global resolution. */
+/** 按工作区覆盖全局解析后，为该 agent 作用域显式停用的技能。 */
 function skillPolicyOff(input: {
   home: string
   cwd?: string
@@ -387,7 +384,7 @@ interface EffectiveView {
   workspaceDoc: StoreDocument
 }
 
-/** Resolve the effective group for an agent cwd; never throws. */
+/** 解析 agent cwd 的生效组；绝不抛错。 */
 export function effectiveView(input: {
   home: string
   cwd?: string
@@ -416,7 +413,7 @@ export function effectiveView(input: {
   }
 }
 
-/** Render the effective configuration for one agent. Never throws to the host. */
+/** 渲染单个 agent 的生效配置。绝不向宿主抛错。 */
 export function renderAgentPrompt(input: {
   home: string
   cwd?: string
@@ -431,7 +428,7 @@ export function renderAgentPrompt(input: {
   }
 }
 
-/** Resolve a definition by name with the workspace copy winning over global. */
+/** 按名称解析定义，工作区副本优先于全局。 */
 function pick<T extends { name: string; enabled?: boolean }>(workspace: T[], global: T[], name: string): T | undefined {
   return workspace.find((item) => item.name === name) ?? global.find((item) => item.name === name)
 }

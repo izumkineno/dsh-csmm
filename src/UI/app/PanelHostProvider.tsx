@@ -1,3 +1,5 @@
+/** 向 UI 注入宿主适配接口。 */
+
 import { createContext, useContext, type ReactNode } from 'react'
 import type { PanelHost } from '../data/host'
 

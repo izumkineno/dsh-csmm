@@ -1,3 +1,5 @@
+/** 插件入口：生命周期、服务注册与按需 MCP 运行时。 */
+
 import os from 'node:os'
 import path from 'node:path'
 import type {
@@ -79,14 +81,14 @@ export function apply(ctx: HostContext): void {
     register: registerAgentSkills,
   })
 
-  // Every MCP server reads as unknown until a deliberate probe says otherwise.
+  // 在主动探测给出结论前，每个 MCP 服务器都视为 unknown。
   const emptySnapshot: McpHealthSnapshot = { health: {}, revision: 0 }
   let mcpRuntime: McpRuntime | undefined
   let mcpRuntimePromise: Promise<McpRuntime> | undefined
   let mcpRuntimeFailureLogged = false
 
-  // The runtime lives in its own bundle (dist/mcp-runtime.js): importing it lazily keeps the
-  // SDK client graph out of dist/index.js. Everything MCP-facing awaits the same promise.
+  // 运行时位于独立 bundle（dist/mcp-runtime.js）：延迟导入可避免 SDK 客户端图进入
+  // dist/index.js。所有面向 MCP 的逻辑都等待同一个 promise。
   const ensureRuntime = (): Promise<McpRuntime> => {
     if (mcpRuntime) return Promise.resolve(mcpRuntime)
     if (!mcpRuntimePromise) {
@@ -135,8 +137,8 @@ export function apply(ctx: HostContext): void {
             registerAgentPromptFilter(agent, options).catch(() => undefined),
             registerAgentTools(agent, options).catch(() => undefined),
           ])
-          // Keep the agent's skill registrations refreshable: a committed
-          // policy or group write re-registers them without a new session.
+          // 保持 agent 的技能注册可刷新：已提交的策略或配置集写入会重新注册，
+          // 无需新建会话。
           skillsRefresher.add(agent, disposers[1])
           return () => {
             for (const dispose of disposers) {
@@ -162,10 +164,9 @@ export function apply(ctx: HostContext): void {
     registerAgentListener()
   }
 
-  // The browser skill picker caches its catalog per session and only drops
-  // that cache when the Host forwards `plugin-manager/changed`; DSH forwards
-  // no skill-specific event, so a committed store write announces this one
-  // and every cached picker refetches on its next open.
+  // 浏览器的技能选择器按会话缓存目录，只在 Host 转发 `plugin-manager/changed`
+  // 时丢弃缓存；DSH 不转发技能专用事件，因此已提交的 store 写入会广播该事件，
+  // 所有已缓存的选择器在下次打开时重新拉取。
   const notifyStoreChanged = (): void => {
     skillsRefresher.schedule()
     try {
@@ -178,8 +179,8 @@ export function apply(ctx: HostContext): void {
   const handleCommand = (command?: Command): void => {
     notifyStoreChanged()
     if (!command) return
-    // Only MCP configuration writes change the runtime's record set; group edits can wait
-    // for the next explicit probe and must not force a store reload.
+    // 只有 MCP 配置写入会改变运行时的记录集；配置集编辑可以等到下一次显式
+    // 探测，不得强制重载 store。
     if (!command.type.startsWith('mcp.')) return
     void runtimeApi.handleCommand(command).catch((error: unknown) => {
       process.stderr.write(`[csmm] MCP runtime command failed: ${String(error)}\n`)
@@ -213,8 +214,8 @@ export function apply(ctx: HostContext): void {
         }
         return listRegisteredPrompts(systemPrompt, context)
       }
-      // No live agent: assemble the default preset scope, which is what a new
-      // session would receive (tool instruction sections live there).
+      // 没有活动 agent：汇编默认预设作用域，也就是新会话会收到的内容
+      //（工具指令段位于其中）。
       const presets = lookup<AgentPresetsApi>(ctx, 'agentPresets')
       const scope = await (async () => {
         try {
@@ -238,7 +239,7 @@ export function apply(ctx: HostContext): void {
         try {
           await scope?.[Symbol.asyncDispose]?.()
         } catch {
-          // releasing a read-only scope must not fail the read
+          // 释放只读作用域不得让读取失败
         }
       }
     },
@@ -292,7 +293,7 @@ async function openService(
       if (record.trusted) trusted.add(record.id)
     }
   } catch {
-    // an unreadable global store is reported by the service on first use
+    // 全局 store 不可读时，由 service 在首次使用时报告
   }
 
   let listed: Array<{ id?: string; title?: string; path?: string }> = []
@@ -357,7 +358,7 @@ async function acquireSkillScope(
       try {
         await scope?.[Symbol.asyncDispose]?.()
       } catch {
-        // releasing a read-only preset scope must not fail the read
+        // 释放只读预设作用域不得让读取失败
       }
     },
   }
@@ -381,7 +382,7 @@ function lastContextWindow(ctx: HostContext, workspaceRoot?: string): number | u
   }
 }
 
-/** Known workspaces with a root, sorted by id; the runtime reloads this on every reconcile. */
+/** 已知且带根目录的工作区，按 id 排序；运行时在每次 reconcile 时重载。 */
 async function listWorkspaces(
   ctx: HostContext,
 ): Promise<Array<{ id: string; path: string }>> {
@@ -402,7 +403,7 @@ async function listWorkspaces(
   return listed.sort((left, right) => left.id.localeCompare(right.id))
 }
 
-/** Global store plus every known workspace store, re-read from disk on each reconcile. */
+/** 全局 store 加上所有已知工作区 store，每次 reconcile 都从磁盘重新读取。 */
 async function loadMcpDocs(ctx: HostContext): Promise<McpRuntimeDoc[]> {
   const home = process.env.DSH_HOME ?? path.join(os.homedir(), '.dsh')
   const docs: McpRuntimeDoc[] = [{ scope: { kind: 'global' }, doc: loadStore(globalPaths(home)) }]

@@ -1,9 +1,4 @@
-/**
- * Host-side domain types for dsh-csmm.
- *
- * These are the shared contract for the host, RPC client and UI. The host may
- * not import React/UI code, so the shared fields are declared here; keep them in sync.
- */
+/** host、RPC 与 UI 共享的领域类型。 */
 
 export type ScopeKind = 'global' | 'workspace'
 
@@ -34,7 +29,7 @@ export interface SectionRecord {
 export type SkillPolicyState = 'on' | 'off'
 export type SkillPolicyInput = SkillPolicyState | 'inherit'
 
-/** Per-scope opt-out for one DSH registry skill, keyed by source + name. */
+/** 某个 DSH 注册技能在单个作用域内的停用记录，以 source + name 为键。 */
 export interface SkillPolicyRecord {
   name: string
   source: string
@@ -81,7 +76,7 @@ export interface SkillTextsResult {
   missing: string[]
 }
 
-/** One skill registered in the DSH skill registry. */
+/** DSH 技能注册表中的一个技能。 */
 export interface DshSkill {
   name: string
   description: string
@@ -89,28 +84,28 @@ export interface DshSkill {
   source: string
   provider: string
   path?: string
-  /** Whether the model may invoke the skill. */
+  /** 模型是否可以调用该技能。 */
   model: boolean
-  /** Whether the user may invoke the skill. */
+  /** 用户是否可以调用该技能。 */
   user: boolean
-  /** Global registry layer, or a project layer of the requested workspace. */
+  /** 全局注册表层，或请求工作区的项目层。 */
   origin: 'global' | 'workspace'
-  /** 1-6 root priority: project .dsh, project .agents, custom, user .dsh, user .agents, bundled. */
+  /** 1-6 的根优先级：项目 .dsh、项目 .agents、自定义、用户 .dsh、用户 .agents、内置。 */
   rootPriority: number
   rootLabel: string
-  /** Project and plugin-owned skills cannot be disabled at runtime. */
+  /** 项目技能与插件自有技能不能在运行时停用。 */
   canDisable: boolean
-  /** Effective policy for the requested scope. */
+  /** 请求作用域内的生效策略。 */
   policy: SkillPolicyState
-  /** Where the effective policy came from. */
+  /** 生效策略的来源。 */
   policyFrom: 'workspace' | 'global' | 'default'
-  /** True when this skill is hidden by the effective policy. */
+  /** 该技能被生效策略遮蔽时为 true。 */
   disabled: boolean
 }
 
-/** One DSH skill with its instruction body loaded on demand. */
+/** 一个 DSH 技能；指令正文按需加载。 */
 export interface DshSkillDetail extends DshSkill {
-  /** Markdown body after frontmatter removal, as supplied by the registry. */
+  /** 注册表提供的 Markdown 正文（已去掉 frontmatter）。 */
   content: string
   /** 文件原文；散装注册或不可读文件时为 undefined。 */
   raw?: string
@@ -159,35 +154,35 @@ export interface SkillSourceRestoreResult {
 export interface DshSkillDetailResult {
   skill?: DshSkillDetail
   errors: string[]
-  /** The requested workspace is untrusted, so only the global layer was read. */
+  /** 请求的工作区未受信任，因此只读取了全局层。 */
   restricted?: boolean
 }
 
-/** A DSH registry entry created by this plugin to shadow a disabled skill. */
+/** 本插件为遮蔽已停用技能而创建的 DSH 注册表条目。 */
 export interface SkillCatalogShadow {
   name: string
   source: string
 }
 
-/** Read-only view of the skills DSH itself has registered for a scope. */
+/** DSH 自身为某个作用域注册的技能的只读视图。 */
 export interface SkillCatalogResult {
   scannedAt: string
   skills: DshSkill[]
   errors: string[]
   /** 插件停用策略生成的影子条目；只用于诊断，仍从 skills 中过滤。 */
   shadows?: SkillCatalogShadow[]
-  /** The requested workspace is untrusted, so only the global layer was read. */
+  /** 请求的工作区未受信任，因此只读取了全局层。 */
   restricted?: boolean
 }
 
-/** One tool discovered by an on-demand probe. */
+/** 按需探测发现的一个工具。 */
 export interface McpProbeTool {
   name: string
   description?: string
   on: boolean
 }
 
-/** Result of one on-demand health probe; the connection is closed before it resolves. */
+/** 一次按需健康探测的结果；结果返回前连接已关闭。 */
 export interface McpProbeOutcome {
   status: McpProbeStatus
   code?: McpErrorCode
@@ -304,7 +299,7 @@ export interface Bootstrap {
   customs: CustomPromptRecord[]
   activeGroup: Record<string, string>
   disabledPrompts: string[]
-  /** Model context window of the last conversation, when known. */
+  /** 最近一次对话的模型上下文窗口（已知时）。 */
   contextWindow?: number
   copy: CopyStrings
 }
@@ -408,7 +403,7 @@ export type Command =
   | (WriteBase & { type: 'prompt.toggle'; scope: Scope; name: string; disabled: boolean })
   | { type: 'trust.set'; workspaceId: string; trusted: boolean; expectedRevision?: number }
 
-/** One prompt section/context returned by the host's live `systemPrompt.assemble()` read. */
+/** 宿主实时 `systemPrompt.assemble()` 返回的一个提示词段/上下文。 */
 export interface PromptSectionView {
   name: string
   text: string
@@ -433,23 +428,23 @@ export interface RpcRequest {
   scope?: Scope
   command?: Command
   server?: McpServerRecord
-  /** Skill names for skillTexts (1..500 non-empty strings). */
+  /** skillTexts 的技能名列表（1..500 个非空字符串）。 */
   names?: string[]
-  /** Skill name for skillDetail / skillSourceSave. */
+  /** skillDetail / skillSourceSave 的技能名。 */
   skillName?: string
-  /** Full SKILL.md text for skillSourceSave. */
+  /** skillSourceSave 使用的完整 SKILL.md 文本。 */
   text?: string
-  /** Source file SHA-256 observed before editing. */
+  /** 编辑前观察到的源文件 SHA-256。 */
   expectedSha256?: string
-  /** Known absolute source path for skillSourceSave. */
+  /** skillSourceSave 的已知源文件绝对路径。 */
   path?: string
-  /** Backup file name for skillSourceRestore. */
+  /** skillSourceRestore 的备份文件名。 */
   file?: string
-  /** Store-lock scope kind for storeLockClear. */
+  /** storeLockClear 的存储锁作用域类型。 */
   kind?: 'global' | 'workspace'
-  /** Workspace id for storeLockClear. */
+  /** storeLockClear 的工作区 id。 */
   id?: string
-  /** Fingerprint observed before clearing a store lock. */
+  /** 清理存储锁前观察到的指纹。 */
   expectedFingerprint?: string
   sessionId?: string
   presetId?: string
@@ -462,7 +457,7 @@ export interface RpcError {
 }
 
 /* ---------------------------------------------------------------------------
- * MCP manager contract: stored configuration plus on-demand health snapshots.
+ * MCP 管理器契约：存储配置与按需健康快照。
  * ------------------------------------------------------------------------- */
 
 /** MCP 运行时统一错误码；HTTP 映射在 src/host/mcp/errors.ts。 */
@@ -482,18 +477,18 @@ export interface McpServerInfo {
   version: string
 }
 
-/** A tool reported by tools/list during a probe. */
+/** 探测期间由 tools/list 报告的工具。 */
 export interface McpToolInfo {
   name: string
   description?: string
 }
 
-/** Probe status; `timeout` and `auth` are also outcome statuses. */
+/** 探测状态；`timeout` 与 `auth` 同时也是结果状态。 */
 export type McpProbeStatus = 'connected' | 'timeout' | 'auth' | 'error'
 
 export type McpHealth = 'disabled' | 'unknown' | 'probing' | 'ready' | 'error'
 
-/** Runtime-only health for one stored server; never persisted to the store. */
+/** 单个已存服务器的运行时健康信息；绝不持久化到 store。 */
 export interface McpHealthState {
   health: McpHealth
   lastProbeAt?: number

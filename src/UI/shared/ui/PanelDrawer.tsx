@@ -1,3 +1,5 @@
+/** 面板内统一抽屉原语。 */
+
 import { useEffect, type ReactNode } from 'react'
 import { Drawer } from 'antd'
 import type { DrawerProps } from 'antd'

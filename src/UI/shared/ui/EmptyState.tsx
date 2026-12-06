@@ -1,3 +1,5 @@
+/** 空态展示。 */
+
 import type { ReactNode } from 'react'
 import { Empty } from 'antd'
 

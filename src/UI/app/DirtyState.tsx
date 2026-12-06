@@ -1,3 +1,5 @@
+/** 汇总各页面与编辑器的未保存状态。 */
+
 import {
   createContext,
   useCallback,

@@ -1,3 +1,5 @@
+/** DSH 项目技能源编辑器：草稿、CAS 保存与冲突恢复。 */
+
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Button, Input, Space, Tag, Typography } from 'antd'
 import type { DshSkillDetail, Scope } from '../../../shared/types'

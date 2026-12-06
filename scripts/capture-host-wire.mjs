@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+
+/** 抓取宿主 RPC 响应为 host-wire golden fixtures。 */
 import { readFile } from 'node:fs/promises'
 import { isDeepStrictEqual } from 'node:util'
 

@@ -1,3 +1,5 @@
+/** 分组、搜索、折叠与空/错/载的列表壳。 */
+
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { SearchOutlined } from '@ant-design/icons'

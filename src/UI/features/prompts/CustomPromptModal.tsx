@@ -1,3 +1,5 @@
+/** 自定义提示词新建/编辑弹窗。 */
+
 import { useState } from 'react'
 import { Alert, Form, Input, Modal, Typography } from 'antd'
 import type { CustomPromptRecord } from '../../../shared/types'

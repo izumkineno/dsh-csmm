@@ -1,3 +1,5 @@
+/** 提示词段文件的解析、校验与扫描。 */
+
 import fs from 'node:fs'
 import path from 'node:path'
 import type { SectionRecord } from '../shared/types'
@@ -5,10 +7,9 @@ import { tokenEstimate } from '../shared/resolve'
 import { globalPaths } from './paths'
 
 /**
- * Load prompt fragments owned by this plugin. Each Markdown file under
- * `<DSH_HOME>/dsh-csmm/sections` becomes one `section` record; the file's
- * relative path (without `.md`) is the section name. Nothing is written by this
- * module — the directory is the user-owned input surface.
+ * 加载本插件拥有的提示词片段。`<DSH_HOME>/dsh-csmm/sections` 下每个 Markdown
+ * 文件变成一个 `section` 记录；文件相对路径（去掉 `.md`）就是段名。本模块
+ * 不写入任何内容 —— 该目录是用户自有的输入面。
  */
 export function loadSections(home: string): SectionRecord[] {
   const root = path.join(globalPaths(home).root, 'sections')

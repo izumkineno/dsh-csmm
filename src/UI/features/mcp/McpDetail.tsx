@@ -1,3 +1,5 @@
+/** MCP 服务器详情：状态卡、探测面板与工具目录。 */
+
 import { useState } from 'react'
 import {
   DeleteOutlined,

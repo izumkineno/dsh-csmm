@@ -1,3 +1,5 @@
+/** MCP 运行时：配置、健康快照与探测单飞。 */
+
 import type {
   Command,
   McpHealthSnapshot,
@@ -28,8 +30,8 @@ interface Entry {
 }
 
 /**
- * MCP runtime for configuration management plus on-demand probing.
- * It never keeps a live client: every probe connects, initializes, lists tools, and closes.
+ * 用于配置管理与按需探测的 MCP 运行时。
+ * 它从不保留活动客户端：每次探测都连接、初始化、列出工具并关闭。
  */
 export class McpRuntime {
   private readonly deps: McpRuntimeDeps
@@ -47,7 +49,7 @@ export class McpRuntime {
     this.now = options.now ?? Date.now
   }
 
-  /** Load the current documents; probes are triggered on demand. */
+  /** 加载当前文档；探测按需触发。 */
   async start(): Promise<void> {
     await this.refreshDocs()
   }
@@ -72,8 +74,8 @@ export class McpRuntime {
   }
 
   /**
-   * React to a store write: refresh documents, then invalidate cached health for the
-   * affected server. Probing stays on demand, so nothing connects here.
+   * 响应 store 写入：刷新文档，然后使受影响服务器的缓存健康信息失效。
+   * 探测仍按需进行，因此这里不会建立连接。
    */
   async handleCommand(command: Command): Promise<void> {
     if (!command.type.startsWith('mcp.')) return
@@ -89,7 +91,7 @@ export class McpRuntime {
     }
   }
 
-  /** Probe one configured server; the same server is single-flight. */
+  /** 探测一个已配置服务器；同一服务器同时只允许一次探测。 */
   async probe(name: string, scope?: Scope): Promise<McpProbeOutcome> {
     await this.refreshDocs()
     const server = this.findRecord(name, scope)
@@ -123,7 +125,7 @@ export class McpRuntime {
     try {
       secrets = await this.deps.loadSecrets(server)
     } catch (error) {
-      // The thrown error may embed secret material; never echo its detail into the runtime error.
+      // 抛出的错误可能包含密钥材料；绝不把其细节回显到运行时错误中。
       const wrapped = new McpRuntimeError('E_MCP_SECRET', '读取 MCP 密钥失败', { cause: error })
       this.recordFailure(key, wrapped, at)
       throw wrapped

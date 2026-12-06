@@ -1,3 +1,5 @@
+/** 提示词写命令：自定义条目保存、启停与删除。 */
+
 import type { CommandInput, CustomPromptRecord, Scope } from '../../../shared/types'
 
 /** custom.save 只带记录本身；scope 单独给，宿主按它落盘。 */

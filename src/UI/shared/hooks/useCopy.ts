@@ -1,3 +1,5 @@
+/** 复制文本并在非安全上下文回退。 */
+
 import { useCallback } from 'react'
 
 export type CopyText = (text: string) => Promise<boolean>

@@ -1,3 +1,5 @@
+/** 技能导入弹窗：文件/目录预检与逐条保存。 */
+
 import { useEffect, useMemo, useState } from 'react'
 import { InboxOutlined } from '@ant-design/icons'
 import { Alert, Button, List, Modal, Space, Tag, Typography, Upload } from 'antd'

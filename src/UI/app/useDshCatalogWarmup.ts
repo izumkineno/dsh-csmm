@@ -1,3 +1,5 @@
+/** 挂载时预热 DSH 技能目录，供页签计数使用。 */
+
 import { useEffect, useRef } from 'react'
 import type { Scope } from '../../shared/types'
 import { formatHostError } from '../shared/lib/errors'
@@ -12,10 +14,9 @@ function keyOf(scope: Scope): string {
 }
 
 /**
- * Load the DSH skill registry as soon as the shell mounts so the skill tab can
- * show its count before the user visits the skills or groups page. Page-level
- * loaders still own explicit refreshes and retries; this hook only warms the
- * shared catalog once per scope.
+ * Shell 挂载后立即加载 DSH 技能注册表，使技能页签在用户访问技能或配置集页
+ * 之前就能显示计数。页面级加载器仍负责显式刷新与重试；本 Hook 只按作用域
+ * 预热共享目录一次。
  */
 export function useDshCatalogWarmup(): void {
   const host = usePanelHost()

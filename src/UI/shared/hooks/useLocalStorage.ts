@@ -1,3 +1,5 @@
+/** 单键本地存储读写与容错。 */
+
 import { useCallback, useEffect, useState } from 'react'
 
 export function isStringArray(value: unknown): value is string[] {

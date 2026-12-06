@@ -1,3 +1,5 @@
+/** 状态标签。 */
+
 import type { ReactNode } from 'react'
 import { Tag } from 'antd'
 

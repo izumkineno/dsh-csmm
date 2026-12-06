@@ -1,3 +1,5 @@
+/** MCP 写命令：保存、启停、删除、探测与工具白名单。 */
+
 import type { CommandInput, McpServerRecord, Scope, ToolRecord } from '../../../shared/types'
 import { buildServerRecord, type ServerFormValues } from './serverForm'
 

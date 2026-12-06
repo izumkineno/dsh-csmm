@@ -1,3 +1,5 @@
+/** 技能来源标签与可编辑性说明。 */
+
 import type { DshSkill, SkillPolicyState } from '../../../shared/types'
 
 export const DSH_SOURCE_LABEL: Record<string, string> = {

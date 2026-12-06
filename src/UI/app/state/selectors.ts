@@ -1,3 +1,5 @@
+/** 根状态的切片选择器。 */
+
 import type { SectionRecord } from '../../../shared/types'
 import type { McpState } from '../../features/mcp/state'
 import type { PromptsState } from '../../features/prompts/state'

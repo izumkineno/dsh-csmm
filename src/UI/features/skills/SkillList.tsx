@@ -1,3 +1,5 @@
+/** 技能列表行：启停、来源/作用域与体积。 */
+
 import { Space, Tag } from 'antd'
 import { EntityRow } from '../../shared/ui/EntityRow'
 import { StatusTag } from '../../shared/ui/StatusTag'

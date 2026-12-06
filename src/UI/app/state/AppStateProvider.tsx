@@ -1,3 +1,5 @@
+/** 根状态 Provider：reducer、dispatch 与快照同步。 */
+
 import { useReducer, type ReactNode } from 'react'
 import { appReducer } from './reducer'
 import { DispatchProvider } from './DispatchContext'

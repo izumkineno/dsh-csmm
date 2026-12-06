@@ -1,3 +1,5 @@
+/** 技能策略确认：写入作用域、重注册与影子限制。 */
+
 import { Alert, Descriptions, Modal, Space, Tag, Typography } from 'antd'
 import type { DshSkill } from '../../../shared/types'
 import type { DshPolicyAction } from './selectors'

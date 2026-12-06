@@ -1,3 +1,5 @@
+/** store/secrets 的 JSON 读写、锁与原子写。 */
+
 import fs from 'node:fs'
 import path from 'node:path'
 import type {
@@ -80,7 +82,7 @@ export function saveStore(
   return next
 }
 
-/** Read one secrets file; ENOENT yields an empty document, malformed JSON throws E_PARSE. */
+/** 读取一个 secrets 文件；ENOENT 返回空文档，JSON 格式错误抛 E_PARSE。 */
 export function readSecretsFile(secretsPath: string): SecretsDocument {
   let raw: string
   try {
@@ -91,7 +93,7 @@ export function readSecretsFile(secretsPath: string): SecretsDocument {
   }
   try {
     const parsed = JSON.parse(raw) as Record<string, unknown>
-    // Preserve unknown top-level keys: this store belongs to the user and is only appended to.
+    // 保留未知顶层键：该 store 属于用户，只能追加。
     return {
       ...parsed,
       schemaVersion: 1,
@@ -107,9 +109,8 @@ export function loadSecrets(paths: ScopePaths): SecretsDocument {
 }
 
 /**
- * Low-level atomic secrets write (0600). Imported by src/host/secretsWriter.ts only: every
- * runtime writer goes through the process-wide SecretsWriter so concurrent read-merge-write
- * operations cannot lose keys.
+ * 底层原子 secrets 写入（0600）。仅由 src/host/secretsWriter.ts 导入：所有
+ * 运行时写入者都走进程级 SecretsWriter，这样并发读-合并-写不会丢键。
  */
 export function writeSecretsFile(secretsPath: string, document: SecretsDocument): void {
   atomicWrite(secretsPath, `${JSON.stringify(document, null, 2)}\n`, 0o600)
@@ -339,7 +340,7 @@ function acquireFileLock(lockFile: string): () => void {
     try {
       fs.unlinkSync(lockFile)
     } catch {
-      /* already removed */
+      /* 已移除 */
     }
   }
 }
@@ -360,7 +361,7 @@ export function atomicWrite(file: string, data: string, mode = 0o644): void {
     try {
       fs.unlinkSync(tmp)
     } catch {
-      /* ignore */
+      /* 忽略 */
     }
     throw error
   }

@@ -1,3 +1,5 @@
+/** 按容器宽度判定窄宽布局。 */
+
 import { useEffect, useRef, useState } from 'react'
 import { useMediaQuery } from './useMediaQuery'
 

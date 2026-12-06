@@ -1,3 +1,5 @@
+/** host 业务服务：快照、命令与资源 CRUD。 */
+
 import { createHash } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
@@ -72,7 +74,7 @@ export interface WorkspaceBinding {
   paths: ScopePaths
 }
 
-/** The slice of DSH's skill registry the catalog needs. */
+/** 目录所需的 DSH 技能注册表切片。 */
 export interface DshSkillSummary {
   name: string
   description: string
@@ -84,7 +86,7 @@ export interface DshSkillSummary {
 }
 
 export interface DshSkillDefinition extends DshSkillSummary {
-  /** Markdown body after frontmatter removal. */
+  /** 去掉 frontmatter 后的 Markdown 正文。 */
   content: string
 }
 
@@ -93,7 +95,7 @@ export interface SkillRegistryLike {
   get(name: string, options: { cwd?: string; scope?: unknown }): Promise<DshSkillDefinition | undefined>
 }
 
-/** One read of an editable SKILL.md; buffer/text/sha256 all come from the same bytes. */
+/** 一次可编辑 SKILL.md 的读取；buffer/text/sha256 都来自同一份字节。 */
 export interface SkillFileRead {
   raw: string
   text: string
@@ -103,7 +105,7 @@ export interface SkillFileRead {
   bytes: number
 }
 
-/** A source file inside a trusted workspace that passed the editability checks. */
+/** 受信任工作区内通过可编辑性检查的源文件。 */
 export interface SkillSourceTarget extends SkillFileRead {
   path: string
 }
@@ -152,7 +154,7 @@ async function pruneSkillBackups(dir: string, name: string, keep: number): Promi
       const stat = await fs.stat(path.join(dir, entry))
       files.push({ name: entry, time: stat.mtimeMs })
     } catch {
-      /* removed concurrently */
+      /* 已被并发移除 */
     }
   }
   files.sort((a, b) => b.time - a.time)
@@ -188,7 +190,7 @@ function toDshSkill(
   return skill
 }
 
-/** One record per name+source whose resolved policy is off in the requested scope. */
+/** 请求作用域内解析策略为 off 的每个 name+source 一条记录。 */
 function effectiveOffPolicies(
   records: readonly SkillPolicyRecord[],
   scope: Scope,
@@ -211,7 +213,7 @@ function effectiveOffPolicies(
 interface DshTarget {
   registry?: SkillRegistryLike
   cwd?: string
-  /** Agent-preset scope that carries user/project skill providers. */
+  /** 承载用户/项目技能提供者的 agent 预设作用域。 */
   scope?: unknown
   restricted: boolean
   errors: string[]
@@ -229,17 +231,17 @@ export interface ServiceOptions {
   workspace?: WorkspaceBinding
   workspaces?: WorkspaceRecord[]
   sections?: SectionRecord[]
-  /** DSH's live skill registry; the catalog reads it instead of walking directories. */
+  /** DSH 的实时技能注册表；目录读取它而不是遍历目录。 */
   registry?: SkillRegistryLike
-  /** Viewing scope (the default agent preset); omitted reads the global layer only. */
+  /** 查看作用域（默认 agent 预设）；省略时只读取全局层。 */
   skillScope?: unknown
-  /** Current workspace root; used when the requested workspace has no registry path. */
+  /** 当前工作区根；当请求的工作区没有注册表路径时使用。 */
   workspaceRoot?: string
-  /** Context window of the model used by the last conversation in this scope. */
+  /** 该作用域内最近一次对话所用模型的上下文窗口。 */
   contextWindow?: () => number | undefined
-  /** Called after a committed write, so live agents can re-register skills. */
+  /** 已提交写入后调用，让活动 agent 能重新注册技能。 */
   onStoreChanged?: () => void
-  /** Live MCP health projection; absent means every server reads as unknown. */
+  /** 实时 MCP 健康投影；缺失时所有服务器都读作 unknown。 */
   runtime?: () => McpHealthSnapshot
 }
 
@@ -266,8 +268,8 @@ export class CsmmService {
   }
 
   /**
-   * Diagnose the global store lock and, when a workspace binding exists, the
-   * current workspace lock. Read-only; absent locks are reported as absent.
+   * 诊断全局 store 锁；存在工作区绑定时也诊断当前工作区锁。只读；锁不存在
+   * 时报告为 absent。
    */
   listStoreLocks(scope: Scope = { kind: 'global' }): StoreLockInspection[] {
     const workspace = this.options.workspace
@@ -292,7 +294,7 @@ export class CsmmService {
     return locks
   }
 
-  /** Clear a residual store lock; the store layer re-inspects and checks the fingerprint. */
+  /** 清除残留的 store 锁；store 层会重新检查并校验指纹。 */
   clearStoreLock(
     kind: 'global' | 'workspace',
     id: string | undefined,
@@ -313,13 +315,12 @@ export class CsmmService {
   }
 
   /**
-   * Read-only list of the skills DSH has registered for the requested scope.
-   * An untrusted workspace falls back to the global layer, like the rest of the
-   * service; no store or DSH file is written.
+   * 请求作用域内 DSH 已注册技能的只读列表。未受信任的工作区回退到全局层，
+   * 与 service 其余部分一致；不写 store 或 DSH 文件。
    */
   /**
-   * Read plugin skill bodies on demand. Uses the same merged store and scope
-   * resolution as snapshot(), so names and shadowing match; read-only.
+   * 按需读取插件技能正文。使用与 snapshot() 相同的合并 store 和作用域解析，
+   * 因此名称与遮蔽关系一致；只读。
    */
   getSkillTexts(names: string[], scope: Scope = { kind: 'global' }): SkillTextsResult {
     const state = this.loadMerged()
@@ -397,8 +398,8 @@ export class CsmmService {
   }
 
   /**
-   * Read one skill's instruction body on demand. Only the selected skill is
-   * loaded, so the catalog stays small; no store or DSH file is written.
+   * 按需读取单个技能的指令正文。只加载选中的技能，因此目录保持精简；
+   * 不写 store 或 DSH 文件。
    */
   async getDshSkill(
     name: string,
@@ -482,7 +483,7 @@ export class CsmmService {
     }
   }
 
-  /** Read one SKILL.md with an 800k cap and strict UTF-8 decoding. */
+  /** 以 800k 上限和严格 UTF-8 解码读取一个 SKILL.md。 */
   private async readSkillFile(file: string): Promise<SkillFileRead> {
     let stat
     try {
@@ -521,8 +522,8 @@ export class CsmmService {
   }
 
   /**
-   * Resolve one workspace-origin SKILL.md to an editable file inside the
-   * current workspace root. Global/user/bundled sources are read-only.
+   * 把工作区来源的 SKILL.md 解析为当前工作区根内可编辑的文件。
+   * 全局/用户/内置来源只读。
    */
   private async resolveEditableSource(name: string, scope: Scope): Promise<SkillSourceTarget> {
     const requested = this.requestedScope(scope)
@@ -596,9 +597,8 @@ export class CsmmService {
 
 
   /**
-   * Replace a workspace-origin SKILL.md after an in-lock SHA-256 CAS check.
-   * A backup of the previous bytes is written under the plugin's workspace
-   * directory; the store, revision and secrets are untouched.
+   * 在锁内 SHA-256 CAS 校验后替换工作区来源的 SKILL.md。旧字节备份写入
+   * 插件工作区目录；store、revision 与 secrets 不动。
    */
   async saveDshSkillSource(
     name: string,
@@ -623,7 +623,7 @@ export class CsmmService {
       throw new ServiceError('E_WORKSPACE_UNTRUSTED', '技能不属于当前工作区绑定')
     }
 
-    // Fast-fail outside the lock; the authoritative CAS check re-reads inside.
+    // 锁外快速失败；权威 CAS 校验会在锁内重新读取。
     await this.resolveEditableSource(name, scope)
     const lockFile = path.join(binding.paths.root, 'skill-source.lock')
     const backupDir = path.join(binding.paths.root, 'skill-backups')
@@ -679,7 +679,7 @@ export class CsmmService {
     }
   }
 
-  /** List this skill's own backups; other skills' backups never match the prefix. */
+  /** 列出该技能自己的备份；其他技能的备份永不匹配该前缀。 */
   async listDshSkillBackups(name: string, scope: Scope): Promise<SkillSourceBackupsResult> {
     const context = this.backupContext(name, scope)
     let entries: string[]
@@ -720,8 +720,8 @@ export class CsmmService {
   }
 
   /**
-   * Restore one backup after an in-lock SHA CAS check. The current bytes are
-   * saved under the same naming rule before the historical text is written.
+   * 在锁内 SHA CAS 校验后恢复一个备份。写入历史文本前，当前字节按同一命名
+   * 规则保存。
    */
   async restoreDshSkillBackup(
     name: string,
@@ -885,7 +885,7 @@ export class CsmmService {
     try {
       this.options.onStoreChanged?.()
     } catch {
-      // a listener failure must not fail the committed write
+      // 监听器失败不得让已提交写入失败
     }
   }
 

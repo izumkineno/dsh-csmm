@@ -1,3 +1,5 @@
+/** MCP 选择器：列表分组、健康态、详情与工具过滤。 */
+
 import type {
   McpHealth,
   McpHealthState,

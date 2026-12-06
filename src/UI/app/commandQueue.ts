@@ -1,3 +1,5 @@
+/** 串行写命令队列：单飞、错误归一与 revision 注入。 */
+
 import type { Bootstrap, CommandInput, Scope, Snapshot } from '../../shared/types'
 import { formatHostError } from '../../shared/lib/errors'
 import { scopeKey } from '../shared/lib/scope'

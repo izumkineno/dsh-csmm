@@ -1,3 +1,5 @@
+/** MCP 服务器新建/编辑表单（stdio 与 HTTP）。 */
+
 import { useState } from 'react'
 import { Alert, Form, Input, Modal, Select } from 'antd'
 import type { McpServerRecord } from '../../../shared/types'

@@ -1,7 +1,9 @@
+/** 提示词段/上下文读取与组装辅助。 */
+
 import { tokenEstimate } from '../shared/resolve'
 import type { PromptSectionView } from '../shared/types'
 
-/** The minimal slice of the host `systemPrompt` service needed to read an assembly. */
+/** 读取一次汇编所需的宿主 `systemPrompt` 服务最小切片。 */
 export interface SystemPromptAssembler {
   assemble?: (context?: Record<string, unknown>) => Promise<{
     sections: Array<{ name: string; text: string }>
@@ -11,10 +13,9 @@ export interface SystemPromptAssembler {
 }
 
 /**
- * Read the host's registered prompt sections/contexts for an assembly context.
- * Passing the live agent (as dsh-context's sampler does) yields the same
- * agent-scoped presentation a real request gets, including tool instruction
- * sections; an empty context only sees global registrations.
+ * 读取汇编上下文对应的宿主已注册提示词段/上下文。传入活动 agent（如
+ * dsh-context 的采样器）可获得与真实请求相同的 agent 作用域呈现，包括工具
+ * 指令段；空上下文只能看到全局注册。
  */
 export async function listRegisteredPrompts(
   systemPrompt: SystemPromptAssembler,
@@ -24,8 +25,8 @@ export async function listRegisteredPrompts(
   const assembly = await systemPrompt.assemble(context)
   const out: PromptSectionView[] = []
   for (const section of assembly.sections ?? []) {
-    // dsh-csmm's own materialized section is an internal, always-protected
-    // section; it must not appear as a user-selectable host prompt.
+    // dsh-csmm 自己物化的段是内部段，始终受保护；它不得作为用户可选的宿主
+    // 提示词出现。
     if (section.name.startsWith('dsh-csmm:')) continue
     out.push({
       name: section.name,

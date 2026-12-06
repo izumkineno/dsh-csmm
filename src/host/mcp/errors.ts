@@ -1,7 +1,9 @@
+/** MCP 错误码与 HTTP 状态映射。 */
+
 import type { McpErrorCode } from '../../shared/types'
 import { redactSecretsText } from './tokens'
 
-/** Error code -> HTTP status for the RPC envelope. */
+/** RPC envelope 使用的错误码 -> HTTP 状态映射。 */
 export const MCP_ERROR_HTTP: Record<McpErrorCode, number> = {
   E_MCP_TRANSPORT: 502,
   E_MCP_TIMEOUT: 504,

@@ -1,6 +1,8 @@
+/** MCP 密钥合并与诊断脱敏。 */
+
 import type { ServerSecrets, ServerSecretsPatch } from '../../shared/types'
 
-/** Apply an env/header patch without dropping unrelated env/header keys. */
+/** 应用 env/header 补丁，同时不丢失无关的 env/header 键。 */
 export function applyServerSecretsPatch(
   secrets: ServerSecrets,
   patch: ServerSecretsPatch,
@@ -29,7 +31,7 @@ const BEARER = /(bearer\s+)[A-Za-z0-9._~+/=-]+/gi
 const QUERY_SECRET = /([?&](?:token|access_token|api_key|key|secret|password)=)[^&\s]+/gi
 const URL_USERINFO = /((?:https?|wss?):\/\/)[^/@\s]+@/gi
 
-/** Redact common credential shapes from any text that may reach an error message or log. */
+/** 从任何可能进入错误消息或日志的文本中擦除常见凭据形态。 */
 export function redactSecretsText(text: string): string {
   if (!text) return text
   return text
@@ -39,7 +41,7 @@ export function redactSecretsText(text: string): string {
     .replace(QUERY_SECRET, '$1[redacted]')
 }
 
-/** Redact exact secret values (env/header values) from a diagnostic message. */
+/** 从诊断消息中擦除确切的密钥值（env/header 值）。 */
 export function redactSecretValues(text: string, values: Iterable<string>): string {
   let next = text
   for (const value of values) {

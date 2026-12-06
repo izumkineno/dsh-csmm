@@ -1,3 +1,5 @@
+/** 全局与工作区作用域切换栏。 */
+
 import { FolderOutlined, GlobalOutlined } from '@ant-design/icons'
 import { Badge, Menu, Select, Tag, Typography } from 'antd'
 import type { MenuProps } from 'antd'

@@ -1,3 +1,5 @@
+/** MCP SDK 后端：stdio 与 Streamable HTTP 短连接。 */
+
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
@@ -9,7 +11,7 @@ import { McpRuntimeError } from '../errors'
 import { redactSecretValues, redactSecretsText } from '../tokens'
 import type { McpBackend, ProbeOptions, ProbeReport } from '../types'
 
-/** Client name reported in the MCP initialize handshake. */
+/** MCP initialize 握手中报告的客户端名称。 */
 const SDK_CLIENT_VERSION = '0.1.0'
 
 const MAX_TOOLS = 2000
@@ -26,8 +28,8 @@ interface ProbeFailure {
 }
 
 /**
- * Production backend: one short-lived SDK client per probe.
- * It connects, negotiates initialize, lists tools, and always closes the transport.
+ * 生产后端：每次探测使用一个短生命周期 SDK 客户端。
+ * 它连接、协商 initialize、列出工具，并始终关闭传输。
  */
 export function createSdkBackend(options: SdkBackendOptions = {}): McpBackend {
   const clientName = options.clientName ?? 'dsh-csmm'

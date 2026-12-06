@@ -1,3 +1,5 @@
+/** 上下文预览抽屉的薄封装。 */
+
 import type { ReactNode } from 'react'
 import { PanelDrawer } from '../shared/ui/PanelDrawer'
 

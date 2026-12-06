@@ -1,3 +1,5 @@
+/** 窄宽抽屉开关状态。 */
+
 import { useCallback, useState } from 'react'
 
 /**

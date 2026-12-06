@@ -1,3 +1,5 @@
+/** MCP 健康状态卡：健康态、最近探测、工具数与错误。 */
+
 import { Alert, Descriptions, Space, Tag, Typography } from 'antd'
 import type { McpServerEntry } from '../../../shared/types'
 import { formatNumber } from '../../shared/lib/format'

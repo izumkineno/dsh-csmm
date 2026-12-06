@@ -1,3 +1,5 @@
+/** MCP 错误码到可读文案的映射。 */
+
 import type { McpErrorCode } from '../../../shared/types'
 
 /**

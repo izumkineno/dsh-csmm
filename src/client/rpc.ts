@@ -1,3 +1,5 @@
+/** 浏览器侧 RPC 传输：命令、超时与结构化错误。 */
+
 import type {
   Bootstrap,
   Command,
@@ -21,7 +23,7 @@ import type {
 
 const ROUTE = '/dsh-csmm/rpc'
 
-/** A failed host RPC with the host error code and HTTP status preserved. */
+/** 失败的宿主 RPC，保留宿主错误码与 HTTP 状态。 */
 export class HostError extends Error {
   readonly code: string
   readonly status: number | undefined
@@ -34,7 +36,7 @@ export class HostError extends Error {
   }
 }
 
-/** The JSON envelope returned by the host RPC endpoint. */
+/** 宿主 RPC 端点返回的 JSON envelope。 */
 export interface RpcResponse {
   ok?: boolean
   snapshot?: Snapshot
@@ -123,8 +125,8 @@ export interface RpcSession {
 }
 
 /**
- * One client-side RPC session: keeps the latest snapshot, the requested
- * workspace root, and stamps every write with the current revision.
+ * 一个客户端 RPC 会话：保留最新快照、请求的工作区根，并给每次写入盖上
+ * 当前 revision。
  */
 export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): RpcSession {
   let current = initial

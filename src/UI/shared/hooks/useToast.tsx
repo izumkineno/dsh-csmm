@@ -1,3 +1,5 @@
+/** 普通消息与可撤销通知的统一入口。 */
+
 import { useMemo, type ReactNode } from 'react'
 import { App, Button } from 'antd'
 

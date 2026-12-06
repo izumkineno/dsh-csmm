@@ -1,14 +1,16 @@
+/** 配置集共享结构与生效后果描述。 */
+
 import type { GroupItemRecord } from './types'
 
-/** The minimal shape shared by UI Group and host GroupRecord. */
+/** UI Group 与宿主 GroupRecord 共用的最小形状。 */
 export interface GroupLike {
   items: GroupItemRecord[]
 }
 
 /**
- * Build the GroupRecord sent by group.activate.
- * Keep every other field (id/scope/enabled/name) so activation only replaces the
- * item list; the tool items are the allowlist and need no separate flag.
+ * 构造 group.activate 发送的 GroupRecord。
+ * 保留其余字段（id/scope/enabled/name），让激活只替换条目列表；
+ * 工具条目本身就是白名单，不需要额外标志。
  */
 export function buildActivationGroup<G extends GroupLike>(
   group: G,
@@ -28,7 +30,7 @@ export interface ActivationImpact {
   noTools: boolean
 }
 
-/** Describe the destructive effects of activating a group. */
+/** 描述激活配置集会造成的破坏性影响。 */
 export function activationImpact(group: GroupLike): ActivationImpact {
   const sections = group.items.filter((item) => item.kind === 'section').length
   const tools = group.items.filter((item) => item.kind === 'tool').length

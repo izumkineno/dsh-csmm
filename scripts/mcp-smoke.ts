@@ -1,3 +1,5 @@
+/** 用生产 SDK 后端依次探测 stdio 与 Streamable HTTP 的 MCP 冒烟脚本。 */
+
 import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import path from 'node:path'

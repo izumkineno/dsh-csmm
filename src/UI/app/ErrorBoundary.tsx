@@ -1,3 +1,5 @@
+/** 列级错误边界，隔离单列渲染失败。 */
+
 import { Button, Result } from 'antd'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 

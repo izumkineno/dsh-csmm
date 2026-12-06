@@ -1,3 +1,5 @@
+/** MCP 工具目录：搜索、启停与白名单。 */
+
 import { useMemo, useState } from 'react'
 import {
   Alert,

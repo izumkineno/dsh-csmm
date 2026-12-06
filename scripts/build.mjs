@@ -1,3 +1,5 @@
+/** 两阶段 esbuild 构建：MCP 运行时独立 bundle、宿主与客户端产物及 minify。 */
+
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -10,8 +12,8 @@ const metaDir = join(root, '.omd', 'build')
 await mkdir(dist, { recursive: true })
 await mkdir(metaDir, { recursive: true })
 
-// Stage 1: the MCP client subgraph (official SDK + zod) is bundled on its own so that the host
-// bundle stays inside its size budget. The host imports it lazily as ./mcp-runtime.js.
+// 阶段 1：MCP 客户端子图（官方 SDK + zod）单独打包，使宿主 bundle 保持在
+// 体积预算内。宿主以 ./mcp-runtime.js 延迟导入它。
 const mcp = await build({
   entryPoints: [join(root, 'src/host/mcp/entry.ts')],
   outfile: join(dist, 'mcp-runtime.js'),
@@ -35,8 +37,8 @@ if (!mcpInputs.some((path) => path.includes('node_modules/@modelcontextprotocol/
   throw new Error('mcp-runtime bundle does not include @modelcontextprotocol/sdk')
 }
 
-// Stage 2: the host bundle. `./mcp/entry` resolves to the stage-1 artifact so the SDK never
-// enters dist/index.js.
+// 阶段 2：宿主 bundle。`./mcp/entry` 解析到阶段 1 产物，因此 SDK 永远不会
+// 进入 dist/index.js。
 const host = await build({
   entryPoints: [join(root, 'src/host/index.ts')],
   outfile: join(dist, 'index.js'),
@@ -97,7 +99,7 @@ const client = await build({
 
 await writeFile(join(metaDir, 'meta.client.json'), JSON.stringify(client.metafile ?? {}, null, 2))
 
-// The plugin slot bridge must bundle the current UI surface, never the removed MVVM UI.
+// 插件槽桥接必须打包当前 UI 入口，绝不能打包已删除的 MVVM UI。
 const clientInputs = Object.keys(client.metafile?.inputs ?? {}).map((path) =>
   path.replaceAll('\\', '/'),
 )

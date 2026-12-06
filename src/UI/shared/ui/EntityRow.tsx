@@ -1,3 +1,5 @@
+/** 资源列表通用行。 */
+
 import type { ReactNode } from 'react'
 
 export interface EntityRowProps {

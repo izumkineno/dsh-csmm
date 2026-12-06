@@ -1,3 +1,5 @@
+/** 错误展示、重试与复制。 */
+
 import { useState, type ReactNode } from 'react'
 import { Button, Result, Space } from 'antd'
 import { useCopy } from '../hooks/useCopy'

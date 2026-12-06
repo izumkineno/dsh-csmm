@@ -1,3 +1,5 @@
+/** 插件技能编辑器：元数据、正文与调用策略。 */
+
 import { Alert, Button, Checkbox, Input, Space, Typography } from 'antd'
 import { MAX_SKILL_TEXT_BYTES, byteLengthUtf8 } from '../../../shared/skillMarkdown'
 import type { SkillDraft } from './state'

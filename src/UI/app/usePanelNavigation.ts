@@ -1,3 +1,5 @@
+/** 面板级导航：刷新与作用域切换共用请求序号。 */
+
 import { useCallback, useRef, useState } from 'react'
 import type { Scope, WorkspaceRecord } from '../../shared/types'
 import { formatHostError } from '../../shared/lib/errors'

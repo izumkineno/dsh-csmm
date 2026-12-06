@@ -1,12 +1,4 @@
-/**
- * Scope resolution shared by the host (authoritative) and, later, the UI.
- *
- * Semantics mirror `src/UI/model/selectors.ts`:
- * - global -> workspace; workspace definitions shadow global by name;
- * - an activeGroup key of `""` is an explicit "no group" and blocks inheritance;
- * - a missing key inherits the next layer;
- * - an empty group is still a real winning layer.
- */
+/** host 与 UI 共用的作用域解析。 */
 
 import type {
   Bootstrap,
@@ -93,7 +85,7 @@ export function visibleServers(store: StoreDocument, scope: Scope): McpServerRec
   return [...byName.values()]
 }
 
-/** Raw server records per layer (global + the requested workspace), without de-duplication. */
+/** 按层（全局 + 请求的工作区）返回原始服务器记录，不做去重。 */
 export function docEntries(
   store: StoreDocument,
   scope: Scope,
@@ -108,9 +100,9 @@ export function docEntries(
 }
 
 /**
- * All visible MCP servers as serverKey-tagged entries, without de-duplicating by name.
- * Global and workspace definitions sharing a name each get a row; `inherited` marks a
- * global row whose name has no workspace copy in the requested scope.
+ * 所有可见 MCP 服务器，以带 serverKey 的条目返回，不按名字去重。
+ * 同名全局与工作区定义各占一行；`inherited` 标记在请求作用域内
+ * 没有工作区副本的全局行。
  */
 export function serverEntries(
   store: StoreDocument,
@@ -235,7 +227,7 @@ export function skillTokens(skill: SkillRecord): number {
   return tokenEstimate(skill.text)
 }
 
-/** Strip the body from a skill record and keep only metadata plus its token estimate. */
+/** 去掉技能记录正文，只保留元数据与 token 估算。 */
 export function skillSummary(skill: SkillRecord): SkillSummary {
   const { text, ...meta } = skill
   return { ...meta, tokens: tokenEstimate(text) }

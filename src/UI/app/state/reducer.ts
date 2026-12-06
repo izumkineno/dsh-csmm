@@ -1,3 +1,5 @@
+/** 根 reducer：快照替换与九切片局部更新。 */
+
 import type { Scope, Snapshot } from '../../../shared/types'
 import { isSameScope } from '../../shared/lib/scope'
 import { createInitialGroupsState } from '../../features/groups/state'

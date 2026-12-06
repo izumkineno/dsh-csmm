@@ -1,3 +1,5 @@
+/** 存储锁诊断：只读检查、刷新与清理残留锁。 */
+
 import { useCallback, useEffect, useState } from 'react'
 import { Alert, Button, Modal, Space, Table, Typography } from 'antd'
 import type { TableProps } from 'antd'

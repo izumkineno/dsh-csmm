@@ -1,3 +1,5 @@
+/** 技能选择器：来源分组、遮蔽解析与编辑器基线。 */
+
 import type {
   DshSkill,
   GroupRecord,

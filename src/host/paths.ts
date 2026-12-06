@@ -1,6 +1,8 @@
+/** 作用域 store、secrets 与备份的路径解析。 */
+
 import path from 'node:path'
 
-/** Absolute paths owned by one scope's store. */
+/** 某个作用域 store 拥有的绝对路径。 */
 export interface ScopePaths {
   root: string
   store: string

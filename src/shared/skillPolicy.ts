@@ -1,3 +1,5 @@
+/** DSH 技能策略的状态、来源与可切换规则。 */
+
 import type { Scope, SkillPolicyRecord, SkillPolicyState } from './types'
 
 export const SKILL_ROOT_PRIORITY: Record<string, number> = {
@@ -30,7 +32,7 @@ export function isProjectSkillSource(source: string): boolean {
   return source === 'project-dsh' || source === 'project-agents'
 }
 
-/** Project skills and the plugin's own runtime layer cannot be toggled here. */
+/** 项目技能与插件自身的运行时层不能在这里切换。 */
 export function canDisableSkillSource(source: string): boolean {
   return !isProjectSkillSource(source) && source !== 'runtime' && !source.startsWith('dsh-csmm')
 }
@@ -42,9 +44,8 @@ export interface SkillPolicyResolution {
 }
 
 /**
- * Resolve one DSH skill for the requested scope. Workspace records win over
- * global records; absence means enabled. A workspace record with the same cwd
- * (or no cwd restriction) is the local override.
+ * 解析请求作用域内某个 DSH 技能的策略。工作区记录优先于全局记录；
+ * 没有记录表示启用。cwd 相同（或没有 cwd 限制）的工作区记录是本地覆盖。
  */
 export function resolveSkillPolicy(
   records: readonly SkillPolicyRecord[] | undefined,

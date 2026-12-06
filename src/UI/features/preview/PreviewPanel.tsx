@@ -1,3 +1,5 @@
+/** 上下文预览：预算、生效摘要与明细。 */
+
 import { Button, Card, Collapse, Descriptions, Empty, Progress, Space, Tag, Typography } from 'antd'
 import { ErrorState } from '../../shared/ui/ErrorState'
 import { LoadingState } from '../../shared/ui/LoadingState'

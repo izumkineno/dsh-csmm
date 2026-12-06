@@ -1,3 +1,5 @@
+/** 订阅媒体查询。 */
+
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
 
 /** 订阅一个媒体查询；SSR 与无 matchMedia 环境返回 false。 */

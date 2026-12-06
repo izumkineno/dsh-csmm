@@ -1,3 +1,5 @@
+/** 浅色/深色主题 token 定义。 */
+
 import { theme as antdTheme, type ThemeConfig } from 'antd'
 
 export type ThemeMode = 'light' | 'dark'

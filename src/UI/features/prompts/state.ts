@@ -1,3 +1,5 @@
+/** 提示词页局部状态。 */
+
 import type { SectionKind } from '../../../shared/types'
 
 export type PromptFilter = 'all' | 'custom' | 'section' | 'context' | 'tool'

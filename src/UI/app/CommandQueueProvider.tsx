@@ -1,3 +1,5 @@
+/** 单例写命令队列的 React 上下文。 */
+
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { PanelHost } from '../data/host'
 import { scopeKey } from '../shared/lib/scope'

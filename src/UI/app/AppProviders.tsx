@@ -1,3 +1,5 @@
+/** 应用级 Provider 组合：主题、命令队列、状态与面板宿主。 */
+
 import type { ReactNode } from 'react'
 import type { PanelHost } from '../data/host'
 import { ThemeBridge } from '../theme/ThemeBridge'

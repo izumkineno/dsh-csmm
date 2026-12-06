@@ -1,3 +1,5 @@
+/** 配置集写命令：保存、启停、删除与生效切换。 */
+
 import type { CommandInput, GroupItemRecord, GroupRecord, Scope } from '../../../shared/types'
 import { buildActivationGroup } from '../../../shared/group'
 

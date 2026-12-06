@@ -1,3 +1,5 @@
+/** MCP 作用域与 serverKey 辅助函数。 */
+
 import type { McpServerEntry, McpServerRecord, Scope } from '../../../shared/types'
 
 export function scopeOf(entry: Pick<McpServerRecord, 'scope' | 'wsId'>): Scope {

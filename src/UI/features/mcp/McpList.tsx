@@ -1,3 +1,5 @@
+/** MCP 服务器列表行与分组。 */
+
 import type { ReactNode } from 'react'
 import type { McpServerEntry, Scope } from '../../../shared/types'
 import { EntityRow } from '../../shared/ui/EntityRow'

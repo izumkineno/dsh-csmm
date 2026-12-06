@@ -1,3 +1,5 @@
+/** 编辑器内的快捷键监听。 */
+
 import { useEffect, type RefObject } from 'react'
 
 export interface HotkeyHandlers {

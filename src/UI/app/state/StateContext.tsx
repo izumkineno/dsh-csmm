@@ -1,3 +1,5 @@
+/** 只暴露状态的上下文，配合选择器使用。 */
+
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import type { AppState, CatalogState, SessionState, UiState, WriteState } from './types'
 import type { GroupsState } from '../../features/groups/state'

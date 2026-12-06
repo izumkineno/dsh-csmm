@@ -1,3 +1,5 @@
+/** 校验 AI 索引链接、必填文件与组件标题。 */
+
 import { existsSync } from 'node:fs'
 import { readdir, readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'

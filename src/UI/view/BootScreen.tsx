@@ -1,3 +1,5 @@
+/** 独立预览的启动屏。 */
+
 import { Button, Result, Spin, Typography } from 'antd'
 
 export interface BootScreenProps {

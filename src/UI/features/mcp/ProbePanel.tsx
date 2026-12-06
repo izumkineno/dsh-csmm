@@ -1,3 +1,5 @@
+/** 真实探测面板：结果、错误与脱敏原文。 */
+
 import { Alert, Button, Descriptions, Typography } from 'antd'
 import type { McpServerEntry } from '../../../shared/types'
 import { formatNumber } from '../../shared/lib/format'

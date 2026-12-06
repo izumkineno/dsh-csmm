@@ -1,3 +1,5 @@
+/** 技能页局部状态。 */
+
 import type { DshSkillDetail, SkillPolicyState, SkillSourceBackup } from '../../../shared/types'
 
 export type SkillFilter = 'all' | 'disabled' | 'override'

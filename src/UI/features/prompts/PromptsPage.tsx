@@ -1,3 +1,5 @@
+/** 提示词页：列表、详情、自定义编辑与窄宽抽屉。 */
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Alert, Button, Select, Space, Typography } from 'antd'

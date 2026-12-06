@@ -1,3 +1,5 @@
+/** 取当前作用域/工作区的写命令入口。 */
+
 import { useCallback, useMemo } from 'react'
 import type { CommandInput, Scope } from '../../../shared/types'
 import type { CommandResult } from '../../app/state/types'

@@ -1,3 +1,5 @@
+/** 单次探测编排与结果归一。 */
+
 import type {
   McpProbeOutcome,
   McpProbeStatus,
@@ -17,7 +19,7 @@ interface ProbeRequest {
   now?: () => number
 }
 
-/** Run one probe and normalize its outcome; secrets are scrubbed from every message. */
+/** 运行一次探测并规范化结果；每条消息都会擦除密钥。 */
 export async function probeServer(request: ProbeRequest): Promise<McpProbeOutcome> {
   const now = request.now ?? Date.now
   const started = now()

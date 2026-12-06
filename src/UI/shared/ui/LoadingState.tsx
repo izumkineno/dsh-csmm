@@ -1,3 +1,5 @@
+/** 载入态骨架。 */
+
 import { Skeleton } from 'antd'
 
 export interface LoadingStateProps {

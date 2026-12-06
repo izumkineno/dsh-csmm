@@ -1,3 +1,5 @@
+/** 应用根组件：组合 Provider 与 AppShell。 */
+
 import { AppShell } from './AppShell'
 import { selectUiTab } from './state/selectors'
 import { useUiSelector } from './state/StateContext'

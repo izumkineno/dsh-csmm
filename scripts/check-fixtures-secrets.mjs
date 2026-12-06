@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+
+/** 扫描 fixtures，拒绝明文密钥。 */
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 

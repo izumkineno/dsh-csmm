@@ -1,3 +1,5 @@
+/** 根状态、动作与切片类型。 */
+
 import type {
   CommandInput,
   CopyStrings,

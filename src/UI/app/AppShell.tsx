@@ -1,3 +1,5 @@
+/** 四页 Shell：页签、作用域栏、主区与窄宽布局。 */
+
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Alert, Button } from 'antd'
 import type { Scope } from '../../shared/types'

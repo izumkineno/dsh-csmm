@@ -1,3 +1,5 @@
+/** 配置集页局部状态与动作。 */
+
 import type { GroupItemKind, GroupItemRecord } from '../../../shared/types'
 import type { SkillPolicyEntry } from '../skills/state'
 

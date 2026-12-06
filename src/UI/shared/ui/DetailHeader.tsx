@@ -1,3 +1,5 @@
+/** 详情页头：标题、返回、操作与元信息。 */
+
 import type { ReactNode } from 'react'
 import { Space, Typography } from 'antd'
 

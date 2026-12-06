@@ -1,3 +1,5 @@
+/** 配置集编辑器：成员草稿、四类资源与保存/生效/删除。 */
+
 import { useCallback, useEffect, useMemo } from 'react'
 import { Alert, Button, Checkbox, Input, Segmented, Select, Space, Tag, Typography } from 'antd'
 import type {

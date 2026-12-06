@@ -1,3 +1,5 @@
+/** 提示词列表行：只读条目与自定义条目启停。 */
+
 import { Checkbox } from 'antd'
 import { EntityRow } from '../../shared/ui/EntityRow'
 import { StatusTag } from '../../shared/ui/StatusTag'

@@ -1,3 +1,5 @@
+/** 提示词详情：元信息、正文与自定义条目操作。 */
+
 import { CopyOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons'
 import { Button, Descriptions, Space, Tag, Typography } from 'antd'
 import type { CustomPromptRecord, GroupRecord } from '../../../shared/types'

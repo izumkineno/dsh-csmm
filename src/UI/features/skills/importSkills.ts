@@ -1,3 +1,5 @@
+/** 浏览器文件/目录读取与技能导入解析。 */
+
 import type { Scope, SkillRecord, SkillSummary } from '../../../shared/types'
 import {
   MAX_SKILL_TEXT_BYTES,

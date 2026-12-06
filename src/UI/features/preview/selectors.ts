@@ -1,3 +1,5 @@
+/** 预览选择器：预算、注入项与复制文本。 */
+
 import type {
   CustomPromptRecord,
   GroupItemRecord,

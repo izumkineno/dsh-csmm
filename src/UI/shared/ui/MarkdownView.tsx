@@ -1,3 +1,5 @@
+/** Markdown 渲染与安全外链。 */
+
 import { Alert, Checkbox, Descriptions, Space, Tag, Typography } from 'antd'
 import { useMemo, type ReactNode } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'

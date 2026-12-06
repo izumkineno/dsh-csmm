@@ -1,3 +1,5 @@
+/** 技能页：插件/DSH 列表、详情、编辑与导入。 */
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ReloadOutlined, UploadOutlined } from '@ant-design/icons'
 import { Alert, Button, Select, Space, Tooltip, Typography } from 'antd'

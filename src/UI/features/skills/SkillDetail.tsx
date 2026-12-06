@@ -1,3 +1,5 @@
+/** 技能详情：正文按需加载、策略与 SKILL.md。 */
+
 import { useState } from 'react'
 import { CopyOutlined } from '@ant-design/icons'
 import { Alert, Button, Descriptions, Space, Tabs, Tag, Typography } from 'antd'

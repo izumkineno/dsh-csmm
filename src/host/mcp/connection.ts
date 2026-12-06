@@ -1,4 +1,4 @@
-/** Timeouts for one on-demand probe; nothing stays connected after it resolves. */
+/** MCP 按需探测的超时与连接生命周期。 */
 export const MCP_TIMEOUTS = {
   probe: 20_000,
   initialize: 15_000,
@@ -13,8 +13,8 @@ interface Deadline {
 }
 
 /**
- * Combine a parent signal with a phase timeout. The timer is deliberately not unref'd:
- * probe is a short foreground operation and must not exit before the deadline fires.
+ * 把父信号与阶段超时合并。定时器故意不 unref：探测是短暂的前台操作，
+ * 不得在截止时间触发前退出。
  */
 export function withDeadline(
   parent: AbortSignal | undefined,
@@ -42,7 +42,7 @@ export function withDeadline(
   }
 }
 
-/** Keep at most maxBytes of UTF-8 text without splitting a code point. */
+/** 最多保留 maxBytes 个 UTF-8 文本字节，且不拆分码位。 */
 export function truncateText(text: string, maxBytes = STDERR_LIMIT_BYTES): string {
   if (!text) return ''
   const buffer = Buffer.from(text, 'utf8')

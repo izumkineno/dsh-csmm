@@ -1,3 +1,5 @@
+/** 解析与序列化 Markdown frontmatter。 */
+
 export type FrontmatterValue = string | boolean | number | string[]
 
 export type FrontmatterData = Record<string, FrontmatterValue>

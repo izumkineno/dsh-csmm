@@ -1,3 +1,5 @@
+/** 配置集列表行：成员统计、空组与生效标记。 */
+
 import { Space, Tag } from 'antd'
 import type { GroupRecord } from '../../../shared/types'
 import { EntityRow } from '../../shared/ui/EntityRow'

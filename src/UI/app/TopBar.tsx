@@ -1,3 +1,5 @@
+/** 顶部工具栏：刷新、存储锁与主题切换。 */
+
 import { ReloadOutlined } from '@ant-design/icons'
 import { Button, Tag, Tooltip, Typography } from 'antd'
 import { scopeLabel } from '../shared/lib/scope'

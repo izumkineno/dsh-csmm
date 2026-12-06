@@ -1,3 +1,5 @@
+/** 日期、字节与数字的统一展示格式。 */
+
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
 

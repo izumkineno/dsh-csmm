@@ -1,3 +1,5 @@
+/** 深浅主题桥：把系统偏好映射到 antd token。 */
+
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { App as AntdApp, ConfigProvider } from 'antd'
 import zhCN from 'antd/locale/zh_CN'

@@ -1,3 +1,5 @@
+/** 面板挂载入口：把 React UI 挂到 DSH 面板容器。 */
+
 import * as React from "react";
 import cssText from "../UI/styles/index.css";
 import { NextApp } from "../UI/app/NextApp";

@@ -1,3 +1,5 @@
+/** MCP 表单校验与记录/密钥补丁转换。 */
+
 import type { McpServerRecord, Scope, ServerSecretsPatch, Transport } from '../../../shared/types'
 import type { KeyValuePair } from '../../shared/ui/KeyValueEditor'
 

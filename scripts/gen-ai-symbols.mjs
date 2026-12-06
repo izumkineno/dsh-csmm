@@ -1,3 +1,5 @@
+/** 用 TypeScript 编译器生成 docs/ai/symbols.json。 */
+
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, relative, resolve } from 'node:path'
 import ts from 'typescript'

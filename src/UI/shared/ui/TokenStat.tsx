@@ -1,3 +1,5 @@
+/** token 统计展示。 */
+
 import type { ReactNode } from 'react'
 import { Typography } from 'antd'
 import { formatNumber } from '../lib/format'

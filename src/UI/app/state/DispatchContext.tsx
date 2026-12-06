@@ -1,3 +1,5 @@
+/** 只暴露 dispatch 的上下文，避免全树重渲染。 */
+
 import { createContext, useContext, type Dispatch, type ReactNode } from 'react'
 import type { AppAction } from './types'
 

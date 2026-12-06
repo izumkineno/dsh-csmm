@@ -1,11 +1,13 @@
+/** DSH 技能注册表刷新与影子策略。 */
+
 import type { AgentLike, MaterializeOptions, WorkspaceRegistryLike } from './materialize'
 
 export interface SkillsRefreshOptions {
   home?: string
   workspaceRegistry?: WorkspaceRegistryLike
-  /** cwd of the agent's session, resolved at registration time. */
+  /** agent 会话的 cwd，在注册时解析。 */
   cwdOf: (agent: AgentLike) => string | undefined
-  /** Registers the agent-scoped skills and returns its disposer. */
+  /** 注册 agent 作用域技能并返回其释放器。 */
   register: (agent: AgentLike, options: MaterializeOptions) => Promise<(() => void) | undefined>
 }
 
@@ -15,12 +17,11 @@ interface Tracked {
 }
 
 /**
- * Keeps live agents' skill registrations in step with committed store writes.
+ * 让活动 agent 的技能注册与已提交 store 写入保持同步。
  *
- * Registration happens per live agent, so without this controller a policy or
- * group write stays invisible until the session's agent is recreated. Every
- * successful write calls `schedule()`; a burst of commits coalesces into one
- * re-registration pass per agent, and passes never overlap.
+ * 注册按活动 agent 进行，因此没有这个控制器时，策略或配置集写入要等会话的
+ * agent 重建后才可见。每次成功写入调用 `schedule()`；突发提交按 agent 合并为
+ * 一次重新注册，且各次执行不重叠。
  */
 export class SkillsRefresher {
   private readonly tracked = new Map<string, Tracked>()
@@ -30,13 +31,13 @@ export class SkillsRefresher {
 
   constructor(private readonly options: SkillsRefreshOptions) {}
 
-  /** Track an agent and the disposer of its current registrations. */
+  /** 跟踪一个 agent 及其当前注册的释放器。 */
   add(agent: AgentLike, dispose?: () => void): void {
     const key = agent.id === undefined ? `#${++this.sequence}` : String(agent.id)
     this.tracked.set(key, { ref: new WeakRef(agent), ...(typeof dispose === 'function' ? { dispose } : {}) })
   }
 
-  /** Re-register every tracked agent once, coalescing bursts of writes. */
+  /** 对每个被跟踪 agent 重新注册一次，合并突发写入。 */
   schedule(): void {
     this.pending = true
     if (this.running) return
@@ -44,7 +45,7 @@ export class SkillsRefresher {
     void this.run()
   }
 
-  /** One immediate pass; exposed for tests and explicit refresh paths. */
+  /** 立即执行一次；用于测试和显式刷新路径。 */
   async refreshAll(): Promise<void> {
     for (const [key, entry] of [...this.tracked]) {
       const agent = entry.ref.deref()
@@ -55,7 +56,7 @@ export class SkillsRefresher {
       try {
         if (typeof entry.dispose === 'function') entry.dispose()
       } catch {
-        // an already-disposed registration must not stop the pass
+        // 已释放的注册不得中断本轮执行
       }
       entry.dispose = undefined
       let dispose: (() => void) | undefined
@@ -80,7 +81,7 @@ export class SkillsRefresher {
         try {
           await this.refreshAll()
         } catch {
-          // refresh is best-effort; the next committed write retries
+          // 刷新是尽力而为；下一次已提交写入会重试
         }
       }
     } finally {

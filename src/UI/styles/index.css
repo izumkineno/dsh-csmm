@@ -1,3 +1,5 @@
+/* 全局样式：主题 token、Shell、四页布局与共享层。 */
+
 .csmm-root {
   --csmm-bg: #f5f6f8;
   --csmm-panel: #ffffff;

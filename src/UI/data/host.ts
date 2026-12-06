@@ -1,3 +1,5 @@
+/** 面板宿主适配接口与 RPC 调用封装。 */
+
 import type {
   Bootstrap,
   CommandInput,

@@ -1,3 +1,5 @@
+/** 配置集页：列表、编辑器、窄宽抽屉与存储锁入口。 */
+
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Alert, Button, Empty, Select, Space, Typography } from 'antd'
 import type { GroupRecord } from '../../../shared/types'

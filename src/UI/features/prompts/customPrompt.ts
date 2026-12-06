@@ -1,3 +1,5 @@
+/** 自定义提示词校验、ID 与编辑辅助。 */
+
 import type { CustomPromptRecord, Scope } from '../../../shared/types'
 
 export const CUSTOM_TITLE_MAX = 80

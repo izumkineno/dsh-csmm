@@ -1,3 +1,5 @@
+/** 带 aria-label 与 Tooltip 的图标按钮。 */
+
 import type { ReactNode } from 'react'
 import { Button, Tooltip } from 'antd'
 import type { ButtonProps } from 'antd'

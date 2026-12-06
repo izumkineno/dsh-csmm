@@ -1,3 +1,5 @@
+/** 订阅系统深浅色偏好。 */
+
 import { useMediaQuery } from './useMediaQuery'
 
 export const DARK_QUERY = '(prefers-color-scheme: dark)'

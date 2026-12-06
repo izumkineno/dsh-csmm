@@ -1,3 +1,5 @@
+/** 四页页签、计数与溢出菜单。 */
+
 import { EllipsisOutlined } from '@ant-design/icons'
 import { Badge, Tabs } from 'antd'
 import { selectPromptCounts } from '../features/prompts/selectors'

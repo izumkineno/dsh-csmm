@@ -1,3 +1,5 @@
+/** 初始快照门：加载、错误与就绪三态。 */
+
 import type { Snapshot } from '../../shared/types'
 import { formatHostError } from '../../shared/lib/errors'
 import { ThemeBridge } from '../theme/ThemeBridge'

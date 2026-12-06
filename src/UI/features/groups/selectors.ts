@@ -1,3 +1,5 @@
+/** 配置集选择器：成员统计、可选项与生效解析。 */
+
 import type {
   DshSkill,
   GroupItemKind,
@@ -113,7 +115,7 @@ export function groupItemsDirty(
   return !sameItems(draft, saved)
 }
 
-/** Build the selectable resource lists shared by every group editor. */
+/** 构建每个配置集编辑器共享的可选资源列表。 */
 export function buildGroupResources(
   sections: readonly SectionRecord[],
   live: readonly PromptSectionView[],

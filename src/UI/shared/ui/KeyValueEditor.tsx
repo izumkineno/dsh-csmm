@@ -1,3 +1,5 @@
+/** 受控键值行编辑。 */
+
 import { Button, Input, Typography } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { IconButton } from './IconButton'

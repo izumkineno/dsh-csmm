@@ -1,3 +1,5 @@
+/** 技能写命令：保存、启停、删除、策略与源文件保存。 */
+
 import type { CommandInput, Scope, SkillPolicyInput, SkillRecord } from '../../../shared/types'
 
 export function saveSkillCommand(scope: Scope, skill: SkillRecord): CommandInput {

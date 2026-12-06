@@ -1,3 +1,5 @@
+/** MCP 页：以 serverKey 为身份的配置管理与按需探测。 */
+
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Button, Space, Typography } from 'antd'

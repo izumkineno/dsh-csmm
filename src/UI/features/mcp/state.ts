@@ -1,3 +1,5 @@
+/** MCP 页局部状态与动作。 */
+
 import type { McpProbeOutcome, ToolRecord } from '../../../shared/types'
 
 /** 一次真实探测的结果；requestId 用于丢弃迟到的 RPC 响应。 */

@@ -1,3 +1,5 @@
+/** 提示词选择器：自有/DSH 合并、分组与归属。 */
+
 import type {
   CustomPromptRecord,
   GroupRecord,

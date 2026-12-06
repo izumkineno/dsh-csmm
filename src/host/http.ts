@@ -1,3 +1,5 @@
+/** host HTTP RPC：路由、命令分发与错误映射。 */
+
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type {
   Command,
@@ -11,7 +13,7 @@ import { MCP_ERROR_HTTP } from './mcp/errors'
 import { redactSecretsText } from './mcp/tokens'
 import type { CsmmService } from './service'
 
-/** The slice of the MCP runtime the RPC layer drives; the host adapts McpRuntime to it. */
+/** RPC 层驱动的 MCP 运行时切片；宿主把 McpRuntime 适配到它。 */
 export interface McpRuntimeApi {
   snapshot(): McpHealthSnapshot
   probe(name: string, scope?: Scope): Promise<McpProbeOutcome>
@@ -190,12 +192,12 @@ async function withSkillService<T>(
     try {
       await view?.dispose?.()
     } catch {
-      // releasing a read-only preset scope must not fail the request
+      // 释放只读预设作用域不得让请求失败
     }
   }
 }
 
-/** testConnection always answers 200 with a structured outcome, even for thrown failures. */
+/** testConnection 总是返回 200 和结构化结果，即使是抛出的失败。 */
 function outcomeFromError(error: unknown): McpProbeOutcome {
   const code = (error as { code?: string }).code
   const message = redactSecretsText((error as Error)?.message ?? String(error))
