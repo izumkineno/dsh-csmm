@@ -3,6 +3,7 @@ import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Alert, Button, Select, Space, Typography } from 'antd'
 import { formatHostError } from '../../shared/lib/errors'
 import { isSameScope } from '../../shared/lib/scope'
+import { useNarrowDrawer } from '../../shared/hooks/useNarrowDrawer'
 import { useNarrowPanel } from '../../shared/hooks/useNarrowPanel'
 import { useCommandQueue } from '../../shared/hooks/useCommandQueue'
 import { useConfirm } from '../../shared/hooks/useConfirm'
@@ -79,6 +80,7 @@ export function PromptsPage() {
     state.bootstrap.status === 'error' ? state.bootstrap.error : null,
   )
   const { ref, narrow } = useNarrowPanel()
+  const detailDrawer = useNarrowDrawer(narrow)
   const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null)
   const searchSlotRef = useCallback((node: HTMLDivElement | null) => setSearchSlot(node), [])
   const [activeKeys, setActiveKeys] = useState<string[]>(['custom', 'section', 'context', 'tool'])
@@ -182,9 +184,13 @@ export function PromptsPage() {
       listFocusRef.current = document.activeElement
     }
     dispatch({ type: 'prompts/selected', selection })
+    detailDrawer.openDrawer()
   }
 
-  const closeDetail = () => dispatch({ type: 'prompts/selected', selection: null })
+  const closeDetail = () => {
+    detailDrawer.closeDrawer()
+    dispatch({ type: 'prompts/selected', selection: null })
+  }
 
   useEffect(() => {
     if (!narrow || selected) return
@@ -360,7 +366,12 @@ export function PromptsPage() {
         </aside>
 
         {narrow ? (
-          <PanelDrawer open={Boolean(selected)} title="提示词详情" onClose={closeDetail} size={420}>
+          <PanelDrawer
+            open={detailDrawer.open && Boolean(selected)}
+            title="提示词详情"
+            onClose={closeDetail}
+            size={420}
+          >
             {detailView}
           </PanelDrawer>
         ) : (

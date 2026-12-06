@@ -4,6 +4,7 @@ import { Button, Space, Typography } from 'antd'
 import type { GroupRecord, McpServerEntry } from '../../../shared/types'
 import { serverKey } from '../../../shared/types'
 import { formatHostError } from '../../shared/lib/errors'
+import { useNarrowDrawer } from '../../shared/hooks/useNarrowDrawer'
 import { useNarrowPanel } from '../../shared/hooks/useNarrowPanel'
 import { useCommandQueue } from '../../shared/hooks/useCommandQueue'
 import { useConfirm } from '../../shared/hooks/useConfirm'
@@ -66,6 +67,7 @@ export function McpPage() {
     state.bootstrap.status === 'error' ? state.bootstrap.error : null,
   )
   const { ref, narrow } = useNarrowPanel()
+  const detailDrawer = useNarrowDrawer(narrow)
   const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null)
   const searchSlotRef = useCallback((node: HTMLDivElement | null) => setSearchSlot(node), [])
   const [activeKeys, setActiveKeys] = useState<string[]>(['local', 'inherited'])
@@ -226,6 +228,7 @@ export function McpPage() {
     // mcp.save 可能改了地址、命令、认证或密钥：旧探测结果与健康状态立即失效。
     markProbeStale(savedKey)
     dispatch({ type: 'mcp/selected', key: savedKey })
+    detailDrawer.openDrawer()
     toast.success(formBase ? '服务器已更新' : '服务器已保存')
   }
 
@@ -298,7 +301,10 @@ export function McpPage() {
       return
     }
     markProbeStale(entry.serverKey)
-    if (mcp.selectedKey === entry.serverKey) dispatch({ type: 'mcp/selected', key: null })
+    if (mcp.selectedKey === entry.serverKey) {
+      detailDrawer.closeDrawer()
+      dispatch({ type: 'mcp/selected', key: null })
+    }
     toast.success('服务器已删除')
   }
 
@@ -398,9 +404,10 @@ export function McpPage() {
                 probe={probeFor(entry)}
                 testing={isTesting(mcp, entry.serverKey)}
                 selected={entry.serverKey === mcp.selectedKey}
-                onSelect={(serverKeyValue) =>
+                onSelect={(serverKeyValue) => {
                   dispatch({ type: 'mcp/selected', key: serverKeyValue })
-                }
+                  detailDrawer.openDrawer()
+                }}
                 actions={
                   <>
                     <IconButton
@@ -435,9 +442,12 @@ export function McpPage() {
 
         {narrow ? (
           <PanelDrawer
-            open={Boolean(selected)}
+            open={detailDrawer.open && Boolean(selected)}
             title="服务器详情"
-            onClose={() => dispatch({ type: 'mcp/selected', key: null })}
+            onClose={() => {
+              detailDrawer.closeDrawer()
+              dispatch({ type: 'mcp/selected', key: null })
+            }}
             size={420}
           >
             {detail}

@@ -4,6 +4,7 @@ import type { GroupRecord } from '../../../shared/types'
 import { activationImpact } from '../../../shared/group'
 import { formatHostError } from '../../shared/lib/errors'
 import { isSameScope, scopeKey as scopeId } from '../../shared/lib/scope'
+import { useNarrowDrawer } from '../../shared/hooks/useNarrowDrawer'
 import { useNarrowPanel } from '../../shared/hooks/useNarrowPanel'
 import { useCommandQueue } from '../../shared/hooks/useCommandQueue'
 import { useConfirm } from '../../shared/hooks/useConfirm'
@@ -88,6 +89,7 @@ export function GroupsPage() {
     dshStatusRef.current = dshCatalog.status
   }, [dshCatalog.status])
   const { ref, narrow } = useNarrowPanel()
+  const detailDrawer = useNarrowDrawer(narrow)
   const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null)
   const searchSlotRef = useCallback((node: HTMLDivElement | null) => setSearchSlot(node), [])
   const [activeKeys, setActiveKeys] = useState<string[]>(['groups'])
@@ -313,6 +315,7 @@ export function GroupsPage() {
       return
     }
     dispatch({ type: 'groups/selected', id: group.id })
+    detailDrawer.openDrawer()
     toast.info('已创建配置集（尚未生效，可编辑后设为生效）')
   }
 
@@ -368,12 +371,14 @@ export function GroupsPage() {
 
   const closeDetail = () => {
     lastOpenedRef.current = groupsState.selectedId
+    detailDrawer.closeDrawer()
     dispatch({ type: 'groups/selected', id: null })
   }
 
   const selectGroup = (id: string) => {
     lastOpenedRef.current = id
     dispatch({ type: 'groups/selected', id })
+    detailDrawer.openDrawer()
   }
 
   const activeOptions = [
@@ -476,7 +481,7 @@ export function GroupsPage() {
       </div>
 
       <PanelDrawer
-        open={narrow && Boolean(selectedGroup)}
+        open={detailDrawer.open && Boolean(selectedGroup)}
         title={selectedGroup?.name ?? '配置集'}
         onClose={closeDetail}
         size={440}

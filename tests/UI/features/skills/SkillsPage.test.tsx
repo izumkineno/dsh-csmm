@@ -355,6 +355,28 @@ describe('SkillsPage', { timeout: 60000 }, () => {
     }
   })
 
+  it('keeps the drawer closed when a narrow panel first renders in a wide viewport', async () => {
+    const originalRect = Element.prototype.getBoundingClientRect
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      const rect = originalRect.call(this)
+      if (!this.classList.contains('csmm-skills-page')) return rect
+      return { ...rect, width: 700, right: 700, height: 800, bottom: 800 } as DOMRect
+    })
+    try {
+      const user = userEvent.setup()
+      renderPage()
+      const trigger = await screen.findByRole('button', { name: /^Alpha 技能/ })
+      await waitFor(() => expect(trigger).toHaveAttribute('aria-pressed', 'true'))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      await user.click(trigger)
+      expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    } finally {
+      Element.prototype.getBoundingClientRect = originalRect
+    }
+  })
+
   it('edits and saves a plugin skill', async () => {
     const user = userEvent.setup()
     const host = renderPage()

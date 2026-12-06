@@ -2456,7 +2456,7 @@
       "symbol": "GroupsPage",
       "kind": "function",
       "file": "src/UI/features/groups/GroupsPage.tsx",
-      "line": 63,
+      "line": 64,
       "exported": true
     },
     {
@@ -2820,7 +2820,7 @@
       "symbol": "McpPage",
       "kind": "function",
       "file": "src/UI/features/mcp/McpPage.tsx",
-      "line": 53,
+      "line": 54,
       "exported": true
     },
     {
@@ -3359,7 +3359,7 @@
       "symbol": "PromptsPage",
       "kind": "function",
       "file": "src/UI/features/prompts/PromptsPage.tsx",
-      "line": 61,
+      "line": 62,
       "exported": true
     },
     {
@@ -3807,14 +3807,14 @@
       "symbol": "DSH_POLICY_NOTE",
       "kind": "const",
       "file": "src/UI/features/skills/SkillsPage.tsx",
-      "line": 75,
+      "line": 76,
       "exported": true
     },
     {
       "symbol": "SkillsPage",
       "kind": "function",
       "file": "src/UI/features/skills/SkillsPage.tsx",
-      "line": 94,
+      "line": 95,
       "exported": true
     },
     {
@@ -4046,6 +4046,13 @@
       "kind": "function",
       "file": "src/UI/shared/hooks/useMediaQuery.ts",
       "line": 4,
+      "exported": true
+    },
+    {
+      "symbol": "useNarrowDrawer",
+      "kind": "function",
+      "file": "src/UI/shared/hooks/useNarrowDrawer.ts",
+      "line": 7,
       "exported": true
     },
     {

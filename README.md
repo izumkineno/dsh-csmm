@@ -92,7 +92,7 @@ src/UI/       新 React UI（antd 6：app state ｜ features ｜ shared ｜ them
 ```bash
 npm install
 npm run build        # 宿主 + 客户端打包到 dist/
-npm test             # 180 host + 292 UI（共 472 条）
+npm test             # 180 host + 293 UI（共 473 条）
 npm run dev          # Vite 开发服务器（/index.html），经代理走真实宿主 RPC
 ```
 
@@ -102,7 +102,7 @@ npm run dev          # Vite 开发服务器（/index.html），经代理走真�
 
 ## 验证
 
-- 单测：`npm test`（180 条 host/shared/传输层契约 + 292 条 Vitest/RTL；覆盖 store 原子写/锁/revision、service snapshot/dispatch/skill\*、materialize 注入与过滤、resolve 作用域语义、客户端错误映射与四页交互）。
+- 单测：`npm test`（180 条 host/shared/传输层契约 + 293 条 Vitest/RTL；覆盖 store 原子写/锁/revision、service snapshot/dispatch/skill\*、materialize 注入与过滤、resolve 作用域语义、客户端错误映射与四页交互）。
 - 构建：`npm run build` 成功且 `node --check dist/index.js dist/client.js` 通过。
 - 真机：装到 `web` profile 后重启，新建会话，在会话日志的 system prompt 里核对 `dsh-csmm` 段与开关过滤效果。
 - 浏览器回归：见 [docs/BROWSER-TEST-MATRIX.md](docs/BROWSER-TEST-MATRIX.md)、[docs/TEST-CHECKLIST.md](docs/TEST-CHECKLIST.md)、[docs/BROWSER-TEST-SOP.md](docs/BROWSER-TEST-SOP.md)。

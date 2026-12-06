@@ -15,6 +15,7 @@ import {
 } from '../../../shared/skillMarkdown'
 import { formatHostError } from '../../shared/lib/errors'
 import { isSameScope } from '../../shared/lib/scope'
+import { useNarrowDrawer } from '../../shared/hooks/useNarrowDrawer'
 import { useNarrowPanel } from '../../shared/hooks/useNarrowPanel'
 import { useCommandQueue } from '../../shared/hooks/useCommandQueue'
 import { useConfirm } from '../../shared/hooks/useConfirm'
@@ -121,6 +122,7 @@ export function SkillsPage() {
     state.bootstrap.status === 'error' ? state.bootstrap.error : null,
   )
   const { ref, narrow } = useNarrowPanel()
+  const detailDrawer = useNarrowDrawer(narrow)
   const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null)
   const searchSlotRef = useCallback((node: HTMLDivElement | null) => setSearchSlot(node), [])
   const [activeKeys, setActiveKeys] = useState<string[] | null>(null)
@@ -360,9 +362,13 @@ export function SkillsPage() {
       listFocusRef.current = document.activeElement
     }
     dispatch({ type: 'skills/selected', selection })
+    detailDrawer.openDrawer()
   }
 
-  const closeDetail = () => dispatch({ type: 'skills/selected', selection: null })
+  const closeDetail = () => {
+    detailDrawer.closeDrawer()
+    dispatch({ type: 'skills/selected', selection: null })
+  }
 
   const refresh = async () => {
     await reloadBootstrap()
@@ -1056,7 +1062,12 @@ export function SkillsPage() {
         </aside>
 
         {narrow ? (
-          <PanelDrawer open={Boolean(selected)} title="技能详情" onClose={closeDetail} size={440}>
+          <PanelDrawer
+            open={detailDrawer.open && Boolean(selected)}
+            title="技能详情"
+            onClose={closeDetail}
+            size={440}
+          >
             {detailView}
           </PanelDrawer>
         ) : (

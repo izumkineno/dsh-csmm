@@ -85,7 +85,7 @@ MCP 配置管理器（v4 收窄版）。只做配置、真实探测与工具白�
 - 删除：继承记录会明确提示删除的是全局定义（含已保存密钥）；本层记录提示本层定义与密钥都会被删除。确认后发 `mcp.delete`；不修改配置集成员。
 - 表单：transport 仅 `stdio` 与 `http`；`stdio` 填命令/参数/工作目录/env 键值，`http` 填地址/auth(`none`|`bearer`)/headers 键值。密钥值只进 secrets 补丁，不回显、不写入记录。名称保存后锁定，规则 `/^[A-Za-z0-9_-]{1,32}$/`。
 - 脱敏原文：`maskedServerDefinition` 只输出配置与键名；URL userinfo 与敏感 query 值替换为 `***`，env/headers 不输出值；复制走 `useCopy`。
-- 窄宽：`useNarrowPanel(860)` 以页面容器宽度判定，页根写 `data-narrow`；窄宽时详情进入 `PanelDrawer`（标题“服务器详情”，420），宽屏为右侧内联详情。
+- 窄宽：`useNarrowPanel(860)` 以页面容器宽度判定，页根写 `data-narrow`；窄宽时详情进入 `PanelDrawer`（标题“服务器详情”，420），宽屏为右侧内联详情。抽屉只在点击服务器行或保存/新建后显式打开，切页签/首次渲染不自动弹出。
 - 焦点：打开新建/编辑前记录 `document.activeElement`，弹层全部关闭后归还焦点。
 - “重新加载本页”先 `host.load(scope, root)` 再 `host.snapshot()`，派发 `bootstrap/loading|loaded|failed`；无渲染期 RPC，也不轮询健康状态。
 
