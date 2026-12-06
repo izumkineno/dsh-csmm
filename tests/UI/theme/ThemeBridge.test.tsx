@@ -1,7 +1,7 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Button, Modal, Select, theme } from 'antd'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ThemeBridge, usePrefersDark } from '../../../src/UI/theme/ThemeBridge'
 
 function TokenProbe() {
@@ -39,6 +39,12 @@ function DarkProbe() {
 }
 
 describe('ThemeBridge', () => {
+  afterEach(() => {
+    document.body.removeAttribute('data-ds-dark-theme')
+    document.body.style.removeProperty('--dsw-alias-bg-base')
+    vi.restoreAllMocks()
+  })
+
   it('namespaces antd classes and mounts popups inside the panel root', async () => {
     const user = userEvent.setup()
     render(
@@ -55,6 +61,7 @@ describe('ThemeBridge', () => {
     )
     const root = document.querySelector('.csmm-root')
     expect(root).not.toBeNull()
+    expect(root).toHaveAttribute('data-theme', 'light')
     const button = document.querySelector('.csmm-btn')
     expect(button).not.toBeNull()
     expect(button?.textContent?.replace(/\s/g, '')).toBe('保存')
@@ -109,11 +116,29 @@ describe('ThemeBridge', () => {
     expect(getComputedStyle(danger).color).toBe('var(--csmm-btn-text-color)')
     const primaryVars = css.match(/--csmm-button-primary-color:\s*[^;]+/g) ?? []
     const dangerVars = css.match(/--csmm-button-danger-color:\s*[^;]+/g) ?? []
-    expect(primaryVars.some((rule) => rule.includes('#10131a'))).toBe(true)
-    expect(dangerVars.some((rule) => rule.includes('#10131a'))).toBe(true)
+    expect(primaryVars.some((rule) => rule.includes('#151517'))).toBe(true)
+    expect(dangerVars.some((rule) => rule.includes('#151517'))).toBe(true)
   })
 
-  it('follows prefers-color-scheme changes', () => {
+  it('follows the DSH host theme before the OS preference', async () => {
+    installMatchMedia(true)
+    document.body.style.setProperty('--dsw-alias-bg-base', '#ffffff')
+    render(
+      <ThemeBridge>
+        <DarkProbe />
+        <TokenProbe />
+      </ThemeBridge>,
+    )
+    expect(screen.getByTestId('dark')).toHaveTextContent('light')
+    expect(screen.getByTestId('bg')).toHaveTextContent('#f5f6f8')
+    act(() => document.body.setAttribute('data-ds-dark-theme', ''))
+    await waitFor(() => expect(screen.getByTestId('dark')).toHaveTextContent('dark'))
+    expect(screen.getByTestId('bg')).toHaveTextContent('#151517')
+    act(() => document.body.removeAttribute('data-ds-dark-theme'))
+    await waitFor(() => expect(screen.getByTestId('dark')).toHaveTextContent('light'))
+  })
+
+  it('follows prefers-color-scheme changes when no host theme exists', () => {
     const media = installMatchMedia(false)
     render(
       <ThemeBridge>
@@ -125,6 +150,6 @@ describe('ThemeBridge', () => {
     expect(screen.getByTestId('bg')).toHaveTextContent('#f5f6f8')
     act(() => media.set(true))
     expect(screen.getByTestId('dark')).toHaveTextContent('dark')
-    expect(screen.getByTestId('bg')).toHaveTextContent('#14161a')
+    expect(screen.getByTestId('bg')).toHaveTextContent('#151517')
   })
 })

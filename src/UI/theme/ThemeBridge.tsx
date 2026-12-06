@@ -1,4 +1,4 @@
-/** 深浅主题桥：把系统偏好映射到 antd token。 */
+/** 深浅主题桥：把宿主主题（缺省系统偏好）映射到 antd token 与 CSS 变量。 */
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { App as AntdApp, ConfigProvider } from 'antd'
@@ -28,7 +28,7 @@ export function ThemeBridge({ children }: { children: ReactNode }) {
   const getPopupContainer = useCallback(() => root ?? document.body, [root])
 
   return (
-    <div className="csmm-root" ref={setRoot}>
+    <div className="csmm-root" data-theme={dark ? 'dark' : 'light'} ref={setRoot}>
       <RootContainerContext.Provider value={root}>
         <ConfigProvider
           prefixCls="csmm"

@@ -12,14 +12,22 @@
   --csmm-accent: #3f5ef0;
   --csmm-accent-soft: #eef2ff;
   --csmm-accent-line: #c7d2fe;
-  --csmm-danger: #d14343;
+  --csmm-danger: #b42318;
+  --csmm-danger-soft: #fdecec;
+  --csmm-danger-line: #f5c2c0;
   --csmm-warn: #b45309;
+  --csmm-warn-soft: #fff4e6;
+  --csmm-warn-line: #f5d0a9;
   --csmm-ok: #0f7b4f;
+  --csmm-ok-soft: #e9f7f0;
+  --csmm-ok-line: #b7e4cd;
   --csmm-skill: #7a5af8;
   --csmm-tool: #0f766e;
+  --csmm-on-accent: #ffffff;
   --csmm-radius: 10px;
   --csmm-mono:
     ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  color-scheme: light;
   height: 100%;
   min-height: 0;
   overflow: hidden;
@@ -37,25 +45,85 @@
   -webkit-font-smoothing: antialiased;
 }
 
-@media (prefers-color-scheme: dark) {
-  .csmm-root {
-    --csmm-bg: #14161a;
-    --csmm-panel: #1b1e24;
-    --csmm-panel-2: #20242b;
-    --csmm-line: #2b3038;
-    --csmm-line-strong: #3a4049;
-    --csmm-text: #e6e8ec;
-    --csmm-muted: #9aa3b0;
-    --csmm-faint: #8792a2;
-    --csmm-accent: #93a7ff;
-    --csmm-accent-soft: #232a44;
-    --csmm-accent-line: #3a4a80;
-    --csmm-danger: #ff7b7b;
-    --csmm-warn: #e0a34a;
-    --csmm-ok: #4ecb8f;
-    --csmm-skill: #a78bfa;
-    --csmm-tool: #5eead4;
-  }
+.csmm-root[data-theme='dark'] {
+  color-scheme: dark;
+  --csmm-bg: #151517;
+  --csmm-panel: #232324;
+  --csmm-panel-2: #2c2c2e;
+  --csmm-line: #3a3a3c;
+  --csmm-line-strong: #4a4b4e;
+  --csmm-text: #f9fafb;
+  --csmm-muted: #cfd3d6;
+  --csmm-faint: #adb2b8;
+  --csmm-accent: #93a7ff;
+  --csmm-accent-soft: #2f3a5c;
+  --csmm-accent-line: #5b6ea8;
+  --csmm-on-accent: #151517;
+  --csmm-danger: #f25a5a;
+  --csmm-danger-soft: #2e1719;
+  --csmm-danger-line: #5c2326;
+  --csmm-warn: #f59e0b;
+  --csmm-warn-soft: #2e2110;
+  --csmm-warn-line: #5c3d0e;
+  --csmm-ok: #22c55e;
+  --csmm-ok-soft: #12301f;
+  --csmm-ok-line: #1f5c38;
+  --csmm-skill: #a78bfa;
+  --csmm-tool: #5eead4;
+}
+
+/* 标签统一走语义色：antd 预设 success / processing 在浅色下只有约 3.4:1，深色 processing 也只有 3.35:1。 */
+.csmm-root .csmm-tag {
+  color: var(--csmm-text);
+  background: var(--csmm-panel-2);
+  border-color: var(--csmm-line);
+}
+
+.csmm-root .csmm-tag.csmm-tag-success:not(.csmm-tag-disabled):not(.csmm-tag-solid),
+.csmm-root .csmm-tag.csmm-tag-green:not(.csmm-tag-disabled):not(.csmm-tag-solid) {
+  color: var(--csmm-ok);
+  background: var(--csmm-ok-soft);
+  border-color: var(--csmm-ok-line);
+}
+
+.csmm-root .csmm-tag.csmm-tag-processing:not(.csmm-tag-disabled):not(.csmm-tag-solid),
+.csmm-root .csmm-tag.csmm-tag-blue:not(.csmm-tag-disabled):not(.csmm-tag-solid) {
+  color: var(--csmm-accent);
+  background: var(--csmm-accent-soft);
+  border-color: var(--csmm-accent-line);
+}
+
+.csmm-root .csmm-tag.csmm-tag-warning:not(.csmm-tag-disabled):not(.csmm-tag-solid),
+.csmm-root .csmm-tag.csmm-tag-orange:not(.csmm-tag-disabled):not(.csmm-tag-solid),
+.csmm-root .csmm-tag.csmm-tag-gold:not(.csmm-tag-disabled):not(.csmm-tag-solid) {
+  color: var(--csmm-warn);
+  background: var(--csmm-warn-soft);
+  border-color: var(--csmm-warn-line);
+}
+
+.csmm-root .csmm-tag.csmm-tag-error:not(.csmm-tag-disabled):not(.csmm-tag-solid),
+.csmm-root .csmm-tag.csmm-tag-red:not(.csmm-tag-disabled):not(.csmm-tag-solid) {
+  color: var(--csmm-danger);
+  background: var(--csmm-danger-soft);
+  border-color: var(--csmm-danger-line);
+}
+
+/* colorTextLightSolid 在深色下给实心按钮压深色字；Tooltip 背景是 --csmm-panel-2，需要单独回正文字。 */
+.csmm-root[data-theme='dark'] .csmm-tooltip .csmm-tooltip-container {
+  color: var(--csmm-text);
+}
+
+/* IconButton 的两行 Tooltip：首行是动作名，hint 是补充说明。 */
+.csmm-icon-button-tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.csmm-icon-button-tooltip-hint {
+  font-size: 12px;
+  line-height: 1.4;
+  opacity: 0.72;
 }
 
 .csmm-root *,
@@ -144,7 +212,7 @@
   transform: translateY(-200%);
   border-radius: 6px;
   background: var(--csmm-accent);
-  color: #fff;
+  color: var(--csmm-on-accent);
   padding: 6px 10px;
   text-decoration: none;
 }
@@ -410,6 +478,13 @@
 
 .csmm-entity-row[data-selected='true'] {
   background: var(--csmm-accent-soft);
+  box-shadow: inset 3px 0 0 var(--csmm-accent);
+}
+
+.csmm-root input::placeholder,
+.csmm-root textarea::placeholder {
+  color: var(--csmm-faint);
+  opacity: 1;
 }
 
 .csmm-entity-row-main {
@@ -842,7 +917,7 @@ button.csmm-entity-row-main:focus-visible {
 
 .csmm-mcp-row-error {
   color: var(--csmm-danger);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .csmm-mcp-tool-list {
@@ -1197,7 +1272,10 @@ button.csmm-entity-row-main:focus-visible {
 }
 
 .csmm-resource-list-title {
+  margin: 0;
+  color: inherit;
   font-size: 13px;
+  font-weight: 600;
 }
 
 .csmm-resource-list-count {
