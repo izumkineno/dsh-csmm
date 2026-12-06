@@ -1056,7 +1056,7 @@ export function SkillsPage() {
         </aside>
 
         {narrow ? (
-          <PanelDrawer open={selected !== null} title="技能详情" onClose={closeDetail} size={440}>
+          <PanelDrawer open={Boolean(selected)} title="技能详情" onClose={closeDetail} size={440}>
             {detailView}
           </PanelDrawer>
         ) : (

@@ -1,101 +1,162 @@
-import type { McpServerRecord, Scope, ToolRecord } from '../../../shared/types'
+import type {
+  McpHealth,
+  McpHealthState,
+  McpServerEntry,
+  Scope,
+  ToolRecord,
+} from '../../../shared/types'
 import type { StatusTone } from '../../shared/ui/StatusTag'
-import type { McpState } from './state'
+import type { McpState, ProbeEntry } from './state'
+import { serverAddress } from './commands'
+import { isInheritedEntry, scopeOf, scopeSignature, sourceBadge } from './scope'
+
+export { isInheritedEntry, scopeOf, scopeSignature, sourceBadge }
 
 export interface McpServerGroup {
   key: 'local' | 'inherited'
   label: string
-  items: McpServerRecord[]
+  items: McpServerEntry[]
 }
 
-function inScope(server: McpServerRecord, scope: Scope): boolean {
-  if (scope.kind === 'global') return server.scope === 'global'
-  return server.scope === 'workspace' && server.wsId === scope.id
-}
-
-function matches(server: McpServerRecord, query: string): boolean {
-  const needle = query.trim().toLowerCase()
+function matchesQuery(entry: McpServerEntry, needle: string): boolean {
   if (!needle) return true
-  return [server.name, server.label, server.transport, server.url ?? '', server.command ?? ''].some(
-    (value) => value.toLowerCase().includes(needle),
+  return (
+    entry.name.toLowerCase().includes(needle) ||
+    (entry.label || '').toLowerCase().includes(needle) ||
+    entry.serverKey.toLowerCase().includes(needle) ||
+    serverAddress(entry).toLowerCase().includes(needle)
   )
 }
 
-/** 当前作用域本地定义在前，工作区里继承的全局定义在后。 */
+/**
+ * 列表分组：本层定义在前，继承的全局记录在后。
+ * 同名 global/workspace 记录各自一条，因为身份是 serverKey 而不是 name。
+ */
 export function selectMcpGroups(
-  servers: McpServerRecord[],
+  entries: McpServerEntry[],
   scope: Scope,
   query: string,
 ): McpServerGroup[] {
-  const local: McpServerRecord[] = []
-  const inherited: McpServerRecord[] = []
-  for (const server of servers) {
-    if (!matches(server, query)) continue
-    if (inScope(server, scope)) local.push(server)
-    else if (scope.kind === 'workspace' && server.scope === 'global') inherited.push(server)
-  }
-  const groups: McpServerGroup[] = [{ key: 'local', label: '本层定义', items: local }]
+  const needle = query.trim().toLowerCase()
+  const local = entries.filter(
+    (entry) =>
+      entry.scope === scope.kind &&
+      (scope.kind !== 'workspace' || entry.wsId === scope.id) &&
+      matchesQuery(entry, needle),
+  )
+  const groups: McpServerGroup[] = [
+    { key: 'local', label: scope.kind === 'global' ? '全局定义' : '本层定义', items: local },
+  ]
   if (scope.kind === 'workspace') {
-    groups.push({ key: 'inherited', label: '继承全局', items: inherited })
+    groups.push({
+      key: 'inherited',
+      label: '继承全局',
+      items: entries.filter((entry) => entry.scope === 'global' && matchesQuery(entry, needle)),
+    })
   }
   return groups
 }
 
 export function selectMcpServer(
-  servers: McpServerRecord[],
-  name: string | null,
-): McpServerRecord | null {
-  if (!name) return null
-  return servers.find((server) => server.name === name) ?? null
+  entries: McpServerEntry[],
+  key: string | null,
+): McpServerEntry | undefined {
+  if (!key) return undefined
+  return entries.find((entry) => entry.serverKey === key)
 }
 
-export function selectEffectiveTools(mcp: McpState, server: McpServerRecord | null): ToolRecord[] {
-  if (!server) return []
-  return mcp.toolDrafts[server.name] ?? server.tools
+export function selectEffectiveTools(mcp: McpState, entry: McpServerEntry): ToolRecord[] {
+  return mcp.toolDrafts[entry.serverKey] ?? entry.tools
 }
 
-export function selectToolRows(tools: ToolRecord[], query: string): ToolRecord[] {
-  const needle = query.trim().toLowerCase()
-  if (!needle) return tools
-  return tools.filter((tool) => tool.name.toLowerCase().includes(needle))
+export function selectProbe(mcp: McpState, key: string | null) {
+  return key ? mcp.probes[key] : undefined
 }
 
-export function selectToolCounts(tools: ToolRecord[]): { on: number; total: number } {
-  return { on: tools.filter((tool) => tool.on).length, total: tools.length }
+export function isTesting(mcp: McpState, key: string): boolean {
+  return (mcp.testing[key] ?? 0) > 0
 }
 
-export function selectServerAddress(server: McpServerRecord): string {
-  if (server.transport === 'http') return server.url ?? '未填写地址'
-  return [server.command ?? '', ...(server.args ?? [])].filter(Boolean).join(' ') || '未填写命令'
+/** 配置管理视角下的五种健康态：停用/未探测/探测中/可用/失败。 */
+export interface HealthBadge {
+  label: string
+  tone: StatusTone
+  health: McpHealth
 }
 
-export function selectServerStatus(
-  mcp: McpState,
-  server: McpServerRecord,
-): McpServerRecord['status'] {
-  return mcp.testStatuses[server.name] ?? server.status
+const HEALTH_TEXT: Record<McpHealth, string> = {
+  disabled: '已停用',
+  unknown: '未探测',
+  probing: '探测中',
+  ready: '可用',
+  error: '失败',
 }
 
-export function selectTestMessage(mcp: McpState, server: McpServerRecord): string {
-  return mcp.testMessages[server.name] ?? ''
-}
-
-const STATUS_TEXT: Record<McpServerRecord['status'], string> = {
-  connected: '已连接',
-  disconnected: '未连接',
-  error: '连接失败',
-}
-
-const STATUS_TONE: Record<McpServerRecord['status'], StatusTone> = {
-  connected: 'success',
-  disconnected: 'default',
+const HEALTH_TONE: Record<McpHealth, StatusTone> = {
+  disabled: 'default',
+  unknown: 'default',
+  probing: 'processing',
+  ready: 'success',
   error: 'error',
 }
 
-export function statusLabel(status: McpServerRecord['status']): string {
-  return STATUS_TEXT[status]
+export function healthBadge(state: Pick<McpHealthState, 'health'>): HealthBadge {
+  return {
+    label: HEALTH_TEXT[state.health],
+    tone: HEALTH_TONE[state.health],
+    health: state.health,
+  }
 }
 
-export function statusTone(status: McpServerRecord['status']): StatusTone {
-  return STATUS_TONE[status]
+/**
+ * 展示用健康视图：最近一次真实探测结果优先于 bootstrap 快照，
+ * 探测进行中显示 probing；停用服务器的探测结果不参与展示。
+ */
+export function healthState(
+  entry: McpServerEntry,
+  probe?: ProbeEntry,
+  testing = false,
+): McpHealthState {
+  if (entry.enabled === false) {
+    return {
+      health: 'disabled',
+      lastProbeAt: entry.lastProbeAt,
+      lastError: entry.lastError,
+      toolCount: entry.toolCount,
+    }
+  }
+  if (testing) {
+    return {
+      health: 'probing',
+      lastProbeAt: entry.lastProbeAt,
+      lastError: entry.lastError,
+      toolCount: entry.toolCount,
+    }
+  }
+  const outcome = probe?.outcome
+  if (outcome) {
+    return {
+      health: outcome.status === 'connected' ? 'ready' : 'error',
+      lastProbeAt: probe.at,
+      lastError:
+        outcome.status === 'connected'
+          ? undefined
+          : {
+              code: outcome.code ?? 'E_MCP_INTERNAL',
+              message: outcome.message,
+              at: probe.at,
+            },
+      toolCount: outcome.toolCount,
+    }
+  }
+  return {
+    health: entry.health,
+    lastProbeAt: entry.lastProbeAt,
+    lastError: entry.lastError,
+    toolCount: entry.toolCount,
+  }
+}
+
+export function selectServerAddress(entry: McpServerEntry): string {
+  return serverAddress(entry)
 }

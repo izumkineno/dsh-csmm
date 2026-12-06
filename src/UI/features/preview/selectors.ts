@@ -270,6 +270,16 @@ function mcpRow(name: string, catalog: CatalogState): PreviewRow {
   }
   const disabled = server.enabled === false
   const denied = server.tools.filter((tool) => tool.on === false).length
+  const health = catalog.mcpServers.find((entry) => entry.name === name)?.health
+  const connection = disabled
+    ? '已停用'
+    : health === 'ready'
+      ? '已连接'
+      : health === 'error'
+        ? '连接错误'
+        : health === 'probing'
+          ? '探测中'
+          : '未探测'
   return {
     kind: 'mcp',
     name,
@@ -278,14 +288,7 @@ function mcpRow(name: string, catalog: CatalogState): PreviewRow {
     text: server.instructions,
     tokens: disabled ? 0 : server.tokens,
     disabled,
-    meta:
-      (disabled
-        ? '已停用'
-        : server.status === 'connected'
-          ? '已连接'
-          : server.status === 'error'
-            ? '连接错误'
-            : '未连接') + (denied ? ' · ' + denied + ' 个工具已停用' : ''),
+    meta: connection + (denied ? ' · ' + denied + ' 个工具已停用' : ''),
   }
 }
 

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Collapse, Form, Input, Modal, Select, Switch, Typography } from 'antd'
+import { Alert, Form, Input, Modal, Select } from 'antd'
 import type { McpServerRecord } from '../../../shared/types'
 import { KeyValueEditor } from '../../shared/ui/KeyValueEditor'
 import {
@@ -49,21 +49,6 @@ export function ServerFormModal({
       setSubmitting(false)
     }
   }
-
-  const numberField = (field: keyof ServerFormValues, label: string, suffix: string) => (
-    <Form.Item
-      label={label}
-      validateStatus={issueFor(field) ? 'error' : undefined}
-      help={issueFor(field)}
-    >
-      <Input
-        inputMode="numeric"
-        value={String(values[field])}
-        onChange={(event) => patch({ [field]: event.target.value } as Partial<ServerFormValues>)}
-        suffix={<Typography.Text type="secondary">{suffix}</Typography.Text>}
-      />
-    </Form.Item>
-  )
 
   return (
     <Modal
@@ -164,7 +149,6 @@ export function ServerFormModal({
                 options={[
                   { value: 'none', label: '无' },
                   { value: 'bearer', label: 'Bearer 令牌' },
-                  { value: 'oauth', label: 'OAuth' },
                 ]}
               />
             </Form.Item>
@@ -195,39 +179,6 @@ export function ServerFormModal({
             </Form.Item>
           </>
         )}
-
-        <Collapse
-          items={[
-            {
-              key: 'advanced',
-              label: '高级设置',
-              children: (
-                <div className="csmm-mcp-form-grid">
-                  {numberField('toolCallTimeoutMs', '单次调用超时', 'ms')}
-                  <Form.Item label="启动失败即报错">
-                    <Switch
-                      checked={values.failOnStartupError}
-                      onChange={(failOnStartupError) => patch({ failOnStartupError })}
-                    />
-                  </Form.Item>
-                  <Form.Item label="自动重连">
-                    <Switch
-                      checked={values.reconnectEnabled}
-                      onChange={(reconnectEnabled) => patch({ reconnectEnabled })}
-                    />
-                  </Form.Item>
-                  {values.reconnectEnabled ? (
-                    <>
-                      {numberField('initialDelayMs', '首次重连延迟', 'ms')}
-                      {numberField('maxDelayMs', '最大重连延迟', 'ms')}
-                      {numberField('maxAttempts', '最大重连次数', '次')}
-                    </>
-                  ) : null}
-                </div>
-              ),
-            },
-          ]}
-        />
 
         {issues.length ? (
           <Alert

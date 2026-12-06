@@ -29,6 +29,7 @@ export function createInitialCatalogState(): CatalogState {
     dshSkills: [],
     dshCatalog: { status: 'idle', error: null },
     servers: [],
+    mcpServers: [],
     groups: [],
   }
 }
@@ -121,6 +122,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         dshSkills: [],
         dshCatalog: { status: 'idle', error: null },
         servers: bootstrap.servers,
+        // 宿主进程可能仍加载旧构建（快照缺 mcpServers）；按空列表降级，避免页签与作用域栏整体崩溃。
+        mcpServers: Array.isArray(bootstrap.mcpServers) ? bootstrap.mcpServers : [],
         groups: bootstrap.groups,
       }
       return {
@@ -466,16 +469,16 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, mcp: { ...state.mcp, query: action.query } }
 
     case 'mcp/selected':
-      if (state.mcp.selectedName === action.name) return state
-      return { ...state, mcp: { ...state.mcp, selectedName: action.name } }
+      if (state.mcp.selectedKey === action.key) return state
+      return { ...state, mcp: { ...state.mcp, selectedKey: action.key } }
 
     case 'mcp/formOpened':
       return {
         ...state,
         mcp: {
           ...state.mcp,
-          selectedName: action.mode === 'edit' ? action.name : state.mcp.selectedName,
-          form: { mode: action.mode, name: action.name },
+          selectedKey: action.mode === 'edit' ? action.key : state.mcp.selectedKey,
+          form: { mode: action.mode, key: action.key },
         },
       }
 
@@ -488,14 +491,14 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         ...state,
         mcp: {
           ...state.mcp,
-          toolQueries: { ...state.mcp.toolQueries, [action.name]: action.query },
+          toolQueries: { ...state.mcp.toolQueries, [action.key]: action.query },
         },
       }
 
     case 'mcp/toolToggled': {
-      const server = state.catalog.servers.find((item) => item.name === action.name)
-      if (!server) return state
-      const current = state.mcp.toolDrafts[action.name] ?? server.tools
+      const entry = state.catalog.mcpServers.find((item) => item.serverKey === action.key)
+      if (!entry) return state
+      const current = state.mcp.toolDrafts[action.key] ?? entry.tools
       const tools = current.map((tool) =>
         tool.name === action.tool ? { ...tool, on: action.on } : tool,
       )
@@ -503,8 +506,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         ...state,
         mcp: {
           ...state.mcp,
-          toolDrafts: { ...state.mcp.toolDrafts, [action.name]: tools },
-          filterDirty: { ...state.mcp.filterDirty, [action.name]: true },
+          toolDrafts: { ...state.mcp.toolDrafts, [action.key]: tools },
+          filterDirty: { ...state.mcp.filterDirty, [action.key]: true },
         },
       }
     }
@@ -514,8 +517,8 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         ...state,
         mcp: {
           ...state.mcp,
-          toolDrafts: { ...state.mcp.toolDrafts, [action.name]: action.tools },
-          filterDirty: { ...state.mcp.filterDirty, [action.name]: false },
+          toolDrafts: { ...state.mcp.toolDrafts, [action.key]: action.tools },
+          filterDirty: { ...state.mcp.filterDirty, [action.key]: false },
         },
       }
 
@@ -524,20 +527,20 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         ...state,
         mcp: {
           ...state.mcp,
-          toolDrafts: { ...state.mcp.toolDrafts, [action.name]: action.tools },
-          filterDirty: { ...state.mcp.filterDirty, [action.name]: true },
+          toolDrafts: { ...state.mcp.toolDrafts, [action.key]: action.tools },
+          filterDirty: { ...state.mcp.filterDirty, [action.key]: true },
         },
       }
 
     case 'mcp/toolsSaved': {
       const toolDrafts = { ...state.mcp.toolDrafts }
-      delete toolDrafts[action.name]
+      delete toolDrafts[action.key]
       return {
         ...state,
         mcp: {
           ...state.mcp,
           toolDrafts,
-          filterDirty: { ...state.mcp.filterDirty, [action.name]: false },
+          filterDirty: { ...state.mcp.filterDirty, [action.key]: false },
         },
       }
     }
@@ -545,32 +548,26 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     case 'mcp/testingStarted':
       return {
         ...state,
-        mcp: { ...state.mcp, testing: { ...state.mcp.testing, [action.name]: true } },
+        mcp: {
+          ...state.mcp,
+          testing: { ...state.mcp.testing, [action.key]: action.requestId },
+        },
       }
 
     case 'mcp/tested': {
+      // 迟到响应：该 serverKey 的测试已被新请求或作用域切换接管时丢弃。
+      if (state.mcp.testing[action.key] !== action.requestId) return state
       const testing = { ...state.mcp.testing }
-      delete testing[action.name]
-      const servers = action.updateServer
-        ? state.catalog.servers.map((server) =>
-            server.name === action.name ? { ...server, status: action.status } : server,
-          )
-        : state.catalog.servers
-      const toolDrafts = action.tools.length
-        ? { ...state.mcp.toolDrafts, [action.name]: action.tools }
-        : state.mcp.toolDrafts
+      delete testing[action.key]
       return {
         ...state,
-        catalog: { ...state.catalog, servers },
         mcp: {
           ...state.mcp,
           testing,
-          toolDrafts,
-          filterDirty: action.tools.length
-            ? { ...state.mcp.filterDirty, [action.name]: false }
-            : state.mcp.filterDirty,
-          testStatuses: { ...state.mcp.testStatuses, [action.name]: action.status },
-          testMessages: { ...state.mcp.testMessages, [action.name]: action.message },
+          probes: {
+            ...state.mcp.probes,
+            [action.key]: { requestId: action.requestId, at: Date.now(), outcome: action.outcome },
+          },
         },
       }
     }

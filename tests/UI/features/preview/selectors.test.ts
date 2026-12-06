@@ -42,7 +42,6 @@ function server(patch: Partial<McpServerRecord> = {}): McpServerRecord {
     name: 'local',
     label: '本地文件',
     scope: 'global',
-    status: 'connected',
     transport: 'stdio',
     tokens: 100,
     auth: 'none',

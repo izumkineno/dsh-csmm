@@ -1,11 +1,4 @@
-import type {
-  AuthMode,
-  McpServerRecord,
-  ReconnectOptions,
-  Scope,
-  ServerSecretsPatch,
-  Transport,
-} from '../../../shared/types'
+import type { McpServerRecord, Scope, ServerSecretsPatch, Transport } from '../../../shared/types'
 import type { KeyValuePair } from '../../shared/ui/KeyValueEditor'
 
 /** 与宿主侧 SERVER_NAME_RE 保持一致。 */
@@ -20,26 +13,13 @@ export interface ServerFormValues {
   url: string
   env: KeyValuePair[]
   headers: KeyValuePair[]
-  authMode: AuthMode
+  authMode: 'none' | 'bearer'
   authToken: string
-  toolCallTimeoutMs: string
-  failOnStartupError: boolean
-  reconnectEnabled: boolean
-  initialDelayMs: string
-  maxDelayMs: string
-  maxAttempts: string
 }
 
 export interface ServerFormIssue {
   field: keyof ServerFormValues
   message: string
-}
-
-const DEFAULT_RECONNECT: ReconnectOptions = {
-  enabled: true,
-  initialDelayMs: 500,
-  maxDelayMs: 30000,
-  maxAttempts: 10,
 }
 
 export function defaultServerForm(): ServerFormValues {
@@ -54,12 +34,6 @@ export function defaultServerForm(): ServerFormValues {
     headers: [],
     authMode: 'none',
     authToken: '',
-    toolCallTimeoutMs: '60000',
-    failOnStartupError: false,
-    reconnectEnabled: true,
-    initialDelayMs: '500',
-    maxDelayMs: '30000',
-    maxAttempts: '10',
   }
 }
 
@@ -78,23 +52,10 @@ export function serverFormFrom(server: McpServerRecord): ServerFormValues {
   form.env = pairsFromKeys(server.envKeys)
   form.headers = pairsFromKeys(server.headerKeys)
   form.authMode =
-    server.auth === 'oauth'
-      ? 'oauth'
-      : server.auth === 'bearer' || (server.headerKeys ?? []).includes('Authorization')
-        ? 'bearer'
-        : 'none'
-  form.toolCallTimeoutMs = String(server.toolCallTimeoutMs ?? 60000)
-  form.failOnStartupError = !!server.failOnStartupError
-  form.reconnectEnabled = server.reconnect?.enabled !== false
-  form.initialDelayMs = String(server.reconnect?.initialDelayMs ?? DEFAULT_RECONNECT.initialDelayMs)
-  form.maxDelayMs = String(server.reconnect?.maxDelayMs ?? DEFAULT_RECONNECT.maxDelayMs)
-  form.maxAttempts = String(server.reconnect?.maxAttempts ?? DEFAULT_RECONNECT.maxAttempts)
+    server.auth === 'bearer' || (server.headerKeys ?? []).includes('Authorization')
+      ? 'bearer'
+      : 'none'
   return form
-}
-
-function positiveNumber(value: string, fallback: number): number {
-  const parsed = Number.parseInt(value, 10)
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
 }
 
 function duplicateKeys(pairs: KeyValuePair[]): string[] {
@@ -150,30 +111,25 @@ export function validateServerForm(
   } else {
     const url = values.url.trim()
     if (!url) issues.push({ field: 'url', message: '请填写地址' })
-    else if (!/^https?:\/\//i.test(url)) {
-      issues.push({ field: 'url', message: '地址必须以 http:// 或 https:// 开头' })
+    else {
+      let parsed: URL | null = null
+      try {
+        parsed = new URL(url)
+      } catch {
+        issues.push({
+          field: 'url',
+          message: '地址格式不正确，请填写完整 URL（例如 https://example.com/mcp）',
+        })
+      }
+      if (parsed) {
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+          issues.push({ field: 'url', message: '地址必须以 http:// 或 https:// 开头' })
+        } else if (!parsed.hostname) {
+          issues.push({ field: 'url', message: '地址缺少主机名' })
+        }
+      }
     }
     validatePairs('headers', values.headers, issues)
-  }
-
-  if (!(positiveNumber(values.toolCallTimeoutMs, 0) > 0)) {
-    issues.push({ field: 'toolCallTimeoutMs', message: '超时必须是正整数毫秒' })
-  }
-  if (values.reconnectEnabled) {
-    const initialDelay = positiveNumber(values.initialDelayMs, 0)
-    const maxDelay = positiveNumber(values.maxDelayMs, 0)
-    if (!(initialDelay > 0)) {
-      issues.push({ field: 'initialDelayMs', message: '首次重连延迟必须是正整数毫秒' })
-    }
-    if (!(maxDelay > 0)) {
-      issues.push({ field: 'maxDelayMs', message: '最大重连延迟必须是正整数毫秒' })
-    }
-    if (initialDelay > 0 && maxDelay > 0 && maxDelay < initialDelay) {
-      issues.push({ field: 'maxDelayMs', message: '最大重连延迟不能小于首次重连延迟' })
-    }
-    if (!(positiveNumber(values.maxAttempts, 0) > 0)) {
-      issues.push({ field: 'maxAttempts', message: '最大重连次数必须是正整数' })
-    }
   }
   return issues
 }
@@ -229,28 +185,17 @@ export function buildServerRecord(
       { key: 'Authorization', value: bearerValue(values.authToken) },
     ]
   }
-  const reconnect: ReconnectOptions = {
-    enabled: values.reconnectEnabled,
-    initialDelayMs: positiveNumber(values.initialDelayMs, DEFAULT_RECONNECT.initialDelayMs),
-    maxDelayMs: positiveNumber(values.maxDelayMs, DEFAULT_RECONNECT.maxDelayMs),
-    maxAttempts: positiveNumber(values.maxAttempts, DEFAULT_RECONNECT.maxAttempts),
-  }
   const server: McpServerRecord = {
     name,
     label: name,
     scope: scope.kind,
     wsId: scope.kind === 'workspace' ? (scope.id ?? undefined) : undefined,
-    status: base?.status ?? 'disconnected',
     transport: values.transport,
     tokens: base?.tokens ?? 0,
     auth: values.authMode,
-    oauth: values.authMode === 'oauth' ? true : undefined,
     enabled: base?.enabled ?? true,
     tools: base?.tools ?? [],
     instructions: base?.instructions ?? '',
-    toolCallTimeoutMs: positiveNumber(values.toolCallTimeoutMs, 60000),
-    failOnStartupError: values.failOnStartupError,
-    reconnect,
   }
   if (values.transport === 'stdio') {
     server.command = values.command.trim()

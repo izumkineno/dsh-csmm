@@ -17,7 +17,6 @@ function server(patch: Partial<McpServerRecord> = {}): McpServerRecord {
     name: 'demo',
     label: 'Demo',
     scope: 'global',
-    status: 'disconnected',
     transport: 'stdio',
     tokens: 0,
     auth: 'none',
@@ -37,17 +36,22 @@ function values(patch: Partial<ServerFormValues> = {}): ServerFormValues {
 }
 
 describe('MCP serverForm', () => {
-  it('starts with a finite timeout, reconnect defaults and an empty identifier', () => {
+  it('starts with empty fields and only the two supported transports', () => {
     const form = defaultServerForm()
     expect(form.name).toBe('')
     expect(form.transport).toBe('stdio')
-    expect(form.toolCallTimeoutMs).toBe('60000')
-    expect(form.reconnectEnabled).toBe(true)
-    expect(form.initialDelayMs).toBe('500')
-    expect(form.maxDelayMs).toBe('30000')
-    expect(form.maxAttempts).toBe('10')
+    expect(form.authMode).toBe('none')
+    expect(form.authToken).toBe('')
     expect(MCP_NAME_RE.test('context7')).toBe(true)
     expect(MCP_NAME_RE.test('bad name')).toBe(false)
+  })
+
+  it('builds a record without retired fields', () => {
+    const result = buildServerRecord(values(), server(), globalScope)
+    expect(result.server).not.toHaveProperty('status')
+    expect(result.server).not.toHaveProperty('reconnect')
+    expect(result.server).not.toHaveProperty('toolCallTimeoutMs')
+    expect(result.server.name).toBe('demo')
   })
 
   it('maps saved server fields back into the form without echoing secrets', () => {
@@ -60,9 +64,6 @@ describe('MCP serverForm', () => {
         args: ['a', 'b'],
         envKeys: ['TOKEN'],
         headerKeys: ['Authorization', 'X-Trace'],
-        toolCallTimeoutMs: 1200,
-        failOnStartupError: true,
-        reconnect: { enabled: false, initialDelayMs: 100, maxDelayMs: 200, maxAttempts: 3 },
       }),
     )
     expect(form.name).toBe('docs')
@@ -75,19 +76,12 @@ describe('MCP serverForm', () => {
     ])
     expect(form.authMode).toBe('bearer')
     expect(form.authToken).toBe('')
-    expect(form.toolCallTimeoutMs).toBe('1200')
-    expect(form.failOnStartupError).toBe(true)
-    expect(form.reconnectEnabled).toBe(false)
-    expect(form.initialDelayMs).toBe('100')
-    expect(form.maxDelayMs).toBe('200')
-    expect(form.maxAttempts).toBe('3')
   })
 
-  it('treats oauth as oauth even when an Authorization header exists', () => {
-    const form = serverFormFrom(
-      server({ auth: 'oauth', oauth: true, headerKeys: ['Authorization'] }),
-    )
-    expect(form.authMode).toBe('oauth')
+  it('treats an Authorization header as bearer auth', () => {
+    const form = serverFormFrom(server({ headerKeys: ['Authorization'] }))
+    expect(form.authMode).toBe('bearer')
+    expect(serverFormFrom(server({ auth: 'none' })).authMode).toBe('none')
   })
 
   it('validates identifiers, duplicates and self-rename', () => {
@@ -115,10 +109,19 @@ describe('MCP serverForm', () => {
       field: 'url',
       message: '地址必须以 http:// 或 https:// 开头',
     })
+
+    const malformed = validateServerForm(
+      values({ transport: 'http', url: 'https://user:pass@?token=secret' }),
+      [],
+    )
+    expect(malformed).toContainEqual({
+      field: 'url',
+      message: '地址格式不正确，请填写完整 URL（例如 https://example.com/mcp）',
+    })
     expect(validateServerForm(values({ transport: 'http', url: 'https://x' }), [])).toEqual([])
   })
 
-  it('rejects duplicate or valueless key rows and impossible reconnect windows', () => {
+  it('rejects duplicate or valueless key rows', () => {
     const duplicate = validateServerForm(
       values({
         env: [
@@ -132,19 +135,6 @@ describe('MCP serverForm', () => {
 
     const valueless = validateServerForm(values({ env: [{ key: ' ', value: 'x' }] }), [])
     expect(valueless).toContainEqual({ field: 'env', message: '有值时必须填写键' })
-
-    const broken = validateServerForm(
-      values({ initialDelayMs: '500', maxDelayMs: '100', maxAttempts: '0' }),
-      [],
-    )
-    expect(broken).toContainEqual({
-      field: 'maxDelayMs',
-      message: '最大重连延迟不能小于首次重连延迟',
-    })
-    expect(broken).toContainEqual({
-      field: 'maxAttempts',
-      message: '最大重连次数必须是正整数',
-    })
   })
 
   it('builds a trimmed stdio record with env keys and a secret patch', () => {

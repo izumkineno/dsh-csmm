@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { Snapshot } from '../../../../src/shared/types'
 import { createSnapshot } from '../../fixtures/snapshot'
 import {
   appReducer,
@@ -13,7 +14,7 @@ import {
   selectRevision,
 } from '../../../../src/UI/app/state/selectors'
 
-const snapshot = createSnapshot({
+const snapshot: Snapshot = createSnapshot({
   revision: 12,
   bootstrap: {
     activeGroup: { 'global:': 'g1' },
@@ -26,12 +27,27 @@ const snapshot = createSnapshot({
         name: 'm1',
         label: 'M1',
         scope: 'global',
-        status: 'connected',
         transport: 'stdio',
         tokens: 1,
         auth: 'none',
         tools: [],
         instructions: '',
+      },
+    ],
+    mcpServers: [
+      {
+        name: 'm1',
+        label: 'M1',
+        scope: 'global',
+        transport: 'stdio',
+        tokens: 1,
+        auth: 'none',
+        tools: [],
+        instructions: '',
+        serverKey: 'global:m1',
+        inherited: false,
+        health: 'ready',
+        toolCount: 1,
       },
     ],
     groups: [{ id: 'g1', name: '默认组', scope: { kind: 'global' }, enabled: true, items: [] }],

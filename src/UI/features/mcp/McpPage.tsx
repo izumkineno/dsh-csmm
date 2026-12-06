@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Button, Space, Typography } from 'antd'
-import type { GroupRecord, McpServerRecord, ServerStatus } from '../../../shared/types'
+import type { GroupRecord, McpServerEntry } from '../../../shared/types'
+import { serverKey } from '../../../shared/types'
 import { formatHostError } from '../../shared/lib/errors'
 import { useNarrowPanel } from '../../shared/hooks/useNarrowPanel'
 import { useCommandQueue } from '../../shared/hooks/useCommandQueue'
@@ -20,31 +21,35 @@ import {
 } from '../../app/state/StateContext'
 import {
   selectBootstrapStatus,
-  selectCopy,
   selectGroups,
-  selectMcpSelectedName,
+  selectMcpServers,
   selectScope,
-  selectServers,
   selectWorkspaces,
 } from '../../app/state/selectors'
-import { selectMcpGroups, selectMcpServer } from './selectors'
 import { McpDetail } from './McpDetail'
 import { McpRow } from './McpList'
 import { ServerFormModal } from './ServerFormModal'
-import { ToolPicker } from './ToolPicker'
 import {
   deleteServerCommand,
   saveServerCommand,
   saveToolsCommand,
-  toggleOAuthCommand,
   toggleServerCommand,
 } from './commands'
+import { scopeOf, scopeSignature } from './scope'
 import type { ServerFormValues } from './serverForm'
+import {
+  isTesting,
+  selectEffectiveTools,
+  selectMcpGroups,
+  selectMcpServer,
+  selectProbe,
+} from './selectors'
 
 function errorOf(result: { failed: { error: string }[] }): string | null {
   return result.failed[0]?.error ?? null
 }
 
+/** 以 serverKey 为唯一身份的 MCP 页：配置管理 + 按需真实探测。 */
 export function McpPage() {
   const dispatch = useDispatch()
   const host = usePanelHost()
@@ -53,11 +58,9 @@ export function McpPage() {
   const toast = useToast()
   const scope = useSessionSelector(selectScope)
   const workspaces = useSessionSelector(selectWorkspaces)
-  const copy = useSessionSelector(selectCopy)
   const mcp = useMcpSelector((state) => state)
-  const servers = useCatalogSelector(selectServers)
+  const entries = useCatalogSelector(selectMcpServers)
   const allGroups = useCatalogSelector(selectGroups)
-  const selectedName = useMcpSelector(selectMcpSelectedName)
   const loading = useSessionSelector(selectBootstrapStatus) === 'loading'
   const error = useSessionSelector((state) =>
     state.bootstrap.status === 'error' ? state.bootstrap.error : null,
@@ -66,49 +69,98 @@ export function McpPage() {
   const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null)
   const searchSlotRef = useCallback((node: HTMLDivElement | null) => setSearchSlot(node), [])
   const [activeKeys, setActiveKeys] = useState<string[]>(['local', 'inherited'])
-  const [toolSaving, setToolSaving] = useState(false)
-  const [toolOpen, setToolOpen] = useState(false)
+  const [savingTools, setSavingTools] = useState(false)
+  // 配置一旦变化，旧探测结果就不再可信：用本地 overlay 把该 serverKey 置回“未探测”。
+  const [staleProbes, setStaleProbes] = useState<Record<string, boolean>>({})
   const returnFocusRef = useRef<HTMLElement | null>(null)
+  const sequence = useRef(0)
+  const scopeRef = useRef(scopeSignature(scope))
+  scopeRef.current = scopeSignature(scope)
+
+  const nextRequestId = useCallback(() => {
+    sequence.current += 1
+    return sequence.current
+  }, [])
+
+  const markProbeStale = useCallback((targetKey: string | null | undefined) => {
+    if (!targetKey) return
+    setStaleProbes((current) => (current[targetKey] ? current : { ...current, [targetKey]: true }))
+  }, [])
+
+  const clearProbeStale = useCallback((targetKey: string) => {
+    setStaleProbes((current) => {
+      if (!current[targetKey]) return current
+      const next = { ...current }
+      delete next[targetKey]
+      return next
+    })
+  }, [])
+
+  const displayEntry = useCallback(
+    (entry: McpServerEntry): McpServerEntry =>
+      staleProbes[entry.serverKey]
+        ? {
+            ...entry,
+            health: 'unknown',
+            lastProbeAt: undefined,
+            lastError: undefined,
+            toolCount: 0,
+          }
+        : entry,
+    [staleProbes],
+  )
+
+  const probeFor = useCallback(
+    (entry: McpServerEntry) =>
+      staleProbes[entry.serverKey] ? undefined : selectProbe(mcp, entry.serverKey),
+    [mcp, staleProbes],
+  )
 
   const rememberFocus = () => {
-    if (document.activeElement instanceof HTMLElement)
+    if (document.activeElement instanceof HTMLElement) {
       returnFocusRef.current = document.activeElement
+    }
   }
 
   const groups = useMemo(
-    () => selectMcpGroups(servers, scope, mcp.query),
-    [mcp.query, scope, servers],
+    () => selectMcpGroups(entries, scope, mcp.query),
+    [entries, mcp.query, scope],
   )
-  const selected = useMemo(() => selectMcpServer(servers, selectedName), [selectedName, servers])
-  const usingGroups = useMemo(
-    () =>
-      selected
-        ? allGroups.filter((group) =>
-            group.items.some((item) => item.kind === 'mcp' && item.name === selected.name),
-          )
-        : [],
-    [allGroups, selected],
+  const selected = useMemo(
+    () => selectMcpServer(entries, mcp.selectedKey),
+    [entries, mcp.selectedKey],
   )
+  const selectedDisplay = selected ? displayEntry(selected) : null
+  const key = selected?.serverKey ?? null
+  const probe = selectedDisplay ? probeFor(selectedDisplay) : undefined
+  const tools = selectedDisplay ? selectEffectiveTools(mcp, selectedDisplay) : []
+  const toolDirty = key ? (mcp.filterDirty[key] ?? false) : false
+  const toolQuery = key ? (mcp.toolQueries[key] ?? '') : ''
+  const testing = key ? isTesting(mcp, key) : false
   const form = mcp.form
 
+  // 配置集成员只有 name：本层同名定义会覆盖全局，被覆盖的全局记录不能再算作
+  // 本层配置集的成员，否则同名 global/workspace 记录会互相串组。
+  const usingGroups = useMemo(() => {
+    if (!selected) return []
+    const matchesName = (group: GroupRecord) =>
+      group.items.some((item) => item.kind === 'mcp' && item.name === selected.name)
+    if (selected.scope === 'global' && scope.kind === 'workspace') {
+      const localKey = serverKey({ scope: 'workspace', wsId: scope.id ?? undefined }, selected.name)
+      if (entries.some((entry) => entry.serverKey === localKey)) {
+        return allGroups.filter((group) => group.scope.kind === 'global' && matchesName(group))
+      }
+    }
+    return allGroups.filter(matchesName)
+  }, [allGroups, entries, scope, selected])
+
   useEffect(() => {
-    if (form || toolOpen) return
+    if (form) return
     const target = returnFocusRef.current
     if (!target) return
     returnFocusRef.current = null
     target.focus()
-  }, [form, toolOpen])
-
-  const formBase = useMemo(() => {
-    if (!form || form.mode !== 'edit' || !form.name) return null
-    return selectMcpServer(servers, form.name)
-  }, [form, servers])
-  const tools = selected ? (mcp.toolDrafts[selected.name] ?? selected.tools) : []
-  const toolDirty = selected ? (mcp.filterDirty[selected.name] ?? false) : false
-  const toolQuery = selected ? (mcp.toolQueries[selected.name] ?? '') : ''
-  const selectedStatus: ServerStatus = selected
-    ? (mcp.testStatuses[selected.name] ?? selected.status)
-    : 'disconnected'
+  }, [form])
 
   const reload = useCallback(async () => {
     dispatch({ type: 'bootstrap/loading' })
@@ -127,80 +179,145 @@ export function McpPage() {
 
   const openCreate = () => {
     rememberFocus()
-    dispatch({ type: 'mcp/formOpened', mode: 'create', name: null })
+    dispatch({ type: 'mcp/formOpened', mode: 'create', key: null })
   }
-  const openEdit = (server: McpServerRecord) => {
+  const openEdit = (entry: McpServerEntry) => {
     rememberFocus()
-    dispatch({ type: 'mcp/formOpened', mode: 'edit', name: server.name })
+    dispatch({ type: 'mcp/formOpened', mode: 'edit', key: entry.serverKey })
+  }
+  const copyToWorkspace = (entry: McpServerEntry) => {
+    rememberFocus()
+    dispatch({ type: 'mcp/formOpened', mode: 'create', key: entry.serverKey })
   }
 
-  const select = (name: string) => dispatch({ type: 'mcp/selected', name })
+  const formBase = useMemo(
+    () => (form && form.key ? selectMcpServer(entries, form.key) : null),
+    [entries, form],
+  )
+  const formScope = useMemo(
+    () => (formBase ? (form?.mode === 'edit' ? scopeOf(formBase) : scope) : scope),
+    [form?.mode, formBase, scope],
+  )
+  const existingNames = useMemo(
+    () =>
+      entries
+        .filter(
+          (entry) =>
+            entry.scope === formScope.kind &&
+            (formScope.kind !== 'workspace' || entry.wsId === formScope.id) &&
+            entry.serverKey !== formBase?.serverKey,
+        )
+        .map((entry) => entry.name),
+    [entries, formBase, formScope],
+  )
 
   const submitForm = async (values: ServerFormValues) => {
-    const result = await queue.run([saveServerCommand(values, formBase, scope)])
+    const result = await queue.run([saveServerCommand(values, formBase ?? null, formScope)])
     const failed = errorOf(result)
     if (failed) {
       toast.error(failed)
       return
     }
     dispatch({ type: 'mcp/formClosed' })
+    const savedKey = serverKey(
+      { scope: formScope.kind, wsId: formScope.id ?? undefined },
+      values.name,
+    )
+    // mcp.save 可能改了地址、命令、认证或密钥：旧探测结果与健康状态立即失效。
+    markProbeStale(savedKey)
+    dispatch({ type: 'mcp/selected', key: savedKey })
     toast.success(formBase ? '服务器已更新' : '服务器已保存')
   }
 
-  const test = async (server: McpServerRecord) => {
-    dispatch({ type: 'mcp/testingStarted', name: server.name })
+  const test = async (entry: McpServerEntry) => {
+    if (entry.enabled === false) {
+      toast.warning('服务器已停用，启用后才能探测')
+      return
+    }
+    const targetKey = entry.serverKey
+    const viewSignature = scopeSignature(scope)
+    const requestId = nextRequestId()
+    dispatch({ type: 'mcp/testingStarted', key: targetKey, requestId })
     try {
-      const outcome = await host.testConnection(server)
-      dispatch({
-        type: 'mcp/tested',
-        name: server.name,
-        status: outcome.status,
-        message: outcome.message,
-        tools: outcome.tools,
-        updateServer: false,
-      })
-      if (outcome.status === 'connected') {
-        toast.success(outcome.toast || '连接成功')
-      } else {
-        toast.error(outcome.toast || outcome.message || '连接失败')
-      }
+      const outcome = await host.testConnection(entry)
+      dispatch({ type: 'mcp/tested', key: targetKey, requestId, outcome })
+      clearProbeStale(targetKey)
+      if (scopeRef.current !== viewSignature) return
+      if (outcome.status === 'connected') toast.success(outcome.toast || '连接成功')
+      else toast.error(outcome.toast || outcome.message || '连接失败')
     } catch (caught) {
       const message = formatHostError(caught)
       dispatch({
         type: 'mcp/tested',
-        name: server.name,
-        status: 'error',
-        message,
-        tools: [],
-        updateServer: false,
+        key: targetKey,
+        requestId,
+        outcome: {
+          status: 'error',
+          code: 'E_MCP_INTERNAL',
+          toolCount: 0,
+          tools: [],
+          latencyMs: 0,
+          message,
+          toast: message,
+        },
       })
-      toast.error(message)
+      clearProbeStale(targetKey)
+      if (scopeRef.current === viewSignature) toast.error(message)
     }
   }
 
-  const toggle = async (server: McpServerRecord) => {
-    const result = await queue.run([toggleServerCommand(scope, server.name)])
+  const toggle = async (entry: McpServerEntry) => {
+    const result = await queue.run([toggleServerCommand(scopeOf(entry), entry.name)])
     const failed = errorOf(result)
     if (failed) {
       toast.error(failed)
       return
     }
-    toast.success(server.enabled === false ? '已启用服务器' : '已停用服务器')
+    // 启停会改变服务器的可用性，旧的探测结果不能再代表当前配置。
+    markProbeStale(entry.serverKey)
+    toast.success(entry.enabled === false ? '已启用服务器' : '已停用服务器')
   }
 
-  const toggleOAuth = async (server: McpServerRecord) => {
-    const result = await queue.run([toggleOAuthCommand(scope, server)])
+  const remove = async (entry: McpServerEntry) => {
+    const inherited = scope.kind === 'workspace' && entry.scope === 'global'
+    const ok = await confirm({
+      title: '删除 ' + entry.name + '？',
+      content: inherited
+        ? '该记录定义在全局作用域；确认后会删除全局定义（含已保存的密钥），当前工作区将不再有该服务器。'
+        : entry.envKeys?.length || entry.headerKeys?.length || entry.auth !== 'none'
+          ? '本层定义与已保存的密钥都会被删除，此操作不可撤销。'
+          : '本层定义会被删除，此操作不可撤销。',
+      danger: true,
+      okText: '删除',
+    })
+    if (!ok) return
+    const result = await queue.run([deleteServerCommand(scopeOf(entry), entry.name)])
     const failed = errorOf(result)
     if (failed) {
       toast.error(failed)
       return
     }
-    toast.success(
-      server.oauth ? copy?.oauthOff || 'OAuth 已关闭。' : copy?.oauthOn || 'OAuth 已开启。',
-    )
+    markProbeStale(entry.serverKey)
+    if (mcp.selectedKey === entry.serverKey) dispatch({ type: 'mcp/selected', key: null })
+    toast.success('服务器已删除')
   }
 
-  const restart = () => toast.info(copy?.restart || '正在重启服务器…')
+  const saveTools = async (entry: McpServerEntry) => {
+    const nextTools = selectEffectiveTools(mcp, entry)
+    setSavingTools(true)
+    try {
+      const result = await queue.run([saveToolsCommand(scopeOf(entry), entry.name, nextTools)])
+      const failed = errorOf(result)
+      if (failed) {
+        toast.error(failed)
+        return
+      }
+      dispatch({ type: 'mcp/toolsSaved', key: entry.serverKey })
+      toast.success('工具选择已保存')
+    } finally {
+      setSavingTools(false)
+    }
+  }
 
   const focusGroup = (group: GroupRecord) => {
     if (!selected) return
@@ -209,54 +326,38 @@ export function McpPage() {
     dispatch({ type: 'ui/tabChanged', tab: 'manage' })
   }
 
-  const remove = async (server: McpServerRecord) => {
-    const inherited = scope.kind !== 'global' && server.scope === 'global'
-    const ok = await confirm({
-      title: inherited ? `停用 ${server.name}？` : `删除 ${server.name}？`,
-      content: inherited
-        ? '该服务器继承自全局；确认后只在当前工作区停用，不修改全局定义。'
-        : server.envKeys?.length || server.headerKeys?.length
-          ? '本层定义与已保存的密钥都会被删除，此操作不可撤销。'
-          : '本层定义会被删除，此操作不可撤销。',
-      danger: true,
-      okText: inherited ? '停用' : '删除',
-    })
-    if (!ok) return
-    const result = await queue.run([deleteServerCommand(scope, server.name)])
-    const failed = errorOf(result)
-    if (failed) {
-      toast.error(failed)
-      return
-    }
-    if (selectedName === server.name) dispatch({ type: 'mcp/selected', name: null })
-    toast.success(inherited ? '已在当前工作区停用' : '服务器已删除')
-  }
-
-  const openTools = (server: McpServerRecord) => {
-    rememberFocus()
-    if (!mcp.toolDrafts[server.name]) {
-      dispatch({ type: 'mcp/toolDraftLoaded', name: server.name, tools: server.tools })
-    }
-    setToolOpen(true)
-  }
-
-  const saveTools = async () => {
-    if (!selected) return
-    setToolSaving(true)
-    try {
-      const result = await queue.run([saveToolsCommand(scope, selected.name, tools)])
-      const failed = errorOf(result)
-      if (failed) {
-        toast.error(failed)
-        return
+  const detail = selected ? (
+    <McpDetail
+      key={selected.serverKey}
+      entry={selectedDisplay ?? selected}
+      scope={scope}
+      tools={tools}
+      probe={probe}
+      testing={testing}
+      toolQuery={toolQuery}
+      toolDirty={toolDirty}
+      savingTools={savingTools}
+      onEdit={() => openEdit(selected)}
+      onCopyToWorkspace={() => copyToWorkspace(selected)}
+      onToggle={() => void toggle(selected)}
+      onDelete={() => void remove(selected)}
+      onTest={() => void test(selected)}
+      onToolQueryChange={(query) =>
+        dispatch({ type: 'mcp/toolQueryChanged', key: selected.serverKey, query })
       }
-      dispatch({ type: 'mcp/toolsSaved', name: selected.name })
-      setToolOpen(false)
-      toast.success('工具选择已保存')
-    } finally {
-      setToolSaving(false)
-    }
-  }
+      onToolsChange={(next) =>
+        dispatch({ type: 'mcp/toolDraftChanged', key: selected.serverKey, tools: next })
+      }
+      onSaveTools={() => void saveTools(selected)}
+      groups={usingGroups}
+      onFocusGroup={focusGroup}
+    />
+  ) : (
+    <EmptyState
+      title="选择一台服务器"
+      description="从左侧选择服务器查看配置、最近探测结果与工具白名单。"
+    />
+  )
 
   return (
     <div className="csmm-mcp-page" data-narrow={narrow ? 'true' : undefined} ref={ref}>
@@ -290,21 +391,31 @@ export function McpPage() {
             onRetry={() => void reload()}
             emptyText="没有匹配的服务器"
             storageKey="csmm.mcp.groups"
-            renderItem={(server) => (
+            renderItem={(entry) => (
               <McpRow
-                server={server}
+                entry={displayEntry(entry)}
                 scope={scope}
-                selected={server.name === selectedName}
-                onSelect={select}
+                probe={probeFor(entry)}
+                testing={isTesting(mcp, entry.serverKey)}
+                selected={entry.serverKey === mcp.selectedKey}
+                onSelect={(serverKeyValue) =>
+                  dispatch({ type: 'mcp/selected', key: serverKeyValue })
+                }
                 actions={
                   <>
                     <IconButton
                       label="测试连接"
                       icon={<ReloadOutlined />}
-                      loading={mcp.testing[server.name] ?? false}
+                      disabled={entry.enabled === false}
+                      title={
+                        entry.enabled === false
+                          ? '服务器已停用，启用后才能探测'
+                          : '通过宿主真实探测'
+                      }
+                      loading={isTesting(mcp, entry.serverKey)}
                       onClick={(event) => {
                         event.stopPropagation()
-                        void test(server)
+                        void test(entry)
                       }}
                     />
                     <IconButton
@@ -312,7 +423,7 @@ export function McpPage() {
                       icon={<EditOutlined />}
                       onClick={(event) => {
                         event.stopPropagation()
-                        openEdit(server)
+                        openEdit(entry)
                       }}
                     />
                   </>
@@ -324,88 +435,28 @@ export function McpPage() {
 
         {narrow ? (
           <PanelDrawer
-            open={selected !== null}
+            open={Boolean(selected)}
             title="服务器详情"
-            onClose={() => dispatch({ type: 'mcp/selected', name: null })}
+            onClose={() => dispatch({ type: 'mcp/selected', key: null })}
             size={420}
           >
-            {selected ? (
-              <McpDetail
-                server={selected}
-                scope={scope}
-                tools={tools}
-                status={selectedStatus}
-                testing={mcp.testing[selected.name] ?? false}
-                testMessage={mcp.testMessages[selected.name] ?? ''}
-                onEdit={() => openEdit(selected)}
-                onToggle={() => void toggle(selected)}
-                onDelete={() => void remove(selected)}
-                onTools={() => openTools(selected)}
-                onTest={() => void test(selected)}
-                groups={usingGroups}
-                onFocusGroup={focusGroup}
-                onOAuth={() => void toggleOAuth(selected)}
-                onRestart={restart}
-              />
-            ) : null}
+            {detail}
           </PanelDrawer>
         ) : (
           <section className="csmm-mcp-detail-pane" aria-label="服务器详情">
-            {selected ? (
-              <McpDetail
-                server={selected}
-                scope={scope}
-                tools={tools}
-                status={selectedStatus}
-                testing={mcp.testing[selected.name] ?? false}
-                testMessage={mcp.testMessages[selected.name] ?? ''}
-                onEdit={() => openEdit(selected)}
-                onToggle={() => void toggle(selected)}
-                onDelete={() => void remove(selected)}
-                onTools={() => openTools(selected)}
-                onTest={() => void test(selected)}
-                groups={usingGroups}
-                onFocusGroup={focusGroup}
-                onOAuth={() => void toggleOAuth(selected)}
-                onRestart={restart}
-              />
-            ) : (
-              <EmptyState
-                title="选择一台服务器"
-                description="从左侧选择服务器查看详情、工具与连接状态。"
-              />
-            )}
+            {detail}
           </section>
         )}
       </div>
 
       {form ? (
         <ServerFormModal
-          key={form.mode + ':' + (form.name ?? 'new')}
+          key={form.mode + ':' + (form.key ?? 'new')}
           open
-          base={formBase}
-          existingNames={servers.map((server) => server.name)}
+          base={formBase ?? null}
+          existingNames={existingNames}
           onCancel={() => dispatch({ type: 'mcp/formClosed' })}
           onSubmit={submitForm}
-        />
-      ) : null}
-
-      {selected && toolOpen ? (
-        <ToolPicker
-          open
-          server={selected}
-          tools={tools}
-          query={toolQuery}
-          dirty={toolDirty}
-          saving={toolSaving}
-          onQueryChange={(query) =>
-            dispatch({ type: 'mcp/toolQueryChanged', name: selected.name, query })
-          }
-          onToolsChange={(next) =>
-            dispatch({ type: 'mcp/toolDraftChanged', name: selected.name, tools: next })
-          }
-          onClose={() => setToolOpen(false)}
-          onSave={() => void saveTools()}
         />
       ) : null}
     </div>

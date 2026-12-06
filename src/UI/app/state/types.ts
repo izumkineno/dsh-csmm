@@ -7,9 +7,10 @@ import type {
   GroupItemKind,
   GroupItemRecord,
   GroupRecord,
+  McpProbeOutcome,
+  McpServerEntry,
   McpServerRecord,
   PromptSectionView,
-  ServerStatus,
   ToolRecord,
   Scope,
   SectionRecord,
@@ -57,7 +58,10 @@ export interface CatalogState {
   skills: SkillSummary[]
   dshSkills: DshSkill[]
   dshCatalog: DshCatalogState
+  /** 配置集/技能页仍按记录使用；MCP 页的身份来源是 mcpServers。 */
   servers: McpServerRecord[]
+  /** Bootstrap.mcpServers：同名 global/workspace 各一条，带 serverKey。 */
+  mcpServers: McpServerEntry[]
   groups: GroupRecord[]
 }
 
@@ -191,23 +195,16 @@ export type AppAction =
   | { type: 'skills/draftChanged'; name: string; draft: SkillDraft }
   | { type: 'skills/draftCleared'; name: string }
   | { type: 'mcp/queryChanged'; query: string }
-  | { type: 'mcp/selected'; name: string | null }
-  | { type: 'mcp/formOpened'; mode: 'create' | 'edit'; name: string | null }
+  | { type: 'mcp/selected'; key: string | null }
+  | { type: 'mcp/formOpened'; mode: 'create' | 'edit'; key: string | null }
   | { type: 'mcp/formClosed' }
-  | { type: 'mcp/toolQueryChanged'; name: string; query: string }
-  | { type: 'mcp/toolToggled'; name: string; tool: string; on: boolean }
-  | { type: 'mcp/toolDraftLoaded'; name: string; tools: ToolRecord[] }
-  | { type: 'mcp/toolDraftChanged'; name: string; tools: ToolRecord[] }
-  | { type: 'mcp/toolsSaved'; name: string }
-  | { type: 'mcp/testingStarted'; name: string }
-  | {
-      type: 'mcp/tested'
-      name: string
-      status: ServerStatus
-      message: string
-      tools: ToolRecord[]
-      updateServer: boolean
-    }
+  | { type: 'mcp/toolQueryChanged'; key: string; query: string }
+  | { type: 'mcp/toolToggled'; key: string; tool: string; on: boolean }
+  | { type: 'mcp/toolDraftLoaded'; key: string; tools: ToolRecord[] }
+  | { type: 'mcp/toolDraftChanged'; key: string; tools: ToolRecord[] }
+  | { type: 'mcp/toolsSaved'; key: string }
+  | { type: 'mcp/testingStarted'; key: string; requestId: number }
+  | { type: 'mcp/tested'; key: string; requestId: number; outcome: McpProbeOutcome }
   | { type: 'write/started' }
   | { type: 'write/succeeded'; result: CommandResult }
   | { type: 'write/failed'; error: string }

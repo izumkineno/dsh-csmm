@@ -476,7 +476,7 @@ export function GroupsPage() {
       </div>
 
       <PanelDrawer
-        open={narrow && selectedGroup !== null}
+        open={narrow && Boolean(selectedGroup)}
         title={selectedGroup?.name ?? '配置集'}
         onClose={closeDetail}
         size={440}

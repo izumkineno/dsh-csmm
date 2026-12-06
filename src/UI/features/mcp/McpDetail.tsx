@@ -1,75 +1,74 @@
 import { useState } from 'react'
 import {
-  ApiOutlined,
   DeleteOutlined,
   EditOutlined,
   FileTextOutlined,
-  LoginOutlined,
-  LogoutOutlined,
   PlayCircleOutlined,
-  ReloadOutlined,
 } from '@ant-design/icons'
 import { Alert, Button, Descriptions, Modal, Space, Switch, Typography } from 'antd'
-import type {
-  GroupRecord,
-  McpServerRecord,
-  Scope,
-  ServerStatus,
-  ToolRecord,
-} from '../../../shared/types'
+import type { GroupRecord, McpServerEntry, Scope, ToolRecord } from '../../../shared/types'
 import { useCopy } from '../../shared/hooks/useCopy'
 import { useToast } from '../../shared/hooks/useToast'
 import { formatNumber } from '../../shared/lib/format'
 import { DetailHeader } from '../../shared/ui/DetailHeader'
-import { EmptyState } from '../../shared/ui/EmptyState'
-import { ErrorState } from '../../shared/ui/ErrorState'
 import { IconButton } from '../../shared/ui/IconButton'
 import { StatusTag } from '../../shared/ui/StatusTag'
 import { maskedServerDefinition, serverAddress } from './commands'
-import { statusLabel, statusTone } from './selectors'
+import { healthBadge, healthState, isInheritedEntry, sourceBadge } from './selectors'
+import type { ProbeEntry } from './state'
+import { McpTools } from './McpTools'
+import { McpStatusCard } from './McpStatusCard'
+import { ProbePanel } from './ProbePanel'
 
 export interface McpDetailProps {
-  server: McpServerRecord
+  entry: McpServerEntry
   scope: Scope
   tools: ToolRecord[]
-  status: ServerStatus
+  probe?: ProbeEntry
   testing: boolean
-  testMessage: string
+  toolQuery: string
+  toolDirty: boolean
+  savingTools: boolean
   onEdit(): void
+  onCopyToWorkspace(): void
   onToggle(): void
   onDelete(): void
-  onTools(): void
   onTest(): void
-  onOAuth(): void
-  onRestart(): void
+  onToolQueryChange(query: string): void
+  onToolsChange(tools: ToolRecord[]): void
+  onSaveTools(): void
   groups: GroupRecord[]
   onFocusGroup(group: GroupRecord): void
 }
 
+/** 详情：状态来自最近一次真实探测，身份始终是 serverKey。 */
 export function McpDetail({
-  server,
+  entry,
   scope,
   tools,
-  status,
+  probe,
   testing,
-  testMessage,
+  toolQuery,
+  toolDirty,
+  savingTools,
   onEdit,
+  onCopyToWorkspace,
   onToggle,
   onDelete,
-  onTools,
   onTest,
-  onOAuth,
-  onRestart,
+  onToolQueryChange,
+  onToolsChange,
+  onSaveTools,
   groups,
   onFocusGroup,
 }: McpDetailProps) {
-  const isInherited = scope.kind !== 'global' && server.scope === 'global'
-  const enabled = server.enabled ?? true
-  const onCount = tools.filter((tool) => tool.on).length
+  const inherited = isInheritedEntry(entry, scope)
+  const enabled = entry.enabled ?? true
+  const badge = healthBadge(healthState(entry, probe, testing))
   const [rawOpen, setRawOpen] = useState(false)
   const copy = useCopy()
   const toast = useToast()
-  const rawText = maskedServerDefinition(server)
+  const rawText = maskedServerDefinition(entry)
 
   const copyRaw = async () => {
     const ok = await copy(rawText)
@@ -77,19 +76,19 @@ export function McpDetail({
     else toast.error('复制失败，请检查浏览器剪贴板权限')
   }
   return (
-    <div className="csmm-mcp-detail">
+    <div className="csmm-mcp-detail" data-server-key={entry.serverKey}>
       <DetailHeader
-        title={server.label || server.name}
-        status={<StatusTag tone={statusTone(status)}>{statusLabel(status)}</StatusTag>}
+        title={entry.label || entry.name}
+        status={<StatusTag tone={badge.tone}>{badge.label}</StatusTag>}
         meta={
           <Space size="small" wrap>
-            <Typography.Text type="secondary">{server.transport.toUpperCase()}</Typography.Text>
+            <Typography.Text code>{entry.serverKey}</Typography.Text>
             <Typography.Text type="secondary">·</Typography.Text>
-            <Typography.Text type="secondary">
-              {isInherited ? '继承全局' : '本层定义'}
-            </Typography.Text>
+            <Typography.Text type="secondary">{entry.transport.toUpperCase()}</Typography.Text>
             <Typography.Text type="secondary">·</Typography.Text>
-            <Typography.Text type="secondary">{formatNumber(server.tokens)} tokens</Typography.Text>
+            <Typography.Text type="secondary">{sourceBadge(entry)}</Typography.Text>
+            <Typography.Text type="secondary">·</Typography.Text>
+            <Typography.Text type="secondary">{formatNumber(entry.tokens)} tokens</Typography.Text>
           </Space>
         }
         actions={
@@ -106,6 +105,8 @@ export function McpDetail({
               icon={<PlayCircleOutlined />}
               aria-label="测试连接"
               loading={testing}
+              disabled={!enabled}
+              title={enabled ? '通过宿主真实探测' : '服务器已停用，启用后才能探测'}
               onClick={onTest}
             >
               测试连接
@@ -119,39 +120,30 @@ export function McpDetail({
             >
               查看原文
             </Button>
-            {server.auth === 'oauth' ? (
-              <Button
-                size="small"
-                icon={server.oauth ? <LogoutOutlined /> : <LoginOutlined />}
-                aria-label={server.oauth ? '断开登录' : 'OAuth 登录'}
-                onClick={onOAuth}
-              >
-                {server.oauth ? '断开登录' : 'OAuth 登录'}
-              </Button>
-            ) : null}
-            <IconButton label="重启连接" icon={<ReloadOutlined />} onClick={onRestart} />
             <IconButton label="删除服务器" icon={<DeleteOutlined />} danger onClick={onDelete} />
           </>
         }
       />
 
-      {isInherited ? (
+      {inherited ? (
         <Alert
           type="info"
           showIcon
           title="这是从全局继承的服务器"
-          description="在本层保存会创建副本；停用只影响本层。"
+          description={
+            <Space direction="vertical" size={4}>
+              <span>编辑、停用与删除都会修改全局记录；如需本层覆盖，请先复制到工作区。</span>
+              <Button size="small" onClick={onCopyToWorkspace}>
+                复制到工作区
+              </Button>
+            </Space>
+          }
         />
       ) : null}
 
-      {testMessage ? (
-        <Alert
-          type={status === 'connected' ? 'success' : status === 'error' ? 'error' : 'info'}
-          showIcon
-          title={status === 'connected' ? '连接成功' : status === 'error' ? '连接失败' : '连接结果'}
-          description={testMessage}
-        />
-      ) : null}
+      <McpStatusCard entry={entry} probe={probe} testing={testing} />
+
+      <ProbePanel entry={entry} probe={probe} testing={testing} onTest={onTest} />
 
       <Descriptions
         size="small"
@@ -161,18 +153,13 @@ export function McpDetail({
           {
             key: 'address',
             label: '地址',
-            children: <Typography.Text code>{serverAddress(server)}</Typography.Text>,
+            children: <Typography.Text code>{serverAddress(entry)}</Typography.Text>,
           },
-          { key: 'transport', label: '传输', children: server.transport.toUpperCase() },
+          { key: 'transport', label: '传输', children: entry.transport.toUpperCase() },
           {
             key: 'auth',
             label: '认证',
-            children:
-              server.auth === 'none'
-                ? '无'
-                : server.auth === 'oauth'
-                  ? `OAuth（${server.oauth ? '已登录' : '未登录'}）`
-                  : 'Bearer',
+            children: entry.auth === 'none' ? '无' : 'Bearer',
           },
           {
             key: 'groups',
@@ -196,68 +183,36 @@ export function McpDetail({
             ),
           },
           {
-            key: 'timeout',
-            label: '调用超时',
-            children: `${formatNumber(server.toolCallTimeoutMs ?? 60000)} ms`,
-          },
-          {
-            key: 'reconnect',
-            label: '自动重连',
-            children: server.reconnect?.enabled ? '开启' : '关闭',
-          },
-          {
             key: 'env',
             label: '环境变量',
-            children: server.envKeys?.length ? server.envKeys.join('、') : '—',
+            children: entry.envKeys?.length ? entry.envKeys.join('、') : '—',
           },
           {
             key: 'headers',
             label: '请求头',
-            children: server.headerKeys?.length ? server.headerKeys.join('、') : '—',
+            children: entry.headerKeys?.length ? entry.headerKeys.join('、') : '—',
           },
         ]}
       />
 
-      {server.instructions ? (
+      {entry.instructions ? (
         <Typography.Paragraph type="secondary" className="csmm-mcp-instructions">
-          {server.instructions}
+          {entry.instructions}
         </Typography.Paragraph>
       ) : null}
 
-      <section className="csmm-mcp-tools" aria-label="工具">
-        <div className="csmm-mcp-section-heading">
-          <Typography.Title level={4}>
-            工具（{onCount}/{tools.length} 已启用）
-          </Typography.Title>
-          <Button
-            size="small"
-            icon={<ApiOutlined />}
-            aria-label="选择工具"
-            onClick={onTools}
-            disabled={!tools.length}
-          >
-            选择工具
-          </Button>
-        </div>
-        {tools.length ? (
-          <ul className="csmm-mcp-tool-names">
-            {tools.map((tool) => (
-              <li key={tool.name} data-on={tool.on ? 'true' : undefined}>
-                <Typography.Text delete={!tool.on}>{tool.name}</Typography.Text>
-                {tool.on ? null : <span className="csmm-mcp-tool-off">未启用</span>}
-              </li>
-            ))}
-          </ul>
-        ) : status === 'error' ? (
-          <ErrorState
-            title="工具列表读取失败"
-            error={testMessage || '先修复连接后重新测试。'}
-            onRetry={onTest}
-          />
-        ) : (
-          <EmptyState title="尚未获取工具" description="点击测试连接后从服务器读取工具列表。" />
-        )}
-      </section>
+      <McpTools
+        entry={entry}
+        probe={probe}
+        testing={testing}
+        tools={tools}
+        toolQuery={toolQuery}
+        toolDirty={toolDirty}
+        savingTools={savingTools}
+        onToolQueryChange={onToolQueryChange}
+        onToolsChange={onToolsChange}
+        onSaveTools={onSaveTools}
+      />
 
       <Modal
         open={rawOpen}

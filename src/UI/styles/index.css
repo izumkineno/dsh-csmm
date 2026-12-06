@@ -785,6 +785,14 @@ button.csmm-entity-row-main:focus-visible {
   margin-bottom: 0 !important;
 }
 
+/* MCP 管理器：状态卡、真实探测与工具管理。 */
+.csmm-mcp-source-badge {
+  color: var(--csmm-faint);
+  font-size: 11px;
+}
+
+.csmm-mcp-status-card,
+.csmm-mcp-probe,
 .csmm-mcp-tools {
   display: flex;
   flex-direction: column;
@@ -793,61 +801,46 @@ button.csmm-entity-row-main:focus-visible {
   border-top: 1px solid var(--csmm-line);
 }
 
-.csmm-mcp-section-heading {
+.csmm-mcp-status-head,
+.csmm-mcp-tools-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
-.csmm-mcp-section-heading h5 {
+.csmm-mcp-status-head h4,
+.csmm-mcp-tools-head h4 {
   margin: 0 !important;
 }
 
-.csmm-mcp-tool-names {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 4px 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.csmm-mcp-tool-names li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-family: var(--csmm-mono);
+.csmm-mcp-status-grid .csmm-descriptions-item-label,
+.csmm-mcp-probe-facts .csmm-descriptions-item-label {
+  width: 96px;
+  color: var(--csmm-muted);
   font-size: 12px;
 }
 
-.csmm-mcp-tool-names li[data-on='true']::before {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--csmm-ok);
-  content: '';
-}
-
-.csmm-mcp-tool-off {
-  color: var(--csmm-faint);
-  font-family: system-ui, sans-serif;
-  font-size: 11px;
-}
-
-.csmm-mcp-tool-picker {
+.csmm-mcp-tools-toolbar {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.csmm-mcp-tool-picker-toolbar {
-  width: 100%;
+.csmm-mcp-tools-toolbar .csmm-input-search {
+  min-width: 200px;
 }
 
-.csmm-mcp-tool-picker-toolbar .csmm-input-search {
-  min-width: 220px;
+.csmm-mcp-pager {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.csmm-mcp-row-error {
+  color: var(--csmm-danger);
+  font-size: 11px;
 }
 
 .csmm-mcp-tool-list {
@@ -863,12 +856,20 @@ button.csmm-entity-row-main:focus-visible {
 
 .csmm-mcp-tool-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   padding: 4px 6px;
   border-radius: 6px;
-  font-family: var(--csmm-mono);
   font-size: 12px;
+}
+
+.csmm-mcp-tool-name {
+  font-family: var(--csmm-mono);
+}
+
+.csmm-mcp-tool-desc {
+  display: block;
+  font-size: 11px;
 }
 
 .csmm-mcp-tool-row:hover {

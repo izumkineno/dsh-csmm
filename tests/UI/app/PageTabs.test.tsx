@@ -42,7 +42,6 @@ const snapshot = createSnapshot({
         name: 'm1',
         label: 'M1',
         scope: 'global',
-        status: 'connected',
         transport: 'stdio',
         tokens: 1,
         auth: 'none',

@@ -360,7 +360,7 @@ export function PromptsPage() {
         </aside>
 
         {narrow ? (
-          <PanelDrawer open={selected !== null} title="提示词详情" onClose={closeDetail} size={420}>
+          <PanelDrawer open={Boolean(selected)} title="提示词详情" onClose={closeDetail} size={420}>
             {detailView}
           </PanelDrawer>
         ) : (

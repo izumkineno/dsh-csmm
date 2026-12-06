@@ -1,37 +1,50 @@
 import type { ReactNode } from 'react'
-import type { McpServerRecord, Scope } from '../../../shared/types'
+import type { McpServerEntry, Scope } from '../../../shared/types'
 import { EntityRow } from '../../shared/ui/EntityRow'
 import { StatusTag } from '../../shared/ui/StatusTag'
-import { selectServerAddress, statusLabel, statusTone } from './selectors'
+import { healthBadge, healthState, selectServerAddress } from './selectors'
+import { isInheritedEntry, sourceBadge } from './scope'
+import type { ProbeEntry } from './state'
 
 export interface McpRowProps {
-  server: McpServerRecord
+  entry: McpServerEntry
   scope: Scope
+  probe?: ProbeEntry
+  testing?: boolean
   selected: boolean
-  onSelect(name: string): void
+  onSelect(key: string): void
   actions: ReactNode
 }
 
-function inherited(server: McpServerRecord, scope: Scope): boolean {
-  return scope.kind !== 'global' && server.scope === 'global'
-}
-
-export function McpRow({ server, scope, selected, onSelect, actions }: McpRowProps) {
-  const onCount = server.tools.filter((tool) => tool.on).length
+export function McpRow({
+  entry,
+  scope,
+  probe,
+  testing = false,
+  selected,
+  onSelect,
+  actions,
+}: McpRowProps) {
+  const onCount = entry.tools.filter((tool) => tool.on).length
+  const state = healthState(entry, probe, testing)
+  const badge = healthBadge(state)
+  const inherited = isInheritedEntry(entry, scope)
+  const errorCode = state.lastError?.code
   return (
     <EntityRow
       selected={selected}
-      onSelect={() => onSelect(server.name)}
-      title={server.label || server.name}
-      description={selectServerAddress(server)}
+      onSelect={() => onSelect(entry.serverKey)}
+      title={entry.label || entry.name}
+      description={selectServerAddress(entry)}
       meta={
         <span className="csmm-mcp-row-meta">
-          {server.transport.toUpperCase()} · {server.tokens} tokens · {onCount}/
-          {server.tools.length} 工具
-          {inherited(server, scope) ? ' · 继承' : ''}
+          {entry.transport.toUpperCase()} · {entry.tokens} tokens · {onCount}/{entry.tools.length}{' '}
+          工具 · <span className="csmm-mcp-source-badge">{sourceBadge(entry)}</span>
+          {inherited ? ' · 继承' : ''}
+          {errorCode ? <span className="csmm-mcp-row-error"> · {errorCode}</span> : null}
         </span>
       }
-      status={<StatusTag tone={statusTone(server.status)}>{statusLabel(server.status)}</StatusTag>}
+      status={<StatusTag tone={badge.tone}>{badge.label}</StatusTag>}
       actions={actions}
     />
   )

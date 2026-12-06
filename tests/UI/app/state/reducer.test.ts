@@ -23,6 +23,17 @@ describe('appReducer', () => {
     expect(state.prompts.disabled).toEqual(['s1'])
   })
 
+  it('tolerates a host snapshot without mcpServers', () => {
+    const snapshot = createSnapshot({ revision: 2 })
+    const legacy = {
+      ...snapshot,
+      bootstrap: { ...snapshot.bootstrap, mcpServers: undefined },
+    } as unknown as Parameters<typeof createAppStateFromSnapshot>[0]
+
+    const state = createAppStateFromSnapshot(legacy)
+    expect(state.catalog.mcpServers).toEqual([])
+  })
+
   it('keeps page state when reloading the same scope', () => {
     let state = createAppStateFromSnapshot(createSnapshot({ revision: 5 }))
     state = appReducer(state, { type: 'ui/tabChanged', tab: 'mcp' })

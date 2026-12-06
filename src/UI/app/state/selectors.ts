@@ -25,13 +25,14 @@ export const selectCustoms = (state: CatalogState) => state.customs
 export const selectSkills = (state: CatalogState) => state.skills
 export const selectDshSkills = (state: CatalogState) => state.dshSkills
 export const selectServers = (state: CatalogState) => state.servers
+export const selectMcpServers = (state: CatalogState) => state.mcpServers
 export const selectGroups = (state: CatalogState) => state.groups
 export const selectDshCatalog = (state: CatalogState) => state.dshCatalog
 
 export const selectDisabledPrompts = (state: PromptsState) => state.disabled
 export const selectPromptQuery = (state: PromptsState) => state.query
 export const selectMcpQuery = (state: McpState) => state.query
-export const selectMcpSelectedName = (state: McpState) => state.selectedName
+export const selectMcpSelectedKey = (state: McpState) => state.selectedKey
 export const selectSkillFilter = (state: SkillsState) => state.filter
 export const selectSkillSelected = (state: SkillsState) => state.selected
 export const selectShowDsh = (state: SkillsState) => state.showDsh
@@ -112,8 +113,8 @@ export function selectCatalogCounts(catalog: CatalogState): CatalogCounts {
     customs: catalog.customs.length,
     pluginSkills: catalog.skills.length,
     dshSkills: catalog.dshSkills.length,
-    servers: catalog.servers.length,
-    connectedServers: catalog.servers.filter((server) => server.status === 'connected').length,
+    servers: catalog.mcpServers.length,
+    connectedServers: catalog.mcpServers.filter((server) => server.health === 'ready').length,
     groups: catalog.groups.length,
   }
 }
