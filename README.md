@@ -92,7 +92,7 @@ src/UI/       新 React UI（antd 6：app state ｜ features ｜ shared ｜ them
 ```bash
 npm install
 npm run build        # 宿主 + 客户端打包到 dist/
-npm test             # 180 host + 292 UI（共 472 条）
+npm test             # 186 host + 292 UI（共 478 条）
 npm run dev          # Vite 开发服务器（/index.html），经代理走真实宿主 RPC
 ```
 
@@ -102,7 +102,7 @@ npm run dev          # Vite 开发服务器（/index.html），经代理走真�
 
 ## 验证
 
-- 单测：`npm test`（180 条 host/shared/传输层契约 + 292 条 Vitest/RTL；覆盖 store 原子写/锁/revision、service snapshot/dispatch/skill\*、materialize 注入与过滤、resolve 作用域语义、客户端错误映射与四页交互）。
+- 单测：`npm test`（186 条 host/shared/传输层契约 + 292 条 Vitest/RTL；覆盖 store 原子写/锁/revision、service snapshot/dispatch/skill\*、materialize 注入与过滤、resolve 作用域语义、客户端错误映射与四页交互）。
 - 构建：`npm run build` 成功且 `node --check dist/index.js dist/client.js` 通过。
 - 真机：装到 `web` profile 后重启，新建会话，在会话日志的 system prompt 里核对 `dsh-csmm` 段与开关过滤效果。
 - 浏览器回归：见 [docs/BROWSER-TEST-MATRIX.md](docs/BROWSER-TEST-MATRIX.md)、[docs/TEST-CHECKLIST.md](docs/TEST-CHECKLIST.md)、[docs/BROWSER-TEST-SOP.md](docs/BROWSER-TEST-SOP.md)。
@@ -138,6 +138,8 @@ S13 实测产物 `dsh-csmm-0.1.0.tgz` 的旧 UI 体积为 497,846 B；MCP 收窄
 | 本 README                                                        | 当前实现的权威说明（安装/行为/存储/开发）          |
 | [AGENTS.md](AGENTS.md)                                           | agent 入口纪律（当前实现、命令与硬规则同步）       |
 | [docs/SKILL-PROMPT-SEMANTICS.md](docs/SKILL-PROMPT-SEMANTICS.md) | 技能与提示词的作用域、继承与启停语义               |
+| [docs/ERROR-CODES.md](docs/ERROR-CODES.md)                       | 错误/警告码目录、HTTP 映射与提示格式               |
+| [docs/LOGGING.md](docs/LOGGING.md)                               | JSON 行日志字段、事件命名与脱敏                    |
 | [SPEC.md](SPEC.md)                                               | 早期双作用域规范草案，仅作设计参考，不再是实现契约 |
 | [VSCODE-MAPPING.md](VSCODE-MAPPING.md)                           | 与 VS Code 配置模型的概念对照，非规范              |
 | [docs/BROWSER-TEST-MATRIX.md](docs/BROWSER-TEST-MATRIX.md)       | 浏览器测试矩阵（129 例）                           |

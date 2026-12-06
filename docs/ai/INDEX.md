@@ -2,7 +2,7 @@
 
 > 面向 agent 的仓库地图。**A 层**（本文件）按“我要改什么”路由到实现、契约、测试与约束；**B 层**在 [components/README.md](components/README.md)，每个组件一篇；**C 层** [symbols.json](symbols.json) 由 `npm run symbols:gen` 从 src 导出生成，`npm run symbols:check` 校验与源码一致。
 >
-> 迁移状态：迁移已完成，生产入口与独立预览均为新 React UI（`src/UI`，antd 6），`index.html` 与 `src/client/index.tsx` 加载同一实现；旧版 UI、旧测试与 `index.next.html` 已在 WP7.2b S12 删除。Phase 0 已完成，Phase 1 的 WP1.0 状态骨架与四页占位、WP1.0.1 单例写队列/作用域契约、WP1.1 主题与 ConfigProvider、WP1.2 Shell、WP1.3 共享 UI/hook、WP1.4 Markdown/frontmatter、WP1.5 Shell 文档种子、WP1.6 共享层冻结、Phase 1 G2（共享组件测试 + a11y 键盘走查 + 冻结复核）、Phase 2 WP2.1 MCP 页与 WP2.2 试点评估/G3 已落地；Phase 3 WP3.1 提示词页已落地（列表/详情/自定义编辑/复制/Markdown）；Phase 4 WP4.1 技能页、WP4.2 S1 技能编辑与 S2 Markdown 导入、WP4.3 S3 DSH 源编辑器与 S4 备份恢复、Phase 5 WP5.1 配置集页与 WP5.2 上下文预览、WP6.2 S5 MCP 尾部 parity（脱敏原文/配置集归属；运行时后收窄）、WP6.1 S6 四页集成与预览三态、WP6.2 S7 全量 parity 矩阵与 R-A4 备份恢复演练（含 dirty guard）、WP6.3 S8 三断点/主题/键盘/200%/CSP/规模走查已落地；WP6.4 S9 组件文档覆盖与索引门禁已落地；WP7.1 S10 symbols 索引生成与例外清单已落地（826 symbols/157 files，空例外）；WP7.2a S11 生产入口切换已落地（pre-ui-switch tag、双入口切新 UI、client bundle 旧 UI 排除 guard、真实宿主四页截图）；WP7.2b S12 已删除旧版 UI/旧测试与 `index.next.html`，新 UI 目录更名为 `src/UI`；S12 后符号索引 571 symbols/113 files、AI 索引 208 链接；S12.1 后为 572 symbols/114 files、209 链接；页签计数预热新增 `useDshCatalogWarmup.ts` 后为 573 symbols/115 files、210 链接；MCP 收窄后当前为 617 symbols/129 files、220 链接。S12.1 UX 加固已完成：四页共享 `useNarrowPanel(860)` 与页根 `data-narrow` 修复宽屏误走抽屉/空列，详情头换行与标题层级修正，配置集操作条置顶且已选成员改紧凑摘要，列表描述两行截断与中性计数，未信任工作区横幅提供 `trust.set`，页内刷新与抽屉标题去重；主区固定高度、列表与详情各自滚动，四页移除重复大标题并压缩主区/两栏/列表内边距；搜索框经 `createPortal` 到工具栏左侧，窄宽主区内边距压到 8px/10px。
+> 迁移状态：迁移已完成，生产入口与独立预览均为新 React UI（`src/UI`，antd 6），`index.html` 与 `src/client/index.tsx` 加载同一实现；旧版 UI、旧测试与 `index.next.html` 已在 WP7.2b S12 删除。Phase 0 已完成，Phase 1 的 WP1.0 状态骨架与四页占位、WP1.0.1 单例写队列/作用域契约、WP1.1 主题与 ConfigProvider、WP1.2 Shell、WP1.3 共享 UI/hook、WP1.4 Markdown/frontmatter、WP1.5 Shell 文档种子、WP1.6 共享层冻结、Phase 1 G2（共享组件测试 + a11y 键盘走查 + 冻结复核）、Phase 2 WP2.1 MCP 页与 WP2.2 试点评估/G3 已落地；Phase 3 WP3.1 提示词页已落地（列表/详情/自定义编辑/复制/Markdown）；Phase 4 WP4.1 技能页、WP4.2 S1 技能编辑与 S2 Markdown 导入、WP4.3 S3 DSH 源编辑器与 S4 备份恢复、Phase 5 WP5.1 配置集页与 WP5.2 上下文预览、WP6.2 S5 MCP 尾部 parity（脱敏原文/配置集归属；运行时后收窄）、WP6.1 S6 四页集成与预览三态、WP6.2 S7 全量 parity 矩阵与 R-A4 备份恢复演练（含 dirty guard）、WP6.3 S8 三断点/主题/键盘/200%/CSP/规模走查已落地；WP6.4 S9 组件文档覆盖与索引门禁已落地；WP7.1 S10 symbols 索引生成与例外清单已落地（826 symbols/157 files，空例外）；WP7.2a S11 生产入口切换已落地（pre-ui-switch tag、双入口切新 UI、client bundle 旧 UI 排除 guard、真实宿主四页截图）；WP7.2b S12 已删除旧版 UI/旧测试与 `index.next.html`，新 UI 目录更名为 `src/UI`；S12 后符号索引 571 symbols/113 files、AI 索引 208 链接；S12.1 后为 572 symbols/114 files、209 链接；页签计数预热新增 `useDshCatalogWarmup.ts` 后为 573 symbols/115 files、210 链接；MCP 收窄后当前为 644 symbols/134 files、225 链接。S12.1 UX 加固已完成：四页共享 `useNarrowPanel(860)` 与页根 `data-narrow` 修复宽屏误走抽屉/空列，详情头换行与标题层级修正，配置集操作条置顶且已选成员改紧凑摘要，列表描述两行截断与中性计数，未信任工作区横幅提供 `trust.set`，页内刷新与抽屉标题去重；主区固定高度、列表与详情各自滚动，四页移除重复大标题并压缩主区/两栏/列表内边距；搜索框经 `createPortal` 到工具栏左侧，窄宽主区内边距压到 8px/10px。
 >
 > 维护：新增/修改页面、组件、RPC、`Command`，必须更新本文件与组件文档，并跑 `npm run index:check`。
 
@@ -73,6 +73,13 @@
 - 纯函数：`selectPreviewModel`（预算/摘要/覆盖层/明细）、`buildEffectiveText`（缺技能正文返回 null）、`tokenEstimate` / `formatWindow` / `budgetLevel`。
 - 测试：[tokenEstimate.test.ts](../../tests/UI/features/preview/tokenEstimate.test.ts)（4）、[selectors.test.ts](../../tests/UI/features/preview/selectors.test.ts)（5）、[GroupsPage.test.tsx](../../tests/UI/features/groups/GroupsPage.test.tsx) 中预览 6 条，合计 15 条。
 - 约束：估算只用于展示，不参与注入决策；预算六段与旧 Preview 同口径；复制不含工具、缺技能正文中止；显式不使用配置集时预览为空且无覆盖层；宽 640/窄 420 共用 Drawer。
+
+### 改错误码 / 警告码 / 日志
+
+- 先读：[docs/ERROR-CODES.md](../ERROR-CODES.md)（码表、HTTP 映射、提示格式）与 [docs/LOGGING.md](../LOGGING.md)（JSON 行字段、事件命名、脱敏）。
+- 目录与提示：[src/shared/issues.ts](../../src/shared/issues.ts)（`ISSUES`、`issueMessage`）、[src/shared/lib/errors.ts](../../src/shared/lib/errors.ts)（`AppError`、`formatHostError`、`toAppError`）、[src/shared/lib/logger.ts](../../src/shared/lib/logger.ts)（`createLogger`、sink 注入与脱敏）。
+- 边界：宿主用 `AppError` + `RpcError.code`，传输层用 `HostError.code`，UI 展示一律经 `formatHostError`；error 日志必须带 `code`，无码补 `E_UNEXPECTED`。
+- 测试：`tests/shared/errors.test.ts`、`tests/shared/logger.test.ts`；码值发布后只改文案，不改码值。
 
 ### 改 RPC / 传输 / 宿主契约
 
