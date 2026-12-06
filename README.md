@@ -4,13 +4,13 @@
 
 [![DSH Plugin](https://img.shields.io/badge/DSH-plugin-4C6EF5?style=flat-square)](https://github.com/deepseek-ai/deepseek-harness)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](NOTICE)
-[![Status: 0.1.0 preview](https://img.shields.io/badge/status-0.1.0%20preview-orange?style=flat-square)](https://github.com/izumkineno/dsh-csmm)
+[![Status: 0.2.0 preview](https://img.shields.io/badge/status-0.2.0%20preview-orange?style=flat-square)](https://github.com/izumkineno/dsh-csmm/releases/tag/v0.2.0)
 
 dsh-csmm 是 DSH 的配置管理插件。它在 **全局** 与 **工作区** 两个作用域里管理提示词段、技能、MCP 服务器和工具白名单，并通过「配置集」把一组能力绑定到当前项目。
 
 插件不执行 MCP 工具，也不替代 DSH 宿主；它负责把散落的配置整理成可预览、可审计、可切换的生效结果。
 
-> **状态：0.1.0 开发预览。** 存储格式与 RPC 仍可能调整；升级前请备份 `$DSH_HOME/dsh-csmm`。
+> **状态：0.2.0 预览。** 存储格式与 RPC 仍可能调整；升级前请备份 `$DSH_HOME/dsh-csmm`。
 
 ## 界面
 
@@ -121,6 +121,8 @@ cd dsh-csmm
 npm install
 npm run build
 ```
+
+需要可复现版本时，在构建前执行 `git checkout v0.2.0`。
 
 把仓库目录装进 `web` profile：
 
@@ -291,6 +293,7 @@ docs/         行为说明、错误码、日志、浏览器测试与 AI 索引
 | 文档 | 内容 |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | agent 入口、硬规则、命令与提交规范 |
+| [CHANGELOG.md](CHANGELOG.md) | 版本变更与 0.2.0 发布说明 |
 | [docs/SKILL-PROMPT-SEMANTICS.md](docs/SKILL-PROMPT-SEMANTICS.md) | 技能与提示词的作用域、继承与启停语义 |
 | [docs/UNTRUSTED-WORKSPACE-MATRIX.md](docs/UNTRUSTED-WORKSPACE-MATRIX.md) | 全局 / 未信任 / 受信任三种状态的能力矩阵 |
 | [docs/ERROR-CODES.md](docs/ERROR-CODES.md) | 错误码、警告码与 HTTP 映射 |

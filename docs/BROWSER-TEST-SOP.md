@@ -610,7 +610,7 @@ EVDIR/
 ```md
 # dsh-csmm 浏览器测试报告 <RUN_ID>
 
-环境：dsh 0.2.2-rc.2 / profile web / 3080 / 插件 dsh-csmm@0.1.0 / 源码 <commit>
+环境：dsh 0.2.2-rc.2 / profile web / 3080 / 插件 dsh-csmm@0.2.0 / 源码 <commit>
 数据：Fixture G rev10 + Fixture W rev4（WS*ID=…）；备份在 backup/
 浏览器：dsh_browser*\*（内置，非 MCP）
 

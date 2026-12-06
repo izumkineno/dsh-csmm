@@ -30,7 +30,7 @@
 | 项 | 要求 |
 |---|---|
 | 宿主 | DSH 0.2.2-rc.2，`dsh --profile web --no-open`，默认 `http://127.0.0.1:3080/` |
-| 插件 | 本仓 `dsh-csmm@0.1.0` 已装进 profile `web`，`dsh.profile.bundles` 含 `"dsh-csmm"`，实例已重启 |
+| 插件 | 本仓 `dsh-csmm@0.2.0` 已装进 profile `web`，`dsh.profile.bundles` 含 `"dsh-csmm"`，实例已重启 |
 | 登录 | 打开启动日志里的 `?token=...` 认证 URL（裸 3080 返回 401） |
 | 数据 | 全局 store = Fixture G（revision 10），工作区 store = Fixture W（revision 4，`<WS_ID>` 取 UI 实际值）；基线断言见 SOP §2.4 |
 | 浏览器 | `dsh_browser_*`，同一任务会话；CSMM 面板已从左侧栏 `CSMM` 打开 |

@@ -1,6 +1,6 @@
 {
   "name": "dsh-csmm",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Prototype workspace for the two-scope configuration model of prompts, skills, and MCP.",
   "type": "module",
