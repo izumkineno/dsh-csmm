@@ -162,6 +162,25 @@ test('untrusted workspace falls back to global content', async () => {
   assert.doesNotMatch(text, /MARKER-WORKSPACE/)
 })
 
+test('a workspace without a trust record falls back to global content', async () => {
+  const home = tempDir('dsh-csmm-mat-')
+  const root = tempDir('dsh-csmm-cwd-')
+  const doc = globalStore([custom('c1', 'MARKER-GLOBAL', { kind: 'global' })])
+  doc.workspaces = []
+  saveStore(globalPaths(home), doc)
+  saveStore(workspacePaths(root, 'w1'), workspaceStore([custom('c2', 'MARKER-WORKSPACE', { kind: 'workspace', id: 'w1' })]))
+
+  const prompt = new FakeSystemPrompt()
+  await registerAgentPrompts(agentAt(root, prompt), {
+    home,
+    workspaceRegistry: { resolveByPath: async () => ({ id: 'w1' }) },
+  })
+
+  const text = textOf(prompt)
+  assert.match(text, /MARKER-GLOBAL/)
+  assert.doesNotMatch(text, /MARKER-WORKSPACE/)
+})
+
 test('missing effective group produces empty text', async () => {
   const home = tempDir('dsh-csmm-mat-')
   const doc = globalStore([custom('c1', 'MARKER-GLOBAL', { kind: 'global' })])
@@ -267,6 +286,46 @@ test('disabled prompt sections are filtered per agent', async () => {
   const filtered = await listener!({}, {}, async () => current) as typeof current
   assert.deepEqual(filtered.sections.map((s) => s.name), ['harness:identity', 'dsh-csmm:prompts'])
   assert.deepEqual(filtered.contexts, current.contexts)
+})
+
+test('an untrusted workspace cannot disable global prompt sections', async () => {
+  const home = tempDir('csmm-filter-')
+  const root = tempDir('csmm-filter-cwd-')
+  const doc = globalStore([], false)
+  doc.activeGroup = {}
+  doc.disabledPrompts = ['global:off']
+  saveStore(globalPaths(home), doc)
+  const workspaceDoc = workspaceStore([])
+  workspaceDoc.disabledPrompts = ['workspace:off']
+  saveStore(workspacePaths(root, 'w1'), workspaceDoc)
+
+  let listener: ((assembly: unknown, context: unknown, next: () => Promise<unknown>) => Promise<unknown>) | undefined
+  const agent: AgentLike = {
+    id: 'a-filter-untrusted',
+    ctx: {
+      on: (_event: string, fn: (...args: never[]) => unknown) => {
+        listener = fn as typeof listener
+        return () => {}
+      },
+    },
+  }
+  await registerAgentPromptFilter(agent, {
+    home,
+    cwd: root,
+    workspaceRegistry: { resolveByPath: async () => ({ id: 'w1' }) },
+  })
+  assert.ok(listener)
+  const current = {
+    sections: [
+      { name: 'global:off', text: 'g' },
+      { name: 'workspace:off', text: 'w' },
+      { name: 'keep', text: 'k' },
+      { name: 'dsh-csmm:prompts', text: 'x' },
+    ],
+    contexts: [{ name: 'working-directory:current', text: 'c' }],
+  }
+  const filtered = await listener!({}, {}, async () => current) as typeof current
+  assert.deepEqual(filtered.sections.map((s) => s.name), ['workspace:off', 'keep', 'dsh-csmm:prompts'])
 })
 
 test('a group that selects DSH sections acts as an allowlist', async () => {

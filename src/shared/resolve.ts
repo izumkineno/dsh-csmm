@@ -43,8 +43,8 @@ export function sameScope(a: Scope, b: Scope): boolean {
 
 export function isTrustedWorkspace(store: StoreDocument, wsId: string | null | undefined): boolean {
   if (!wsId) return false
-  const ws = store.workspaces.find((w) => w.id === wsId)
-  return ws?.trusted !== false && ws !== undefined
+  const workspace = store.workspaces.find((w) => w.id === wsId)
+  return workspace?.trusted === true
 }
 
 export function chainFor(store: StoreDocument, scope: Scope): Scope[] {

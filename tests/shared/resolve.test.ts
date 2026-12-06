@@ -6,6 +6,7 @@ import {
   chainFor,
   denyCount,
   effectiveItems,
+  isTrustedWorkspace,
   resolvedServer,
   resolvedSkill,
   shadowCount,
@@ -166,11 +167,21 @@ function makeStore(overrides: Partial<StoreDocument> = {}): StoreDocument {
   }
 }
 
+test('isTrustedWorkspace requires an explicit true', () => {
+  const store = makeStore()
+  assert.equal(isTrustedWorkspace(store, 'ws1'), true)
+  assert.equal(isTrustedWorkspace(store, 'ws2'), false)
+  assert.equal(isTrustedWorkspace(store, 'missing'), false)
+  const missingField = makeStore({ workspaces: [{ id: 'ws1' } as WorkspaceRecord] })
+  assert.equal(isTrustedWorkspace(missingField, 'ws1'), false)
+})
+
 test('chainFor only appends a trusted workspace', () => {
   const store = makeStore()
   assert.equal(chainFor(store, globalScope).length, 1)
   assert.equal(chainFor(store, ws1).length, 2)
   assert.equal(chainFor(store, ws2).length, 1)
+  assert.equal(chainFor(store, { kind: 'workspace', id: 'missing' }).length, 1)
 })
 
 

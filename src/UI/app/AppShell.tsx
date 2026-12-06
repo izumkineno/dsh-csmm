@@ -66,7 +66,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       const confirmed = await confirm({
         title: `信任工作区「${workspace.title}」？`,
         content:
-          '不信任时仍可只读查看全局层；信任后还能读取当前工作区的提示词、技能、MCP 与配置集，并允许插件写入该工作区的 .dsh/ 技能与备份。请只信任你控制的目录。',
+          '信任后插件会读取该工作区的提示词、技能、MCP 与配置集，并把生效组注入 agent。测试 MCP 连接会按需启动本地服务器进程；保存 DSH 技能源会改写 .dsh/skills 中的 SKILL.md，并在 .dsh/<workspace-id>/skill-backups 留备份。未信任时插件只读取全局层。该信任只覆盖本插件，不改变 DSH 原生项目技能与 AGENTS.md 的加载。请只信任你控制的目录。',
         okText: '信任并加载',
         cancelText: '暂不信任',
       })
@@ -82,19 +82,50 @@ export function AppShell({ children }: { children: ReactNode }) {
     })
   }
 
+  const handleRevokeTrust = () => {
+    const target = workspace
+    if (!target?.trusted) return
+    void guard().then(async (ok) => {
+      if (!ok) return
+      const confirmed = await confirm({
+        title: `取消信任工作区「${target.title}」？`,
+        content:
+          '取消后插件只读取全局层：不再读取该工作区的提示词、技能、MCP 与配置集，不再向 agent 注入，也不会在测试连接时启动 MCP 进程或写入技能源文件。当前作用域会切回全局。',
+        okText: '取消信任',
+        cancelText: '保持信任',
+        danger: true,
+      })
+      if (!confirmed) return
+      const result = await queue.run([
+        { type: 'trust.set', workspaceId: target.id, trusted: false },
+      ])
+      if (result.failed.length > 0) {
+        toast.error('取消信任工作区失败：' + result.failed[0].error)
+        return
+      }
+      toast.success('已取消信任，已切回全局作用域')
+      await switchScope({ kind: 'global' })
+    })
+  }
+
   return (
     <div className="csmm-shell">
       <a className="csmm-skip-link" href="#csmm-main">
         跳到主内容
       </a>
-      <TopBar onRefresh={handleRefresh} refreshing={refreshing} />
+      <TopBar
+        onRefresh={handleRefresh}
+        onRevokeTrust={workspace?.trusted ? handleRevokeTrust : undefined}
+        refreshing={refreshing}
+        trustedWorkspaceTitle={workspace?.trusted ? workspace.title : undefined}
+      />
       {untrusted ? (
         <Alert
           className="csmm-trust-banner"
           type="warning"
           showIcon
           title={issueMessage('W_TRUST')}
-          description="未受信任时只读取全局层；当前工作区的提示词、技能、MCP 与配置集都不能新建或编辑，切换作用域前请先信任。"
+          description="未受信任时只读取全局层；当前工作区的提示词、技能、MCP 与配置集不能新建或编辑，也不会注入 agent 或启动 MCP 探测。"
           action={
             <Button size="small" type="primary" loading={queue.pending} onClick={handleTrust}>
               信任此工作区

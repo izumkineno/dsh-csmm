@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { CustomPromptRecord, GroupRecord, McpServerRecord, SectionRecord, SkillPolicyRecord, SkillRecord, StoreDocument } from '../shared/types'
 import { canDisableSkillSource, resolveSkillPolicy } from '../shared/skillPolicy'
-import { winningLayer } from '../shared/resolve'
+import { isTrustedWorkspace, winningLayer } from '../shared/resolve'
 import { isAllowed, sectionAllowlist, toolAllowlist } from '../shared/policy'
 import { globalPaths, workspacePaths } from './paths'
 import { loadSections } from './sections'
@@ -321,10 +321,11 @@ export async function registerAgentTools(
   }
 }
 
-/** 全局与当前工作区停用提示词段名称的并集。 */
+/** 全局与受信任工作区停用提示词段名称的并集。 */
 export function disabledPrompts(target: AgentTarget): Set<string> {
-  const names = new Set<string>(loadStore(globalPaths(target.home)).disabledPrompts ?? [])
-  if (target.workspaceId && target.cwd) {
+  const globalDoc = loadStore(globalPaths(target.home))
+  const names = new Set<string>(globalDoc.disabledPrompts ?? [])
+  if (target.workspaceId && target.cwd && isTrustedWorkspace(globalDoc, target.workspaceId)) {
     try {
       const workspace = loadStore(workspacePaths(target.cwd, target.workspaceId))
       for (const name of workspace.disabledPrompts ?? []) names.add(name)
@@ -366,7 +367,7 @@ function skillPolicyOff(input: {
   try {
     const globalDoc = loadStore(globalPaths(input.home))
     const trusted = input.workspaceId === undefined
-      || globalDoc.workspaces.find((workspace) => workspace.id === input.workspaceId)?.trusted !== false
+      || isTrustedWorkspace(globalDoc, input.workspaceId)
     const workspaceDoc = trusted && input.cwd && input.workspaceId
       ? loadStore(workspacePaths(input.cwd, input.workspaceId))
       : undefined
@@ -407,7 +408,7 @@ export function effectiveView(input: {
   try {
     const globalDoc = loadStore(globalPaths(input.home))
     const trusted = input.workspaceId === undefined
-      || globalDoc.workspaces.find((w) => w.id === input.workspaceId)?.trusted !== false
+      || isTrustedWorkspace(globalDoc, input.workspaceId)
     if (!trusted || !input.cwd || !input.workspaceId) {
       const layer = winningLayer(globalDoc, { kind: 'global' })
       if (!layer.group) return undefined

@@ -17,11 +17,11 @@ function DirtyProbe() {
   return null
 }
 
-function snapshot(revision: number) {
+function snapshot(revision: number, trusted = false) {
   return createSnapshot({
     revision,
     bootstrap: {
-      workspaces: [workspace],
+      workspaces: [{ ...workspace, trusted }],
       sections: [{ name: 'p1', source: 'prompt', tokens: 1, kind: 'section', text: '' }],
       groups: [{ id: 'g1', name: '默认组', scope: { kind: 'global' }, enabled: true, items: [] }],
     },
@@ -155,6 +155,44 @@ describe('AppShell', () => {
       ),
     )
     await waitFor(() => expect(screen.queryByText('当前工作区尚未信任')).not.toBeInTheDocument())
+  }, 60000)
+
+  it('revokes trust from the top bar and switches back to global', async () => {
+    const user = userEvent.setup()
+    const trusted = snapshot(3, true)
+    const revoked = snapshot(4, false)
+    const global = createSnapshot({ revision: 5 })
+    const load = vi.fn(async () => global.bootstrap)
+    const snapshotFn = vi
+      .fn()
+      .mockResolvedValueOnce(trusted)
+      .mockResolvedValueOnce(revoked)
+      .mockResolvedValueOnce(global)
+    const send = vi.fn(async () => undefined)
+    const host = createFakePanelHost({
+      load: load as PanelHost['load'],
+      snapshot: snapshotFn as PanelHost['snapshot'],
+      send: send as PanelHost['send'],
+    })
+    render(
+      <AppProviders host={host} initialState={createAppStateFromSnapshot(trusted)}>
+        <NextApp />
+      </AppProviders>,
+    )
+
+    await user.click(screen.getByText('工作区一'))
+    const topbar = screen.getByText('提示词、技能与 MCP').closest('header')
+    if (!topbar) throw new Error('topbar not found')
+    await user.click(await within(topbar).findByRole('button', { name: '取消信任当前工作区' }))
+    await user.click(await screen.findByRole('button', { name: '取消信任' }))
+    await waitFor(() =>
+      expect(send).toHaveBeenCalledWith(
+        { type: 'trust.set', workspaceId: 'w1', trusted: false },
+        'E:/w1',
+      ),
+    )
+    await waitFor(() => expect(load).toHaveBeenNthCalledWith(3, { kind: 'global' }, undefined))
+    expect(screen.queryByRole('button', { name: '取消信任当前工作区' })).not.toBeInTheDocument()
   }, 60000)
 
   it('asks before refreshing when a page has unsaved changes', async () => {

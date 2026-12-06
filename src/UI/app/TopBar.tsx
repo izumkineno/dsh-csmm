@@ -9,9 +9,17 @@ import { useSession, useSessionSelector } from './state/StateContext'
 export interface TopBarProps {
   refreshing: boolean
   onRefresh: () => void
+  /** 当前作用域是已信任工作区时，顶栏显示取消信任入口。 */
+  trustedWorkspaceTitle?: string
+  onRevokeTrust?: () => void
 }
 
-export function TopBar({ refreshing, onRefresh }: TopBarProps) {
+export function TopBar({
+  refreshing,
+  onRefresh,
+  trustedWorkspaceTitle,
+  onRevokeTrust,
+}: TopBarProps) {
   const session = useSession()
   const copy = useSessionSelector(selectCopy)
   const label = scopeLabel(session.scope, session.workspaces)
@@ -30,6 +38,21 @@ export function TopBar({ refreshing, onRefresh }: TopBarProps) {
         {appTag ? <Tag color="processing">{appTag}</Tag> : null}
       </div>
       <div className="csmm-topbar-actions">
+        {trustedWorkspaceTitle && onRevokeTrust ? (
+          <Tooltip
+            title={`「${trustedWorkspaceTitle}」已信任；取消后只读取全局层，不再注入该工作区配置或探测其 MCP`}
+          >
+            <Button
+              aria-label="取消信任当前工作区"
+              danger
+              onClick={onRevokeTrust}
+              size="small"
+              type="text"
+            >
+              取消信任
+            </Button>
+          </Tooltip>
+        ) : null}
         <Button icon={<ReloadOutlined />} loading={refreshing} onClick={onRefresh}>
           刷新
         </Button>
