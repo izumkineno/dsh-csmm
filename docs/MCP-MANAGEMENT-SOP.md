@@ -19,7 +19,7 @@ npm run smoke:mcp
 | 命令                 | 期望                                                                                                         |
 | -------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `npm run test:host`  | 180 pass / 0 fail；其中 `tests/host/mcp/*.test.ts` 17 条                                                     |
-| `npx vitest run ...` | 6 files / 56 tests pass：serverForm 10、commands 6、selectors 8、mcp state 5、McpPage.identity 6、McpPage 21 |
+| `npx vitest run ...` | 6 files / 55 tests pass：serverForm 10、commands 5、selectors 8、mcp state 5、McpPage.identity 6、McpPage 21 |
 | `npm run smoke:mcp`  | exit 0；stdio 与 http 均为 `status: "connected"`，工具含 `echo`                                              |
 
 发布前再跑一次完整门禁：
@@ -109,6 +109,6 @@ Remove-Item -Recurse -Force .omd/tmp-mcp-smoke -ErrorAction SilentlyContinue
 
 ## 7. 本次基线（2026-12-06）
 
-- Host MCP：17/17；UI MCP：6 files / 56 tests。
+- Host MCP：17/17；UI MCP：6 files / 55 tests。
 - `npm run smoke:mcp`：stdio connected（csmm-smoke-stdio，echo，282ms，protocolVersion null）；http connected（csmm-smoke-http，echo，34ms，protocolVersion 2025-11-25）。
 - 手工 UI 清单尚未由本 SOP 执行者在真实宿主逐条签字；首次执行请注明“首次执行”。

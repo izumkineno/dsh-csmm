@@ -5,12 +5,12 @@ MCP 配置管理器（v4 收窄版）。只做配置、真实探测与工具白�
 ## 路径与导出
 
 - 页面：`src/UI/features/mcp/McpPage.tsx`，具名导出 `McpPage`，无 props。
-- 列表行：`McpList.tsx`，导出 `McpRow`、`McpRowProps`。
-- 详情：`McpDetail.tsx`，导出 `McpDetail`、`McpDetailProps`。
-- 状态卡：`McpStatusCard.tsx`，导出 `McpStatusCard`、`McpStatusCardProps`。
-- 探测面板：`ProbePanel.tsx`，导出 `ProbePanel`、`ProbePanelProps`。
-- 工具管理：`McpTools.tsx`，导出 `McpTools`、`McpToolsProps`。
-- 表单：`ServerFormModal.tsx`，导出 `ServerFormModal`、`ServerFormProps`。
+- 列表行：`McpList.tsx`，导出 `McpRow`。
+- 详情：`McpDetail.tsx`，导出 `McpDetail`。
+- 状态卡：`McpStatusCard.tsx`，导出 `McpStatusCard`。
+- 探测面板：`ProbePanel.tsx`，导出 `ProbePanel`。
+- 工具管理：`McpTools.tsx`，导出 `McpTools`。
+- 表单：`ServerFormModal.tsx`，导出 `ServerFormModal`。
 - 纯函数：`serverForm.ts`（表单模型与校验）、`selectors.ts`（分组/选中/工具/健康/探测）、`scope.ts`（serverKey 作用域辅助）、`commands.ts`（CommandInput 构造与脱敏）、`errors.ts`（错误码文案）。
 - 页面状态：`state.ts` 的 `McpState`、`createInitialMcpState`；action 定义在 `src/UI/app/state/types.ts`，reducer 分支在 `src/UI/app/state/reducer.ts`。
 
@@ -128,10 +128,10 @@ const badge = healthBadge(healthState(entry, probe, testing))
 - `tests/UI/features/mcp/serverForm.test.ts`（10 条）：默认值、名称规则与重复、编辑回填不回显密钥、stdio/http 必填、键重复、trim 与 secret 删除、bearer 去重。
 - `tests/UI/features/mcp/commands.test.ts`（5 条）：`mcp.save` secrets 边界、toggle/delete 作用域、`mcp.tools` 全量、地址回退与脱敏。
 - `tests/UI/features/mcp/selectors.test.ts`（8 条）：分组、按 serverKey 选中、工具搜索/计数、探测状态、五态徽标、探测覆盖健康视图、来源徽标、地址回退。
-- `tests/UI/features/mcp/McpPage.test.tsx`（18 条）：列表与 keyed 详情、编辑保存、焦点归还、真实探测成功（协议/服务器/工具数/耗时 + 工具描述与勾选保存）、配置变更后旧探测失效、取消已保存工具时保留探测草稿、停用不探测、失败错误码与重试、启停、继承删除写全局、脱敏原文（列表/详情不含原始 URL）、配置集跳转、工具保存、新建、列表 loading/error+retry/空态、窄宽抽屉。
+- `tests/UI/features/mcp/McpPage.test.tsx`（21 条）：列表与 keyed 详情、编辑保存、焦点归还、真实探测成功（协议/服务器/工具数/耗时 + 工具描述与勾选保存）、配置变更后旧探测失效、取消已保存工具时保留探测草稿、停用不探测、失败错误码与重试、启停、继承删除写全局、脱敏原文（列表/详情不含原始 URL）、配置集跳转、工具保存、新建、列表 loading/error+retry/空态、窄宽抽屉。
 - `tests/UI/features/mcp/McpPage.identity.test.tsx`（6 条）：同名全局/工作区各一行、各自写回源作用域、配置集按生效记录归属、切换作用域后迟到探测丢弃、继承记录编辑写全局、显式复制到工作区。
 - `tests/UI/app/state/mcp.test.ts`（5 条）：keyed 草稿/脏标记、探测 requestId 守卫、保存清理、作用域切换重置。
-- 本页相关合计 52 条；`npm run typecheck`、`npm run test:next`、`npm run format:check`、`npm run build` 必须通过。
+- 本页相关合计 55 条；`npm run typecheck`、`npm run test:next`、`npm run format:check`、`npm run build` 必须通过。
 
 ## 变更记录
 
