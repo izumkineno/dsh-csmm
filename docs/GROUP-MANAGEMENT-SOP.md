@@ -16,7 +16,7 @@ npm run verify
 
 | 命令                                                              | 期望                                                                                   |
 | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| npm run test:host                                                 | 0 fail（当前 189 pass；以实际命令输出为准）                                            |
+| npm run test:host                                                 | 0 fail（当前 192 pass；以实际命令输出为准）                                            |
 | npx vitest run tests/UI/features/groups tests/UI/features/preview | 0 fail；6 files / 41 tests：groups 3 文件（GroupsPage 29、selectors 4、commands 2）、preview 3 文件 12；含 reducer 用例共 42 |
 | npm run verify                                                    | exit 0；发布前必须跑                                                                   |
 
@@ -81,7 +81,7 @@ npx tsx --test tests/host/service.test.ts tests/host/materialize.test.ts tests/h
 
 ## 7. 本次基线（2026-12-06）
 
-- Host：0 fail（当前 189 pass）。
+- Host：0 fail（当前 192 pass）。
 - 配置集 UI：6 files / 41 tests；含 reducer 1 条共 42。
 - 结果级抽检（允许 BLOCKED）：在真实宿主把空组设为生效并开新会话，确认只有运行上下文与插件自身提示词保留；宿主不可达时标 BLOCKED。
 - npm run verify：exit 0。

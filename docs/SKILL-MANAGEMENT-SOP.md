@@ -16,7 +16,7 @@ npm run verify
 
 | 命令                                    | 期望                                                                                                                                  |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| npm run test:host                       | 0 fail（当前 189 pass；以实际命令输出为准）                                                                                           |
+| npm run test:host                       | 0 fail（当前 192 pass；以实际命令输出为准）                                                                                           |
 | npx vitest run tests/UI/features/skills | 7 files / 72 tests pass：selectors 6、commands 3、SkillEditor 4、importSkills 11、SkillSourceEditor 9、SkillBackups 10、SkillsPage 29 |
 | npm run verify                          | exit 0；发布前必须跑                                                                                                                  |
 
@@ -82,7 +82,7 @@ npx tsx --test tests/host/service.test.ts tests/host/skillPolicy.test.ts tests/h
 
 ## 7. 本次基线（2026-12-06）
 
-- Host：0 fail（当前 189 pass）。
+- Host：0 fail（当前 192 pass）。
 - 结果级抽检（允许 BLOCKED）：在真实宿主停用一个 DSH 技能并观察存活的 agent 是否即时重注册；无法观察时标 BLOCKED。
 - 技能 UI：7 files / 72 tests；INDEX 含 reducer 2 条，共 74。
 - npm run verify：exit 0。

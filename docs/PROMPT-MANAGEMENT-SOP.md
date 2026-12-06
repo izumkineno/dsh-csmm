@@ -16,7 +16,7 @@ npm run verify
 
 | 命令                                     | 期望                                                                            |
 | ---------------------------------------- | ------------------------------------------------------------------------------- |
-| npm run test:host                        | 0 fail（当前 189 pass；以实际命令输出为准）                                     |
+| npm run test:host                        | 0 fail（当前 192 pass；以实际命令输出为准）                                     |
 | npx vitest run tests/UI/features/prompts | 0 fail；文件清单：selectors、customPrompt、commands、PromptsPage（共 4 files / 18 tests） |
 | npm run verify                           | exit 0；发布前必须跑                                                            |
 
@@ -78,7 +78,7 @@ UI 只编辑自定义段；“启用/停用”自定义段走 custom.toggle，�
 
 ## 7. 本次基线（2026-12-06）
 
-- Host：0 fail（当前 189 pass）。
+- Host：0 fail（当前 192 pass）。
 - 提示词 UI：4 files / 18 tests。
 - npm run verify：exit 0。
 - 手工 UI 清单尚未由本 SOP 执行者在真实宿主逐条签字；首次执行请注明“首次执行”。

@@ -18,7 +18,7 @@ npm run smoke:mcp
 
 | 命令                 | 期望                                                                                                         |
 | -------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `npm run test:host`  | 0 fail（当前 189 pass；以实际命令输出为准）；其中 `tests/host/mcp/*.test.ts` 17 条                         |
+| `npm run test:host`  | 0 fail（当前 192 pass；以实际命令输出为准）；其中 `tests/host/mcp/*.test.ts` 17 条                         |
 | `npx vitest run ...` | 6 files / 55 tests pass：serverForm 10、commands 5、selectors 8、mcp state 5、McpPage.identity 6、McpPage 21 |
 | `npm run smoke:mcp`  | exit 0；stdio 与 http 均为 `status: "connected"`，工具含 `echo`                                              |
 

@@ -258,14 +258,14 @@
       "symbol": "effectiveView",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 402,
+      "line": 403,
       "exported": true
     },
     {
       "symbol": "renderAgentPrompt",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 431,
+      "line": 432,
       "exported": true
     },
     {
@@ -2414,7 +2414,7 @@
       "symbol": "TopBar",
       "kind": "function",
       "file": "src/UI/app/TopBar.tsx",
-      "line": 14,
+      "line": 17,
       "exported": true
     },
     {
@@ -3639,91 +3639,91 @@
       "symbol": "selectDshSkillRows",
       "kind": "function",
       "file": "src/UI/features/skills/selectors.ts",
-      "line": 136,
+      "line": 138,
       "exported": true
     },
     {
       "symbol": "selectSkillCounts",
       "kind": "function",
       "file": "src/UI/features/skills/selectors.ts",
-      "line": 189,
+      "line": 191,
       "exported": true
     },
     {
       "symbol": "selectSkillGroups",
       "kind": "function",
       "file": "src/UI/features/skills/selectors.ts",
-      "line": 198,
+      "line": 200,
       "exported": true
     },
     {
       "symbol": "firstSkillSelection",
       "kind": "function",
       "file": "src/UI/features/skills/selectors.ts",
-      "line": 221,
+      "line": 223,
       "exported": true
     },
     {
       "symbol": "selectGroupsUsingSkill",
       "kind": "function",
       "file": "src/UI/features/skills/selectors.ts",
-      "line": 229,
+      "line": 231,
       "exported": true
     },
     {
       "symbol": "selectDshPolicyActions",
       "kind": "function",
       "file": "src/UI/features/skills/selectors.ts",
-      "line": 235,
+      "line": 237,
       "exported": true
     },
     {
       "symbol": "selectPolicyStatusLabel",
       "kind": "function",
       "file": "src/UI/features/skills/selectors.ts",
-      "line": 245,
+      "line": 247,
       "exported": true
     },
     {
       "symbol": "selectDshInvocationLabel",
       "kind": "function",
       "file": "src/UI/features/skills/selectors.ts",
-      "line": 255,
+      "line": 257,
       "exported": true
     },
     {
       "symbol": "selectDshSourceLabel",
       "kind": "function",
       "file": "src/UI/features/skills/selectors.ts",
-      "line": 260,
+      "line": 262,
       "exported": true
     },
     {
       "symbol": "buildSkillDraft",
       "kind": "function",
       "file": "src/UI/features/skills/selectors.ts",
-      "line": 265,
+      "line": 267,
       "exported": true
     },
     {
       "symbol": "skillDraftDirty",
       "kind": "function",
       "file": "src/UI/features/skills/selectors.ts",
-      "line": 275,
+      "line": 277,
       "exported": true
     },
     {
       "symbol": "skillFilePreview",
       "kind": "function",
       "file": "src/UI/features/skills/selectors.ts",
-      "line": 286,
+      "line": 288,
       "exported": true
     },
     {
       "symbol": "skillRecordFromDraft",
       "kind": "function",
       "file": "src/UI/features/skills/selectors.ts",
-      "line": 295,
+      "line": 297,
       "exported": true
     },
     {
