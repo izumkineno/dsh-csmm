@@ -159,7 +159,7 @@ DSH 详情页的源文件 Tab 直接挂载编辑器：
 - `tests/UI/features/skills/SkillsPage.test.tsx`（29）：列表/详情/正文加载与配置集、策略保存/失败、作用域迟到丢弃、正文失败重试、窄宽 Drawer、编辑保存/失败保留、Ctrl+S、还原、继承默认覆盖、显式全局保存、删除/取消/失败、同名 DSH 回退、复制、启停、超字节拒绝、正文缺失禁用编辑；DSH 详情切源文件 Tab 并保存；导入成功/部分失败/未受信任/取消、无本层组新建、工作区本层组追加、继承全局组不追加、新建与追加失败重试。
 - `tests/UI/features/skills/importSkills.test.ts`（11）：无 frontmatter、引号与调用策略、zip/非 md、同显示名与同 ASCII 名跳过、中文唯一 ASCII、来源大小与解析后超限、目录优先 SKILL.md 与歧义目录、仅比较目标作用域、逐文件读取失败。
 - `tests/UI/app/state/reducer.test.ts`（2 条技能相关）：作用域切换清空技能选中与 DSH 详情缓存；技能草稿按名保留/清理。
-- 技能页相关合计 74 条（WP4.1 14 + WP4.2 S1 19 + WP4.2 S2 20 + WP4.3 S3 8 + S4 12 + 窄宽抽屉回归 1）；全套见 `npm run test:next`（MCP 收窄后 50 files / 296 tests）。
+- 技能页相关合计 74 条（WP4.1 14 + WP4.2 S1 19 + WP4.2 S2 20 + WP4.3 S3 8 + S4 12 + 窄宽抽屉回归 1）；全套见 `npm run test:next`（MCP 收窄后 50 files / 297 tests）。
 
 ## 变更记录
 
