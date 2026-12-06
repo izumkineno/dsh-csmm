@@ -3,7 +3,7 @@ import { formatHostError } from '../../../../src/UI/shared/lib/errors'
 
 const KNOWN_CODES: Array<[string, string]> = [
   ['E_REVISION', '数据已更新请重试'],
-  ['E_LOCKED', '存储锁被占用或残留；稍后重试，或打开顶部「存储锁」检查'],
+  ['E_LOCKED', '存储锁被占用或残留；稍后重试，或到配置集页工具栏打开「存储锁」检查'],
   ['E_TRUST', '先信任工作区'],
   ['E_WORKSPACE_UNTRUSTED', '先信任工作区'],
   ['E_SKILL_CONFLICT', '源文件已在磁盘上变化请重新载入'],
@@ -22,7 +22,7 @@ describe('formatHostError', () => {
 
   it('translates known codes and keeps the code visible', () => {
     expect(formatHostError({ code: 'E_LOCKED', message: 'storage busy' })).toBe(
-      '存储锁被占用或残留；稍后重试，或打开顶部「存储锁」检查（E_LOCKED）',
+      '存储锁被占用或残留；稍后重试，或到配置集页工具栏打开「存储锁」检查（E_LOCKED）',
     )
     expect(formatHostError('E_TRUST')).toBe('先信任工作区（E_TRUST）')
   })

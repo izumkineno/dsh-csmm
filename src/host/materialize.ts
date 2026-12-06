@@ -76,6 +76,8 @@ export interface MaterializeOptions {
   home?: string
   cwd?: string
   workspaceRegistry?: WorkspaceRegistryLike
+  /** 工具白名单无法注册时的可见诊断入口；不得静默放行。 */
+  onToolRestrictionFailure?: (message: string) => void
 }
 
 export const SECTION_NAME = 'dsh-csmm:prompts'
@@ -285,8 +287,14 @@ export async function registerAgentTools(
 ): Promise<(() => void) | undefined> {
   const target = await resolveAgentTarget(agent, options)
   if (!target) return undefined
+  const report = (message: string): void => {
+    options.onToolRestrictionFailure?.(message)
+  }
   const tools = agent.ctx?.tools
-  if (!tools || typeof tools.restrict !== 'function') return undefined
+  if (!tools || typeof tools.restrict !== 'function') {
+    report('宿主没有提供 tools.restrict，工具白名单未注册，agent 仍可看到全部工具')
+    return undefined
+  }
   try {
     const view = effectiveView(target)
     const allow = toolAllowlist(view?.group)
@@ -298,11 +306,17 @@ export async function registerAgentTools(
       // 回退到失败关闭的空允许列表。
       try {
         return tools.restrict({ allow: [] })
-      } catch {
+      } catch (error) {
+        report(
+          '工具白名单注册失败（允许列表与空列表都被拒绝）：' +
+            String(error) +
+            '；agent 仍可看到全部工具，请检查配置集里的工具名称',
+        )
         return undefined
       }
     }
-  } catch {
+  } catch (error) {
+    report('解析生效配置集失败，工具白名单未注册：' + String(error))
     return undefined
   }
 }

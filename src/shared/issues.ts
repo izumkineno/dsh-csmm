@@ -38,7 +38,7 @@ const ISSUES = {
   E_LOCKED: {
     severity: 'error',
     httpStatus: 423,
-    message: '存储锁被占用或残留；稍后重试，或打开顶部「存储锁」检查',
+    message: '存储锁被占用或残留；稍后重试，或到配置集页工具栏打开「存储锁」检查',
     retryable: true,
   },
   E_MCP_AUTH: {

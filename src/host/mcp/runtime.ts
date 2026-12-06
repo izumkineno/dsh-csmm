@@ -12,7 +12,7 @@ import type {
 import { serverKey } from '../../shared/types'
 import { isTrustedWorkspace, sameScope } from '../../shared/resolve'
 import { McpRuntimeError, toMcpRuntimeError } from './errors'
-import { probeServer } from './probe'
+import { probeServer, untrustedProbeOutcome } from './probe'
 import type { McpBackend, McpRuntimeDeps, McpRuntimeDoc } from './types'
 import { createSdkBackend } from './backends/sdk'
 
@@ -39,6 +39,8 @@ export class McpRuntime {
   private readonly now: () => number
   private readonly entries = new Map<string, Entry>()
   private readonly pending = new Map<string, Promise<McpProbeOutcome>>()
+  private readonly pendingEpoch = new Map<string, number>()
+  private readonly epochs = new Map<string, number>()
   private docs: McpRuntimeDoc[] = []
   private revision = 0
   private loading: Promise<void> | null = null
@@ -58,6 +60,8 @@ export class McpRuntime {
     this.entries.clear()
     this.docs = []
     this.pending.clear()
+    this.pendingEpoch.clear()
+    this.epochs.clear()
     this.revision += 1
   }
 
@@ -99,19 +103,24 @@ export class McpRuntime {
       throw new McpRuntimeError('E_MCP_NOT_FOUND', '未找到 MCP 服务器：' + name)
     }
     const key = serverKey(server, server.name)
+    const epoch = this.epochOf(key)
     const running = this.pending.get(key)
-    if (running) return running
+    if (running && this.pendingEpoch.get(key) === epoch) return running
     const current = this.entries.get(key)
     this.setHealth(key, {
       ...(current?.health ?? { toolCount: 0 }),
       health: 'probing',
     })
-    const task = this.runProbe(key, server, this.isTrusted(server))
+    const task = this.runProbe(key, server, this.isTrusted(server), epoch)
     this.pending.set(key, task)
+    this.pendingEpoch.set(key, epoch)
     try {
       return await task
     } finally {
-      this.pending.delete(key)
+      if (this.pending.get(key) === task) {
+        this.pending.delete(key)
+        this.pendingEpoch.delete(key)
+      }
     }
   }
 
@@ -119,15 +128,21 @@ export class McpRuntime {
     key: string,
     server: McpServerRecord,
     trusted: boolean,
+    epoch: number,
   ): Promise<McpProbeOutcome> {
     const at = this.now()
+    if (!trusted) {
+      const outcome = untrustedProbeOutcome(server)
+      this.recordFailure(key, new McpRuntimeError(outcome.code!, outcome.message), at, epoch)
+      return outcome
+    }
     let secrets: ServerSecrets
     try {
       secrets = await this.deps.loadSecrets(server)
     } catch (error) {
       // 抛出的错误可能包含密钥材料；绝不把其细节回显到运行时错误中。
       const wrapped = new McpRuntimeError('E_MCP_SECRET', '读取 MCP 密钥失败', { cause: error })
-      this.recordFailure(key, wrapped, at)
+      this.recordFailure(key, wrapped, at, epoch)
       throw wrapped
     }
     try {
@@ -139,23 +154,25 @@ export class McpRuntime {
         now: this.now,
       })
       const disabled = server.enabled === false
-      if (outcome.status === 'connected') {
-        this.setHealth(key, {
-          health: disabled ? 'disabled' : 'ready',
-          lastProbeAt: at,
-          toolCount: outcome.toolCount,
-        })
-      } else {
-        this.setHealth(key, {
-          health: disabled ? 'disabled' : 'error',
-          lastProbeAt: at,
-          toolCount: outcome.toolCount,
-          lastError: {
-            code: outcome.code ?? 'E_MCP_TRANSPORT',
-            message: outcome.message,
-            at,
-          },
-        })
+      if (this.epochOf(key) === epoch) {
+        if (outcome.status === 'connected') {
+          this.setHealth(key, {
+            health: disabled ? 'disabled' : 'ready',
+            lastProbeAt: at,
+            toolCount: outcome.toolCount,
+          })
+        } else {
+          this.setHealth(key, {
+            health: disabled ? 'disabled' : 'error',
+            lastProbeAt: at,
+            toolCount: outcome.toolCount,
+            lastError: {
+              code: outcome.code ?? 'E_MCP_TRANSPORT',
+              message: outcome.message,
+              at,
+            },
+          })
+        }
       }
       return outcome
     } catch (error) {
@@ -164,12 +181,18 @@ export class McpRuntime {
         'E_MCP_TRANSPORT',
         '连接 MCP 服务器失败',
       )
-      this.recordFailure(key, runtimeError, at)
+      this.recordFailure(key, runtimeError, at, epoch)
       throw runtimeError
     }
   }
 
-  private recordFailure(key: string, error: McpRuntimeError, at: number): void {
+  private recordFailure(
+    key: string,
+    error: McpRuntimeError,
+    at: number,
+    epoch: number,
+  ): void {
+    if (this.epochOf(key) !== epoch) return
     const entry = this.entries.get(key)
     this.setHealth(key, {
       health: entry?.server.enabled === false ? 'disabled' : 'error',
@@ -231,6 +254,7 @@ export class McpRuntime {
     for (const [key, entry] of this.entries) {
       if (entry.server.name !== name) continue
       if (!sameScope(serverScopeOf(entry.server), scope)) continue
+      this.bumpEpoch(key)
       this.entries.delete(key)
       changed = true
     }
@@ -241,11 +265,20 @@ export class McpRuntime {
     for (const [key, entry] of this.entries) {
       if (entry.server.name !== name) continue
       if (!sameScope(serverScopeOf(entry.server), scope)) continue
+      this.bumpEpoch(key)
       this.setHealth(key, {
         health: entry.server.enabled === false ? 'disabled' : 'unknown',
         toolCount: 0,
       })
     }
+  }
+
+  private epochOf(key: string): number {
+    return this.epochs.get(key) ?? 0
+  }
+
+  private bumpEpoch(key: string): void {
+    this.epochs.set(key, this.epochOf(key) + 1)
   }
 
   private setHealth(key: string, health: McpHealthState): void {

@@ -386,6 +386,54 @@ test('a rejected allowlist falls back to denying every tool', async () => {
   assert.deepEqual(calls, [{ allow: ['stale-tool'] }, { allow: [] }])
   assert.equal(typeof dispose, 'function')
 })
+test('a second restriction failure is reported instead of silently allowing every tool', async () => {
+  const home = tempDir('csmm-tools-')
+  const doc = globalStore([], true)
+  doc.groups[0].items = [{ kind: 'tool', name: 'stale-tool' }]
+  saveStore(globalPaths(home), doc)
+
+  const calls: Array<{ allow?: string[]; deny?: string[] }> = []
+  let reported = ''
+  const agent = agentAt(tempDir('csmm-cwd-'), new FakeSystemPrompt())
+  agent.ctx = {
+    ...agent.ctx,
+    tools: {
+      restrict: (filter) => {
+        calls.push(filter)
+        throw new Error('restrict unavailable')
+      },
+    },
+  }
+  const dispose = await registerAgentTools(agent, {
+    home,
+    onToolRestrictionFailure: (message) => {
+      reported = message
+    },
+  })
+  assert.equal(dispose, undefined)
+  assert.deepEqual(calls, [{ allow: ['stale-tool'] }, { allow: [] }])
+  assert.match(reported, /工具白名单注册失败/)
+})
+
+test('a host without tools.restrict is reported when a group is active', async () => {
+  const home = tempDir('csmm-tools-')
+  const doc = globalStore([], true)
+  doc.groups[0].items = [{ kind: 'tool', name: 'grep' }]
+  saveStore(globalPaths(home), doc)
+
+  let reported = ''
+  const agent = agentAt(tempDir('csmm-cwd-'), new FakeSystemPrompt())
+  agent.ctx = { ...agent.ctx, tools: undefined }
+  const dispose = await registerAgentTools(agent, {
+    home,
+    onToolRestrictionFailure: (message) => {
+      reported = message
+    },
+  })
+  assert.equal(dispose, undefined)
+  assert.match(reported, /没有提供 tools\.restrict/)
+})
+
 test('no effective group leaves the tool set untouched', async () => {
   const home = tempDir('csmm-tools-')
   const doc = globalStore([], true)

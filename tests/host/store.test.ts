@@ -114,6 +114,15 @@ test('lock owned by a live process is not cleared', () => {
   assert.equal(fs.existsSync(lock), true)
 })
 
+test('stale lock from a reused pid is cleared when it predates this process', () => {
+  const root = tempRoot()
+  const lock = path.join(root, 'reused.lock')
+  fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, at: '2020-01-01T00:00:00.000Z' }))
+
+  assert.equal(withFileLock(lock, () => 'recovered'), 'recovered')
+  assert.equal(fs.existsSync(lock), false)
+})
+
 test('inspectStoreLock reports absent and clear returns cleared=false', () => {
   const root = tempRoot()
   const paths = { lock: path.join(root, 'missing.lock') }

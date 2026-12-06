@@ -131,7 +131,13 @@ export function apply(ctx: HostContext): void {
       void (async () => {
         try {
           const cwd = sessions?.get?.(String(agent.id))?.header?.cwd
-          const options = { home, cwd, workspaceRegistry }
+          const options = {
+            home,
+            cwd,
+            workspaceRegistry,
+            onToolRestrictionFailure: (message: string) =>
+              hostLogger.error('agent.tool_restriction_failed', message),
+          }
           const disposers = await Promise.all([
             registerAgentPrompts(agent, options).catch(() => undefined),
             registerAgentSkills(agent, options).catch(() => undefined),

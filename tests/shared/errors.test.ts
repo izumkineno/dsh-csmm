@@ -12,7 +12,7 @@ test('formatHostError maps a known code to its actionable phrase', () => {
 test('formatHostError extracts a code from an error message', () => {
   assert.equal(
     formatHostError(new Error('写入失败 E_LOCKED')),
-    '存储锁被占用或残留；稍后重试，或打开顶部「存储锁」检查（E_LOCKED）',
+    '存储锁被占用或残留；稍后重试，或到配置集页工具栏打开「存储锁」检查（E_LOCKED）',
   )
 })
 

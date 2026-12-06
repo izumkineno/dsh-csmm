@@ -19,6 +19,19 @@ interface ProbeRequest {
   now?: () => number
 }
 
+/** 未受信任工作区的统一结果：不启动进程、不读取密钥。 */
+export function untrustedProbeOutcome(server: McpServerRecord): McpProbeOutcome {
+  return {
+    status: 'error',
+    code: 'E_MCP_WORKSPACE_UNTRUSTED',
+    message: '未受信任的工作区不允许探测 MCP 服务器',
+    toast: '请先信任当前工作区',
+    toolCount: 0,
+    tools: configuredTools(server),
+    latencyMs: 0,
+  }
+}
+
 /** 运行一次探测并规范化结果；每条消息都会擦除密钥。 */
 export async function probeServer(request: ProbeRequest): Promise<McpProbeOutcome> {
   const now = request.now ?? Date.now
@@ -28,16 +41,8 @@ export async function probeServer(request: ProbeRequest): Promise<McpProbeOutcom
     ...Object.values(request.secrets.env),
     ...Object.values(request.secrets.headers),
   ]
-  if (request.server.transport === 'stdio' && !request.trusted) {
-    return {
-      status: 'error',
-      code: 'E_MCP_WORKSPACE_UNTRUSTED',
-      message: '未受信任的工作区不允许启动 stdio MCP 服务器',
-      toast: '请先信任当前工作区',
-      toolCount: 0,
-      tools: configured,
-      latencyMs: 0,
-    }
+  if (!request.trusted) {
+    return untrustedProbeOutcome(request.server)
   }
   try {
     const report = await request.backend.probe(request.server, request.secrets, { now })

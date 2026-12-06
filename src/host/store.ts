@@ -12,6 +12,9 @@ import type {
 import type { ScopePaths } from './paths'
 import { AppError } from '../shared/lib/errors'
 
+/** 本进程当前持有的锁文件；用于区分“自己正持有”与“同 PID 的残留锁”。 */
+const heldLockFiles = new Set<string>()
+
 export type StoreErrorCode =
   | 'E_SCHEMA'
   | 'E_PARSE'
@@ -286,19 +289,28 @@ function clearStaleLock(lockFile: string): boolean {
   } catch (error) {
     return (error as NodeJS.ErrnoException).code === 'ENOENT'
   }
-  let parsed: { pid?: unknown }
+  let parsed: { pid?: unknown; at?: unknown }
   try {
-    parsed = JSON.parse(raw) as { pid?: unknown }
+    parsed = JSON.parse(raw) as { pid?: unknown; at?: unknown }
   } catch {
     return false
   }
   const pid = typeof parsed.pid === 'number' ? parsed.pid : Number.NaN
-  if (!Number.isSafeInteger(pid) || pid <= 0 || pid === process.pid) return false
-  try {
-    process.kill(pid, 0)
-    return false
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ESRCH') return false
+  if (!Number.isSafeInteger(pid) || pid <= 0) return false
+  if (pid === process.pid) {
+    // 同 PID 可能是本进程正在持锁，也可能是崩溃后 PID 被系统复用留下的残留锁。
+    // 本进程登记过的锁直接算持有；未登记时再看锁的创建时间是否早于本进程启动。
+    if (heldLockFiles.has(lockFile)) return false
+    const createdAt = typeof parsed.at === 'string' ? Date.parse(parsed.at) : Number.NaN
+    const processStartedAt = Date.now() - process.uptime() * 1000
+    if (!Number.isFinite(createdAt) || createdAt > processStartedAt - 5000) return false
+  } else {
+    try {
+      process.kill(pid, 0)
+      return false
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ESRCH') return false
+    }
   }
   try {
     fs.unlinkSync(lockFile)
@@ -334,10 +346,12 @@ function acquireFileLock(lockFile: string): () => void {
   } finally {
     fs.closeSync(fd)
   }
+  heldLockFiles.add(lockFile)
   let released = false
   return () => {
     if (released) return
     released = true
+    heldLockFiles.delete(lockFile)
     try {
       fs.unlinkSync(lockFile)
     } catch {
