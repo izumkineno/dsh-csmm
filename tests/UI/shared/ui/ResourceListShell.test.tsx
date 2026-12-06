@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,19 +17,32 @@ function Harness({
   error = null,
   onRetry,
   emptyGroups = false,
+  mixedEmpty = false,
+  emptyAction,
 }: {
   initialKeys?: string[]
   loading?: boolean
   error?: string | null
   onRetry?: () => void
   emptyGroups?: boolean
+  mixedEmpty?: boolean
+  emptyAction?: ReactNode
 }) {
   const [query, setQuery] = useState('')
   const [activeKey, setActiveKey] = useState(initialKeys)
   return (
     <ResourceListShell
       title="测试资源"
-      groups={emptyGroups ? [] : groups}
+      groups={
+        emptyGroups
+          ? []
+          : mixedEmpty
+            ? [
+                { key: 'a', label: '组 A', items: ['A1'] },
+                { key: 'b', label: '组 B', items: [] },
+              ]
+            : groups
+      }
       query={query}
       onQueryChange={setQuery}
       activeKey={activeKey}
@@ -39,6 +52,7 @@ function Harness({
       error={error}
       onRetry={onRetry}
       emptyText="没有资源"
+      emptyAction={emptyAction}
       storageKey={STORAGE_KEY}
     />
   )
@@ -137,5 +151,15 @@ describe('ResourceListShell', () => {
 
     rerender(<Harness emptyGroups />)
     expect(screen.getByText('没有资源')).toBeInTheDocument()
+  })
+
+  it('shows the empty action once only when every group is empty', () => {
+    const action = <button type="button">新建资源</button>
+    const { rerender } = render(<Harness mixedEmpty emptyAction={action} />)
+    expect(screen.queryByRole('button', { name: '新建资源' })).not.toBeInTheDocument()
+    expect(screen.getByText('本组暂无条目')).toBeInTheDocument()
+
+    rerender(<Harness emptyGroups emptyAction={action} />)
+    expect(screen.getAllByRole('button', { name: '新建资源' })).toHaveLength(1)
   })
 })

@@ -58,6 +58,7 @@ export function ResourceListShell<T>({
   }, [activeKey, onActiveKeyChange, storedKeys])
 
   const searching = query.trim().length > 0
+  const allEmpty = groups.every((group) => group.items.length === 0)
   const effectiveActiveKey = searching ? groups.map((group) => group.key) : activeKey
 
   const items = useMemo(
@@ -83,12 +84,8 @@ export function ResourceListShell<T>({
         ) : (
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={
-              searching ? '没有匹配的条目' : groups.length > 1 ? '本组暂无条目' : emptyText
-            }
-          >
-            {searching ? undefined : emptyAction}
-          </Empty>
+            description={searching ? '没有匹配的条目' : '本组暂无条目'}
+          />
         ),
       })),
     [emptyAction, emptyText, groups, renderItem, searching],
@@ -144,9 +141,12 @@ export function ResourceListShell<T>({
           <Skeleton active paragraph={{ rows: 4 }} />
           <span className="csmm-visually-hidden">正在加载{title}</span>
         </div>
-      ) : groups.length === 0 ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText}>
-          {emptyAction}
+      ) : groups.length === 0 || allEmpty ? (
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description={searching ? '没有匹配的条目' : emptyText}
+        >
+          {searching ? undefined : emptyAction}
         </Empty>
       ) : (
         <Collapse
