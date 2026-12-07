@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { AppProviders } from '../../../../src/UI/app/AppProviders'
@@ -388,6 +388,71 @@ describe('GroupsPage', { timeout: 60000 }, () => {
     } finally {
       window.matchMedia = original
     }
+  })
+
+  it('opens the selected group drawer when the panel shrinks', async () => {
+    let isNarrow = false
+    const listeners = new Set<() => void>()
+    const original = window.matchMedia
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          get matches() {
+            return isNarrow && query.includes('max-width: 1022px')
+          },
+          media: query,
+          onchange: null,
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          addEventListener: (_event: string, listener: () => void) => {
+            listeners.add(listener)
+          },
+          removeEventListener: (_event: string, listener: () => void) => {
+            listeners.delete(listener)
+          },
+          dispatchEvent: vi.fn(),
+        }) as unknown as MediaQueryList,
+    )
+    try {
+      renderPage({ data: { activeGroup: { 'global:': 'g1' } } })
+      expect(await screen.findByLabelText('配置集名称')).toHaveValue('默认组')
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+      act(() => {
+        isNarrow = true
+        for (const listener of listeners) listener()
+      })
+
+      const dialog = await screen.findByRole('dialog')
+      expect(within(dialog).getByLabelText('配置集名称')).toHaveValue('默认组')
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
+  it('groups tool options by their source', async () => {
+    const sourced: PromptSectionView = {
+      name: 'tool-schema:omd_state_write',
+      kind: 'tool',
+      tokens: 5,
+      text: 'omd',
+      source: {
+        kind: 'plugin',
+        id: 'oh-my-dsh',
+        label: 'oh-my-dsh',
+        inferred: true,
+        presets: ['standard'],
+      },
+    }
+    renderPage({
+      hostPatch: {
+        listPrompts: vi.fn(async () => [...live(), sourced]),
+      },
+    })
+    const group = await screen.findByLabelText('工具来源 oh-my-dsh')
+    expect(within(group).getByText('推断')).toBeInTheDocument()
+    expect(group).toHaveTextContent('预设：standard')
+    expect(screen.getByLabelText('工具来源 未分类')).toBeInTheDocument()
   })
 
   it('opens the preview drawer with budget and effective summary', async () => {

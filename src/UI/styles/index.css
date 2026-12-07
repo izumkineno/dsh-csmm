@@ -1448,6 +1448,22 @@ button.csmm-entity-row-main:focus-visible {
   flex-wrap: wrap;
 }
 
+.csmm-groups-source {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.csmm-groups-source-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px 0 2px;
+  color: var(--csmm-muted);
+  font-size: 12px;
+}
+
 .csmm-groups-option {
   display: flex;
   align-items: center;

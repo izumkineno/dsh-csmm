@@ -25,15 +25,23 @@ function view(name: string, kind: PromptSectionView['kind']): PromptSectionView 
 }
 
 test('merging preset catalogs keeps the base sections and dedupes tools', () => {
-  const base = [view('tool-schema:grep', 'tool'), view('section:a', 'section')]
+  const base = {
+    id: 'default',
+    prompts: [view('tool-schema:grep', 'tool'), view('section:a', 'section')],
+  }
   const merged = mergeToolCatalogs(base, [
-    [view('tool-schema:grep', 'tool'), view('tool-schema:web_search', 'tool')],
-    [view('tool-schema:web_search', 'tool'), view('context:c', 'context')],
+    { id: 'alt', prompts: [view('tool-schema:grep', 'tool'), view('tool-schema:web_search', 'tool')] },
+    { id: 'ops', prompts: [view('tool-schema:web_search', 'tool'), view('context:c', 'context')] },
   ])
   assert.deepEqual(
     merged.map((item) => item.name),
     ['tool-schema:grep', 'section:a', 'tool-schema:web_search'],
   )
+  const grep = merged.find((item) => item.name === 'tool-schema:grep')
+  assert.deepEqual(grep?.source?.presets, ['default', 'alt'])
+  const webSearch = merged.find((item) => item.name === 'tool-schema:web_search')
+  assert.deepEqual(webSearch?.source?.presets, ['alt', 'ops'])
+  assert.equal(webSearch?.source?.label, 'DSH 内置')
 })
 
 test('preset catalog union keeps the default sections and merges tools', async () => {

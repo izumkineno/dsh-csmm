@@ -1,34 +1,70 @@
 /** 提示词段/上下文读取与组装辅助。 */
 
 import { tokenEstimate } from '../shared/resolve'
+import { classifyToolSource } from '../shared/toolSource'
 import type { PromptSectionView } from '../shared/types'
+
+/** 一个预设的目录切片；id 用于工具来源里的预设归属。 */
+export interface PresetCatalogSlice {
+  id: string
+  prompts: readonly PromptSectionView[]
+}
 
 /**
  * 合并多个预设目录里的工具定义，供配置集的工具白名单编辑器展示。
  *
- * 全局配置集的工具白名单跨会话、跨预设生效；只取默认预设会漏掉其它预设
- * 才会注册的工具。这里保留基础目录的段、上下文与工具，只把其余目录里的
- * 工具按名称追加；同名工具保留基础目录的定义。
+ * 基础目录的段/上下文与工具优先；其余目录只追加基础目录没有的工具。
+ * 每个工具记录暴露它的预设 id，UI 可以按来源/预设分类。
  *
- * @param base - 默认预设的目录（段、上下文与工具）。
- * @param extras - 其余预设的目录。
- * @returns 基础目录 + 去重后的工具定义。
+ * @param base - 默认预设的目录切片。
+ * @param extras - 其余预设的目录切片。
+ * @returns 基础目录 + 去重后的工具定义（source.presets 已合并）。
  */
 export function mergeToolCatalogs(
-  base: readonly PromptSectionView[],
-  extras: readonly (readonly PromptSectionView[])[],
+  base: PresetCatalogSlice,
+  extras: readonly PresetCatalogSlice[],
 ): PromptSectionView[] {
-  const out = [...base]
-  const seen = new Set<string>()
-  for (const entry of out) if (entry.kind === 'tool') seen.add(entry.name)
-  for (const catalog of extras) {
-    for (const entry of catalog) {
-      if (entry.kind !== 'tool' || seen.has(entry.name)) continue
-      seen.add(entry.name)
-      out.push(entry)
+  const out = base.prompts.map((entry) => withPreset(entry, base.id))
+  const index = new Map<string, number>()
+  for (let at = 0; at < out.length; at += 1) {
+    const entry = out[at]!
+    if (entry.kind === 'tool') index.set(entry.name, at)
+  }
+  for (const slice of extras) {
+    for (const entry of slice.prompts) {
+      if (entry.kind !== 'tool') continue
+      const existingIndex = index.get(entry.name)
+      if (existingIndex === undefined) {
+        out.push(withPreset(entry, slice.id))
+        index.set(entry.name, out.length - 1)
+        continue
+      }
+      const existing = out[existingIndex]!
+      const source = existing.source ?? classifyToolSource(toolName(existing))
+      const presets = source.presets ?? []
+      if (!presets.includes(slice.id)) {
+        out[existingIndex] = {
+          ...existing,
+          source: { ...source, presets: [...presets, slice.id] },
+        }
+      }
     }
   }
   return out
+}
+
+function withPreset(entry: PromptSectionView, id: string): PromptSectionView {
+  if (entry.kind !== 'tool') return entry
+  const source = entry.source ?? classifyToolSource(toolName(entry))
+  const presets = source.presets ?? []
+  return presets.includes(id)
+    ? { ...entry, source: { ...source, presets } }
+    : { ...entry, source: { ...source, presets: [...presets, id] } }
+}
+
+function toolName(entry: PromptSectionView): string {
+  const prefix = 'tool-schema:'
+  return entry.name.startsWith(prefix) ? entry.name.slice(prefix.length) : entry.name
 }
 
 /** 读取一次汇编所需的宿主 `systemPrompt` 服务最小切片。 */
@@ -83,6 +119,7 @@ export async function listRegisteredPrompts(
       text,
       tokens: tokenEstimate(text),
       kind: 'tool',
+      source: classifyToolSource(tool.name),
     })
   }
   return out
@@ -131,7 +168,10 @@ export async function listPresetCatalogs(
     }
   }
 
-  if (presetId !== undefined) return (await readPreset(presetId)) ?? []
+  if (presetId !== undefined) {
+    const prompts = await readPreset(presetId)
+    return prompts ? prompts.map((entry) => withPreset(entry, presetId)) : []
+  }
 
   let rows: Array<{ id: string; isDefault?: boolean }> = []
   try {
@@ -141,9 +181,9 @@ export async function listPresetCatalogs(
   }
   if (rows.length === 0) return listRegisteredPrompts(systemPrompt, {})
 
-  const defaultId = rows.find((row) => row.isDefault)?.id ?? rows[0]?.id
+  const defaultId = rows.find((row) => row.isDefault)?.id ?? rows[0]?.id ?? 'default'
   let base: PromptSectionView[] = []
-  const extras: PromptSectionView[][] = []
+  const extras: PresetCatalogSlice[] = []
   const seenPresets = new Set<string>()
   for (const row of rows) {
     if (seenPresets.has(row.id)) continue
@@ -151,7 +191,7 @@ export async function listPresetCatalogs(
     const prompts = await readPreset(row.id)
     if (!prompts) continue
     if (row.id === defaultId) base = prompts
-    else extras.push(prompts)
+    else extras.push({ id: row.id, prompts })
   }
   if (base.length === 0) {
     try {
@@ -160,5 +200,5 @@ export async function listPresetCatalogs(
       base = []
     }
   }
-  return mergeToolCatalogs(base, extras)
+  return mergeToolCatalogs({ id: defaultId, prompts: base }, extras)
 }

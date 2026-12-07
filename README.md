@@ -181,7 +181,7 @@ dsh plugin --profile web add (Get-Location).Path
 
 无论白名单如何，`contexts` 与 `dsh-csmm:*` 始终保留；`run_code` 由宿主保留，不能靠白名单重新打开。
 
-配置集编辑器的工具目录合并当前 profile 所有 agent 预设的工具定义（按名称去重）；白名单仍按每个 agent 实际可用的名字过滤，因此同一份全局白名单可以在不同预设 / profile 上复用。
+配置集编辑器的工具目录合并当前 profile 所有 agent 预设的工具定义（按名称去重）；白名单仍按每个 agent 实际可用的名字过滤，因此同一份全局白名单可以在不同预设 / profile 上复用。工具目录按来源分组（DSH 内置、插件、MCP server、未分类）；插件/内置标签按命名推断并标「推断」，预设归属来自实际汇编。
 
 ### 生效时机
 

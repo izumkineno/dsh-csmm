@@ -33,7 +33,8 @@ WP5.1 只覆盖组 CRUD、四类选择、全选/清空/搜索、保存/放弃、
 - 业务状态进 `AppState.groups`：`selectedId`、`query`、`itemFilter`、`lane`、`drafts`、`nameDrafts`、`policyDrafts`、`focusItem`。草稿按组 id 保存；策略草稿按 `source + '\u0000' + name` 保存。
 - AppShell 启动/作用域变化时已预热 DSH 技能目录；页面进入时 DSH 状态为 `ready`/`loading` 则跳过 `loadDsh`，否则重试。提示词 live 始终调用 `host.listPrompts()` 写 `prompts/live*`；宿主在无活动 agent 时返回默认预设的段/上下文，并把当前 profile 所有 agent 预设的工具定义去重合并（`mergeToolCatalogs`）；DSH 目录写 `skills/dsh*`；两个 `epoch` 在作用域变化时递增，迟到响应直接丢弃。
 - 页内“重新加载本页”与所有写操作走 `useCommandQueue().run(...)`；队列结束后自动 `host.load` + `snapshot`，页面再消费新的 `catalog.groups` 与 `session.activeGroup`。顶栏另有全局刷新，两者语义已在按钮文案上区分。
-- 窄宽由共享 `useNarrowPanel(1023)` 以页面容器宽度判定；页根写 `data-narrow`，为真时布局强制单列，详情进 `PanelDrawer`，不再出现“详情在抽屉、右侧留空列”。
+- 窄宽由共享 `useNarrowPanel(1023)` 以页面容器宽度判定；页根写 `data-narrow`，为真时布局强制单列，详情进 `PanelDrawer`，不再出现“详情在抽屉、右侧留空列”。宽变窄时若已有选中配置集，页面自动打开详情抽屉；首次以窄屏挂载不自动弹出，避免遮挡列表。
+- 工具选项按 `PromptToolSource` 分组：标题显示来源、推断标签与预设归属；`groupToolsBySource` 把未分类固定排在最后，组内仍是原有 checkbox 行。
 - 保存顺序：有名称/成员变化才发 `group.save`；策略草稿按 `on` 再 `off` 分批发 `skill.policy`；需要生效时最后发 `group.activate`。全部成功才发 `groups/saved` 清空三份草稿并提示；失败保留草稿。
 - 普通“保存草稿”只发 `group.save` 与策略命令，不切换生效组。生效组有改动时，操作条同时提供 primary“保存并立即生效”（复用 `activationImpact` 确认）与“保存草稿”，避免改成员后只能存草稿。
 - 切换选中配置集、关闭详情抽屉前，若当前 `group-editor:<id>` 有未保存草稿，先确认“放弃未保存的修改？”，确认后发 `groups/draftCleared` 再切换；同名选中直接返回。

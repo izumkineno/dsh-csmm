@@ -20,13 +20,13 @@
 
 - 先读：
   - [src/UI/features/mcp/serverForm.ts](../../src/UI/features/mcp/serverForm.ts)：纯表单模型、名称规则 `MCP_NAME_RE`、记录构造 `buildServerRecord`；只支持 `stdio` 与 `http`。
-  - [src/shared/types.ts](../../src/shared/types.ts)：`McpServerRecord`、`McpServerEntry`、`McpProbeOutcome`、`McpHealth*`、`Command`。
+  - [src/shared/types.ts](../../src/shared/types.ts)：`McpServerRecord`、`McpServerEntry`、`McpProbeOutcome`、`McpHealth*`、`Command`、`PromptToolSource`。
 - 实现落点（v4 收窄）：
   - [McpPage.tsx](../../src/UI/features/mcp/McpPage.tsx)：页面组合、刷新、窄宽切换与命令队列；[McpList.tsx](../../src/UI/features/mcp/McpList.tsx) 导出 `McpRow`；[McpDetail.tsx](../../src/UI/features/mcp/McpDetail.tsx)；[ServerFormModal.tsx](../../src/UI/features/mcp/ServerFormModal.tsx)；[McpTools.tsx](../../src/UI/features/mcp/McpTools.tsx)（探测发现的工具白名单）；[McpStatusCard.tsx](../../src/UI/features/mcp/McpStatusCard.tsx)；[ProbePanel.tsx](../../src/UI/features/mcp/ProbePanel.tsx)。详情只含配置、真实探测、工具白名单、脱敏原文与配置集归属，不含 OAuth/重启/日志/资源/提示词入口。
   - 纯函数：[serverForm.ts](../../src/UI/features/mcp/serverForm.ts)（表单模型/校验/记录构造）、[selectors.ts](../../src/UI/features/mcp/selectors.ts)（分组/工具/健康态）、[commands.ts](../../src/UI/features/mcp/commands.ts)（`mcp.save/toggle/delete/tools`、`maskedServerDefinition`）、[scope.ts](../../src/UI/features/mcp/scope.ts)（serverKey 归属）、[errors.ts](../../src/UI/features/mcp/errors.ts)（错误码文案）。
   - 页面状态：[mcp/state.ts](../../src/UI/features/mcp/state.ts)；action 与 reducer 在 [app/state/types.ts](../../src/UI/app/state/types.ts)、[app/state/reducer.ts](../../src/UI/app/state/reducer.ts)。探测结果是页面 overlay（`staleProbes`），配置变更即失效；不写 catalog。
   - 传输用 [src/UI/data/host.ts](../../src/UI/data/host.ts) 的 `PanelHost.testConnection(server)`；宿主未接入运行时返回 500 `E_MCP_INTERNAL`，不得显示占位成功。
-  - 窄宽详情复用 [PanelDrawer.tsx](../../src/UI/shared/ui/PanelDrawer.tsx)，不新建 Drawer；抽屉由 `useNarrowDrawer` 显式打开，切页签或首次渲染不自动弹出；`PreviewDrawer` 保持预览专用。
+  - 窄宽详情复用 [PanelDrawer.tsx](../../src/UI/shared/ui/PanelDrawer.tsx)，不新建 Drawer；抽屉由 `useNarrowDrawer` 显式打开；配置集页在宽变窄且已有选中项时自动打开，切页签或首次渲染不自动弹出；`PreviewDrawer` 保持预览专用。
 - 测试：[serverForm.test.ts](../../tests/UI/features/mcp/serverForm.test.ts)（10）、[commands.test.ts](../../tests/UI/features/mcp/commands.test.ts)（5）、[selectors.test.ts](../../tests/UI/features/mcp/selectors.test.ts)（8）、[McpPage.test.tsx](../../tests/UI/features/mcp/McpPage.test.tsx)（21）、[McpPage.identity.test.tsx](../../tests/UI/features/mcp/McpPage.identity.test.tsx)（6）；MCP 合计 55 条；全套 50 files / 297 tests。
 - 测试 SOP：[MCP-MANAGEMENT-SOP.md](../MCP-MANAGEMENT-SOP.md)：自动化门禁、真实 stdio/HTTP 冒烟（`npm run smoke:mcp`）、手工 UI 清单与通过标准；本次基线 2026-12-06。
 - 约束：密钥值不回显，只暴露环境变量/请求头名称；名称只允许 `[A-Za-z0-9_-]{1,32}` 且编辑态锁定；保存前不把无效 URL 落盘；写操作一律走 `useCommandQueue`；探测按需短连接，结果只更新展示、配置变更即失效，不写 store；工具搜索/全选只作用于当前结果；工具执行归 DSH，插件不注册工具；OAuth、resources、prompts、旧 SSE、常驻会话/自动重连均已移除；原文只显示键名与脱敏 URL，绝不输出 env/headers 值；Modal/Drawer 打开时 `.csmm-main` 锁滚动，关闭后焦点回触发控件（G3 证据见 [parity.md](parity.md)）。
@@ -61,11 +61,12 @@
 
 - 实现落点（WP5.1 已落地）：
   - [GroupsPage.tsx](../../src/UI/features/groups/GroupsPage.tsx)：两栏/窄宽 Drawer、生效切换、提示词与 DSH 目录加载、存储锁入口；[GroupEditor.tsx](../../src/UI/features/groups/GroupEditor.tsx)；[GroupList.tsx](../../src/UI/features/groups/GroupList.tsx)；[StoreLocksModal.tsx](../../src/UI/features/groups/StoreLocksModal.tsx)。
-  - 纯函数：[selectors.ts](../../src/UI/features/groups/selectors.ts)（资源合并/计数/筛选/策略草稿/生效值）、[commands.ts](../../src/UI/features/groups/commands.ts)（`group.save/activate/delete/inherit/none`、`skill.policy`）。
+  - 纯函数：[selectors.ts](../../src/UI/features/groups/selectors.ts)（资源合并/计数/筛选/策略草稿/生效值/`groupToolsBySource`）、[commands.ts](../../src/UI/features/groups/commands.ts)（`group.save/activate/delete/inherit/none`、`skill.policy`）。
+  - 工具来源分类：[toolSource.ts](../../src/shared/toolSource.ts)（`classifyToolSource`；插件/内置按命名推断，MCP 精确；预设归属由宿主合并目录填入 `source.presets`）。
   - 页面状态：[groups/state.ts](../../src/UI/features/groups/state.ts)；action/reducer 在 [app/state/types.ts](../../src/UI/app/state/types.ts)、[app/state/reducer.ts](../../src/UI/app/state/reducer.ts)；页面文档 [components/GroupsPage.md](components/GroupsPage.md)。
-- 测试：[selectors.test.ts](../../tests/UI/features/groups/selectors.test.ts)（4）、[commands.test.ts](../../tests/UI/features/groups/commands.test.ts)（2）、[GroupsPage.test.tsx](../../tests/UI/features/groups/GroupsPage.test.tsx)（23，其中预览 6），加上 reducer 1 条；配置集 24 + 预览 16 = 40 条。
+- 测试：[selectors.test.ts](../../tests/UI/features/groups/selectors.test.ts)（5）、[commands.test.ts](../../tests/UI/features/groups/commands.test.ts)（2）、[GroupsPage.test.tsx](../../tests/UI/features/groups/GroupsPage.test.tsx)（25，其中预览 6），加上 reducer 1 条。
 - 测试 SOP：[GROUP-MANAGEMENT-SOP.md](../GROUP-MANAGEMENT-SOP.md)：自动化门禁、宿主契约、手工 UI 清单与通过标准；本次基线 2026-12-06。
-- 约束：窄宽详情抽屉只在点击行或新建组后显式打开，切页签不自动弹；空组即白名单；组头全选/清空只作用当前可见匹配；跨作用域只提示先切换；技能开关先草稿后保存；保存顺序 group→policy→activate；锁清理要二次确认与指纹 CAS；生效切换后由快照刷新摘要。
+- 约束：窄宽详情抽屉在点击行/新建组时显式打开；宽变窄且已有选中项时自动打开，切页签或首次窄屏挂载不自动弹；空组即白名单；组头全选/清空只作用当前可见匹配；跨作用域只提示先切换；技能开关先草稿后保存；保存顺序 group→policy→activate；锁清理要二次确认与指纹 CAS；生效切换后由快照刷新摘要。
 
 ### 改预览 / token 估算
 

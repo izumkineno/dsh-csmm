@@ -93,6 +93,7 @@ export function GroupsPage() {
   }, [dshCatalog.status])
   const { ref, narrow } = useNarrowPanel()
   const detailDrawer = useNarrowDrawer(narrow)
+  const { openDrawer: openDetailDrawer } = detailDrawer
   const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null)
   const searchSlotRef = useCallback((node: HTMLDivElement | null) => setSearchSlot(node), [])
   const [activeKeys, setActiveKeys] = useState<string[]>(['groups'])
@@ -109,6 +110,7 @@ export function GroupsPage() {
   const initialisedRef = useRef<string | null>(null)
   const lastOpenedRef = useRef<string | null>(null)
   const drawerWasOpen = useRef(false)
+  const wasNarrow = useRef(narrow)
 
   const loadLive = useCallback(async () => {
     const epoch = ++liveEpoch.current
@@ -286,8 +288,12 @@ export function GroupsPage() {
   }, [activeGroup, catalogGroups, dispatch, groupsState.focusItem, scope, toast])
 
   useEffect(() => {
+    const becameNarrow = narrow && !wasNarrow.current
+    wasNarrow.current = narrow
     if (narrow && selectedGroup) {
       drawerWasOpen.current = true
+      // 宽变窄时详情面板被移除；把已有选中项放进抽屉，避免整页只剩列表。
+      if (becameNarrow) openDetailDrawer()
       return
     }
     if (!selectedGroup && drawerWasOpen.current) {
@@ -301,7 +307,7 @@ export function GroupsPage() {
       }, 0)
       return () => window.clearTimeout(timer)
     }
-  }, [narrow, selectedGroup])
+  }, [narrow, openDetailDrawer, selectedGroup])
 
   const discardCurrentDraft = useCallback(async () => {
     const id = groupsState.selectedId

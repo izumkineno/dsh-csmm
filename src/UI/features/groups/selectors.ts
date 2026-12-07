@@ -6,6 +6,7 @@ import type {
   GroupItemRecord,
   GroupRecord,
   PromptSectionView,
+  PromptToolSource,
   Scope,
   SectionRecord,
   SkillPolicyState,
@@ -31,6 +32,16 @@ export interface GroupToolOption {
   label: string
   source: string
   tokens: number
+  /** 宿主分类出的来源；旧 fixture/无分类数据时缺省。 */
+  toolSource?: PromptToolSource
+}
+
+export interface GroupToolSourceGroup {
+  key: string
+  label: string
+  inferred: boolean
+  presets: string[]
+  tools: GroupToolOption[]
 }
 
 export interface GroupServerOption {
@@ -115,6 +126,36 @@ export function groupItemsDirty(
   return !sameItems(draft, saved)
 }
 
+/** 按工具来源分组；未分类固定排最后，预设 id 保持稳定顺序。 */
+export function groupToolsBySource(tools: readonly GroupToolOption[]): GroupToolSourceGroup[] {
+  const groups = new Map<string, GroupToolSourceGroup>()
+  for (const tool of tools) {
+    const source = tool.toolSource
+    const key = source ? source.kind + ':' + source.id : 'unknown'
+    let group = groups.get(key)
+    if (!group) {
+      group = {
+        key,
+        label: source?.label ?? '未分类',
+        inferred: source?.inferred ?? true,
+        presets: [],
+        tools: [],
+      }
+      groups.set(key, group)
+    }
+    group.tools.push(tool)
+    for (const preset of source?.presets ?? []) {
+      if (!group.presets.includes(preset)) group.presets.push(preset)
+    }
+  }
+  for (const group of groups.values()) group.presets.sort()
+  return [...groups.values()].sort((left, right) => {
+    if (left.key === 'unknown') return 1
+    if (right.key === 'unknown') return -1
+    return left.label.localeCompare(right.label, 'zh-Hans-CN')
+  })
+}
+
 /** 构建每个配置集编辑器共享的可选资源列表。 */
 export function buildGroupResources(
   sections: readonly SectionRecord[],
@@ -154,7 +195,14 @@ export function buildGroupResources(
       ? prompt.name.slice('tool-schema:'.length)
       : prompt.name
     if (tools.some((entry) => entry.name === name)) continue
-    tools.push({ kind: 'tool', name, label: name, source: '工具定义', tokens: prompt.tokens ?? 0 })
+    tools.push({
+      kind: 'tool',
+      name,
+      label: name,
+      source: prompt.source?.label ?? '未分类',
+      tokens: prompt.tokens ?? 0,
+      ...(prompt.source ? { toolSource: prompt.source } : {}),
+    })
   }
   return {
     prompts,

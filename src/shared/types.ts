@@ -396,11 +396,24 @@ export type Command =
   | { type: 'trust.set'; workspaceId: string; trusted: boolean; expectedRevision?: number }
 
 /** 宿主实时 `systemPrompt.assemble()` 返回的一个提示词段/上下文。 */
+/** 工具定义的来源分类；插件/内置部分按名称推断，MCP 由命名契约确定。 */
+export interface PromptToolSource {
+  kind: 'builtin' | 'plugin' | 'mcp' | 'unknown'
+  id: string
+  label: string
+  /** true 表示按命名/内置清单推断，不是宿主注册元数据。 */
+  inferred: boolean
+  /** 暴露该工具的预设 id；仅配置集目录的并集填充。 */
+  presets?: string[]
+}
+
 export interface PromptSectionView {
   name: string
   text: string
   tokens: number
   kind: 'section' | 'context' | 'tool'
+  /** 仅 kind === 'tool' 的来源分类。 */
+  source?: PromptToolSource
 }
 
 export interface RpcRequest {

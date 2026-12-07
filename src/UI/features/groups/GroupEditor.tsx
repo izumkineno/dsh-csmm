@@ -24,6 +24,7 @@ import {
   dshSourceLabel,
   filterDshSkills,
   filterGroupOptions,
+  groupToolsBySource,
   groupItemsDirty,
   groupStatusLabel,
   laneShows,
@@ -113,6 +114,7 @@ export function GroupEditor({ group }: GroupEditorProps) {
     () => filterGroupOptions(resources.tools, groups.query, groups.itemFilter, items, 'tool'),
     [resources.tools, groups.query, groups.itemFilter, items],
   )
+  const visibleToolGroups = useMemo(() => groupToolsBySource(visibleTools), [visibleTools])
   const visibleServers = useMemo(
     () => filterGroupOptions(resources.servers, groups.query, groups.itemFilter, items, 'mcp'),
     [resources.servers, groups.query, groups.itemFilter, items],
@@ -512,16 +514,36 @@ export function GroupEditor({ group }: GroupEditorProps) {
               {resources.tools.length === 0 ? '宿主未提供工具定义。' : '没有匹配的工具。'}
             </Typography.Text>
           ) : (
-            visibleTools.map((option) => (
-              <label key={option.name} className="csmm-groups-option">
-                <Checkbox
-                  checked={items.some((item) => item.kind === 'tool' && item.name === option.name)}
-                  disabled={!editable}
-                  onChange={(event) => toggleItem('tool', option.name, event.target.checked)}
-                />
-                <span className="csmm-groups-option-name">{option.label}</span>
-                <span className="csmm-groups-option-meta">≈{option.tokens} tokens</span>
-              </label>
+            visibleToolGroups.map((group) => (
+              <div
+                key={group.key}
+                className="csmm-groups-source"
+                aria-label={'工具来源 ' + group.label}
+              >
+                <div className="csmm-groups-source-head">
+                  <Typography.Text strong>{group.label}</Typography.Text>
+                  {group.inferred ? <Tag>推断</Tag> : null}
+                  {group.presets.length > 0 ? (
+                    <Typography.Text type="secondary">
+                      预设：{group.presets.join(' / ')}
+                    </Typography.Text>
+                  ) : null}
+                  <Typography.Text type="secondary">{group.tools.length}</Typography.Text>
+                </div>
+                {group.tools.map((option) => (
+                  <label key={option.name} className="csmm-groups-option">
+                    <Checkbox
+                      checked={items.some(
+                        (item) => item.kind === 'tool' && item.name === option.name,
+                      )}
+                      disabled={!editable}
+                      onChange={(event) => toggleItem('tool', option.name, event.target.checked)}
+                    />
+                    <span className="csmm-groups-option-name">{option.label}</span>
+                    <span className="csmm-groups-option-meta">≈{option.tokens} tokens</span>
+                  </label>
+                ))}
+              </div>
             ))
           )}
           {counts.tools === 0 ? (

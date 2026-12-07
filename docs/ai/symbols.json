@@ -458,45 +458,52 @@
       "exported": true
     },
     {
+      "symbol": "PresetCatalogSlice",
+      "kind": "interface",
+      "file": "src/host/prompts.ts",
+      "line": 8,
+      "exported": true
+    },
+    {
       "symbol": "mergeToolCatalogs",
       "kind": "function",
       "file": "src/host/prompts.ts",
-      "line": 17,
+      "line": 23,
       "exported": true
     },
     {
       "symbol": "SystemPromptAssembler",
       "kind": "interface",
       "file": "src/host/prompts.ts",
-      "line": 35,
+      "line": 71,
       "exported": true
     },
     {
       "symbol": "listRegisteredPrompts",
       "kind": "function",
       "file": "src/host/prompts.ts",
-      "line": 48,
+      "line": 84,
       "exported": true
     },
     {
       "symbol": "PresetCatalogScope",
       "kind": "interface",
       "file": "src/host/prompts.ts",
-      "line": 92,
+      "line": 129,
       "exported": true
     },
     {
       "symbol": "PresetCatalogApi",
       "kind": "interface",
       "file": "src/host/prompts.ts",
-      "line": 97,
+      "line": 134,
       "exported": true
     },
     {
       "symbol": "listPresetCatalogs",
       "kind": "function",
       "file": "src/host/prompts.ts",
-      "line": 108,
+      "line": 145,
       "exported": true
     },
     {
@@ -1228,6 +1235,13 @@
       "exported": true
     },
     {
+      "symbol": "classifyToolSource",
+      "kind": "function",
+      "file": "src/shared/toolSource.ts",
+      "line": 118,
+      "exported": true
+    },
+    {
       "symbol": "ScopeKind",
       "kind": "type",
       "file": "src/shared/types.ts",
@@ -1564,87 +1578,94 @@
       "exported": true
     },
     {
+      "symbol": "PromptToolSource",
+      "kind": "interface",
+      "file": "src/shared/types.ts",
+      "line": 400,
+      "exported": true
+    },
+    {
       "symbol": "PromptSectionView",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 399,
+      "line": 410,
       "exported": true
     },
     {
       "symbol": "RpcRequest",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 406,
+      "line": 419,
       "exported": true
     },
     {
       "symbol": "RpcError",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 445,
+      "line": 458,
       "exported": true
     },
     {
       "symbol": "McpErrorCode",
       "kind": "type",
       "file": "src/shared/types.ts",
-      "line": 457,
+      "line": 470,
       "exported": true
     },
     {
       "symbol": "McpServerInfo",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 459,
+      "line": 472,
       "exported": true
     },
     {
       "symbol": "McpToolInfo",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 465,
+      "line": 478,
       "exported": true
     },
     {
       "symbol": "McpProbeStatus",
       "kind": "type",
       "file": "src/shared/types.ts",
-      "line": 471,
+      "line": 484,
       "exported": true
     },
     {
       "symbol": "McpHealth",
       "kind": "type",
       "file": "src/shared/types.ts",
-      "line": 473,
+      "line": 486,
       "exported": true
     },
     {
       "symbol": "McpHealthState",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 476,
+      "line": 489,
       "exported": true
     },
     {
       "symbol": "McpHealthSnapshot",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 483,
+      "line": 496,
       "exported": true
     },
     {
       "symbol": "McpServerEntry",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 488,
+      "line": 501,
       "exported": true
     },
     {
       "symbol": "serverKey",
       "kind": "function",
       "file": "src/shared/types.ts",
-      "line": 495,
+      "line": 508,
       "exported": true
     },
     {
@@ -2533,14 +2554,14 @@
       "symbol": "GroupEditorProps",
       "kind": "interface",
       "file": "src/UI/features/groups/GroupEditor.tsx",
-      "line": 63,
+      "line": 64,
       "exported": true
     },
     {
       "symbol": "GroupEditor",
       "kind": "function",
       "file": "src/UI/features/groups/GroupEditor.tsx",
-      "line": 68,
+      "line": 69,
       "exported": true
     },
     {
@@ -2575,189 +2596,203 @@
       "symbol": "GroupPromptOption",
       "kind": "interface",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 19,
+      "line": 20,
       "exported": true
     },
     {
       "symbol": "GroupToolOption",
       "kind": "interface",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 28,
+      "line": 29,
+      "exported": true
+    },
+    {
+      "symbol": "GroupToolSourceGroup",
+      "kind": "interface",
+      "file": "src/UI/features/groups/selectors.ts",
+      "line": 39,
       "exported": true
     },
     {
       "symbol": "GroupServerOption",
       "kind": "interface",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 36,
+      "line": 47,
       "exported": true
     },
     {
       "symbol": "GroupSkillOption",
       "kind": "interface",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 44,
+      "line": 55,
       "exported": true
     },
     {
       "symbol": "GroupResources",
       "kind": "interface",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 52,
+      "line": 63,
       "exported": true
     },
     {
       "symbol": "GroupCounts",
       "kind": "interface",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 60,
+      "line": 71,
       "exported": true
     },
     {
       "symbol": "groupItemKeys",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 73,
+      "line": 84,
       "exported": true
     },
     {
       "symbol": "hasGroupItem",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 77,
+      "line": 88,
       "exported": true
     },
     {
       "symbol": "toggleGroupItem",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 85,
+      "line": 96,
       "exported": true
     },
     {
       "symbol": "removeGroupItem",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 97,
+      "line": 108,
       "exported": true
     },
     {
       "symbol": "groupItemsDirty",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 111,
+      "line": 122,
+      "exported": true
+    },
+    {
+      "symbol": "groupToolsBySource",
+      "kind": "function",
+      "file": "src/UI/features/groups/selectors.ts",
+      "line": 130,
       "exported": true
     },
     {
       "symbol": "buildGroupResources",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 119,
+      "line": 160,
       "exported": true
     },
     {
       "symbol": "countGroupItems",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 180,
+      "line": 228,
       "exported": true
     },
     {
       "symbol": "formatGroupCounts",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 210,
+      "line": 258,
       "exported": true
     },
     {
       "symbol": "groupScopeIsCurrent",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 227,
+      "line": 275,
       "exported": true
     },
     {
       "symbol": "groupStatusLabel",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 231,
+      "line": 279,
       "exported": true
     },
     {
       "symbol": "activeGroupValue",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 241,
+      "line": 289,
       "exported": true
     },
     {
       "symbol": "uniqueGroupName",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 248,
+      "line": 296,
       "exported": true
     },
     {
       "symbol": "selectPolicyState",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 257,
+      "line": 305,
       "exported": true
     },
     {
       "symbol": "selectPolicyDraftCount",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 264,
+      "line": 312,
       "exported": true
     },
     {
       "symbol": "setPolicyDraftState",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 270,
+      "line": 318,
       "exported": true
     },
     {
       "symbol": "setPolicyDraftMany",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 282,
+      "line": 330,
       "exported": true
     },
     {
       "symbol": "filterGroupOptions",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 292,
+      "line": 340,
       "exported": true
     },
     {
       "symbol": "filterDshSkills",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 313,
+      "line": 361,
       "exported": true
     },
     {
       "symbol": "laneShows",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 334,
+      "line": 382,
       "exported": true
     },
     {
       "symbol": "dshSourceLabel",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 338,
+      "line": 386,
       "exported": true
     },
     {
       "symbol": "countDshPolicy",
       "kind": "function",
       "file": "src/UI/features/groups/selectors.ts",
-      "line": 344,
+      "line": 392,
       "exported": true
     },
     {

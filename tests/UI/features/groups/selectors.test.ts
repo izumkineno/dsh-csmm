@@ -16,6 +16,7 @@ import {
   groupItemsDirty,
   groupScopeIsCurrent,
   groupStatusLabel,
+  groupToolsBySource,
   setPolicyDraftMany,
   setPolicyDraftState,
   toggleGroupItem,
@@ -58,6 +59,47 @@ function group(patch: Partial<GroupRecord> = {}): GroupRecord {
 }
 
 describe('group selectors', () => {
+  it('groups tools by their classified source', () => {
+    const resources = buildGroupResources(
+      [],
+      [
+        live('tool-schema:omd_state_write', {
+          kind: 'tool',
+          tokens: 5,
+          source: {
+            kind: 'plugin',
+            id: 'oh-my-dsh',
+            label: 'oh-my-dsh',
+            inferred: true,
+            presets: ['standard'],
+          },
+        }),
+        live('tool-schema:read', {
+          kind: 'tool',
+          tokens: 5,
+          source: {
+            kind: 'builtin',
+            id: 'dsh',
+            label: 'DSH 内置',
+            inferred: true,
+            presets: ['cordis', 'standard'],
+          },
+        }),
+        live('tool-schema:unknown_tool', { kind: 'tool', tokens: 5 }),
+      ],
+      [],
+      [],
+      [],
+    )
+    const groups = groupToolsBySource(resources.tools)
+    const builtin = groups.find((group) => group.key === 'builtin:dsh')
+    expect(builtin?.inferred).toBe(true)
+    expect(builtin?.presets).toEqual(['cordis', 'standard'])
+    expect(builtin?.tools.map((tool) => tool.name)).toEqual(['read'])
+    expect(groups.find((group) => group.key === 'plugin:oh-my-dsh')).toBeTruthy()
+    expect(groups.at(-1)?.key).toBe('unknown')
+  })
+
   it('merges own and DSH prompt sections, strips tool prefixes, and skips internal sections', () => {
     const resources = buildGroupResources(
       [own('own', { tokens: 10 })],
@@ -74,7 +116,7 @@ describe('group selectors', () => {
     expect(resources.prompts.map((entry) => entry.name)).toEqual(['own', 'dsh'])
     expect(resources.prompts[0].tokens).toBe(10)
     expect(resources.tools).toEqual([
-      { kind: 'tool', name: 'read', label: 'read', source: '工具定义', tokens: 30 },
+      { kind: 'tool', name: 'read', label: 'read', source: '未分类', tokens: 30 },
     ])
     expect(resources.servers[0]).toMatchObject({ name: 'mcp-one', tokens: 7 })
     expect(resources.skills[0]).toMatchObject({ name: 'alpha', tokens: 12 })
