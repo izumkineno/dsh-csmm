@@ -55,6 +55,7 @@
 - mcp.command_failed
 - mcp.docs_load_failed
 - agent.register_failed
+- agent.tool_names_unavailable
 - client.slot_register_failed
 - ui.render_failed
 

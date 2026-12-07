@@ -23,9 +23,19 @@ export interface SystemPromptLike {
   getSectionOrder(name: string): number
 }
 
+/** 本插件需要的宿主 `tools` 视图子集；旧宿主可能没有 `view`。 */
+export interface ToolsViewLike {
+  /** 该作用域当前可见的全部工具名（含 agent 自身注册）。 */
+  knownNames?: Iterable<string>
+  /** `restrict()` 能命中的继承工具名；agent 自身注册不在其中。 */
+  restrictableNames?: Iterable<string>
+}
+
 /** 本插件需要的宿主 `tools` 服务子集。 */
 export interface ToolsLike {
   restrict(filter: { allow?: string[]; deny?: string[] }): () => void
+  /** 读取作用域视图；用于在 `restrict()` 前剔除过期的工具名。 */
+  view?(scope: unknown): ToolsViewLike | undefined
 }
 
 /** 本插件读取的活动 agent 子集。 */
@@ -78,6 +88,8 @@ export interface MaterializeOptions {
   workspaceRegistry?: WorkspaceRegistryLike
   /** 工具白名单无法注册时的可见诊断入口；不得静默放行。 */
   onToolRestrictionFailure?: (message: string) => void
+  /** 工具白名单里有当前 agent 不可用的名称时报告；不阻断其余名称生效。 */
+  onToolNamesUnavailable?: (message: string) => void
 }
 
 export const SECTION_NAME = 'dsh-csmm:prompts'
@@ -290,7 +302,10 @@ export async function registerAgentTools(
   const report = (message: string): void => {
     options.onToolRestrictionFailure?.(message)
   }
-  const tools = agent.ctx?.tools
+  const reportUnavailable = (message: string): void => {
+    options.onToolNamesUnavailable?.(message)
+  }
+  const tools = resolveTools(agent)
   if (!tools || typeof tools.restrict !== 'function') {
     report('宿主没有提供 tools.restrict，工具白名单未注册，agent 仍可看到全部工具')
     return undefined
@@ -299,11 +314,12 @@ export async function registerAgentTools(
     const view = effectiveView(target)
     const allow = toolAllowlist(view?.group)
     if (!allow.active) return undefined
+    const names = filterRestrictable(agent, tools, allow.names, reportUnavailable)
     try {
-      return tools.restrict({ allow: allow.names })
+      return tools.restrict({ allow: names })
     } catch {
       // 允许列表中的过期名称不得悄悄恢复所有工具。
-      // 回退到失败关闭的空允许列表。
+      // 宿主视图不可用（或校验因其他原因失败）时仍回退到失败关闭。
       try {
         return tools.restrict({ allow: [] })
       } catch (error) {
@@ -319,6 +335,84 @@ export async function registerAgentTools(
     report('解析生效配置集失败，工具白名单未注册：' + String(error))
     return undefined
   }
+}
+
+/** 读取 agent 可用的 tools 服务；`ctx.tools` 缺失时再试 `ctx.get('tools')`。 */
+function resolveTools(agent: AgentLike): ToolsLike | undefined {
+  const direct = agent.ctx?.tools
+  if (direct && typeof direct.restrict === 'function') return direct
+  let injected: unknown
+  try {
+    injected = agent.ctx?.get?.('tools')
+  } catch {
+    injected = undefined
+  }
+  return injected && typeof (injected as ToolsLike).restrict === 'function'
+    ? (injected as ToolsLike)
+    : direct
+}
+
+/** 读取该 agent 的工具视图；旧宿主或测试替身可能不提供。 */
+function toolsView(agent: AgentLike, tools: ToolsLike): ToolsViewLike | undefined {
+  const read = (candidate: unknown): ToolsViewLike | undefined => {
+    const service = candidate as
+      | { view?: (scope: unknown) => ToolsViewLike | undefined }
+      | undefined
+    const view = service?.view
+    if (typeof view !== 'function') return undefined
+    try {
+      return view.call(service, agent)
+    } catch {
+      return undefined
+    }
+  }
+  const direct = read(tools)
+  if (direct) return direct
+  try {
+    return read(agent.ctx?.get?.('tools'))
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * 过滤出当前 agent 真正可限制的工具名。
+ *
+ * `tools.restrict()` 在名单含未知名称时会整单拒绝；宿主能给出视图时，只把
+ * `restrictableNames` 里的名称交给它，其余名称记录诊断后忽略。过滤只会缩小
+ * 允许范围，不会恢复任何工具；视图不可用时原样返回，仍由宿主校验并失败关闭。
+ */
+function filterRestrictable(
+  agent: AgentLike,
+  tools: ToolsLike,
+  names: string[],
+  report: (message: string) => void,
+): string[] {
+  const view = toolsView(agent, tools)
+  const restrictable = view?.restrictableNames
+  if (restrictable === undefined) return names
+  const restrictableSet = restrictable instanceof Set ? restrictable : new Set(restrictable)
+  const known = view?.knownNames
+  const knownSet =
+    known === undefined ? undefined : known instanceof Set ? known : new Set(known)
+  const allowed: string[] = []
+  const unavailable: string[] = []
+  for (const name of names) {
+    if (restrictableSet.has(name)) {
+      allowed.push(name)
+    } else if (knownSet === undefined || !knownSet.has(name)) {
+      unavailable.push(name)
+    }
+  }
+  if (unavailable.length > 0) {
+    const shown = unavailable.slice(0, 12).join('、')
+    report(
+      `工具白名单中有 ${unavailable.length} 个名称不能被当前 agent 限制（不存在或由 agent 自身注册），已忽略：` +
+        shown +
+        (unavailable.length > 12 ? ' 等' : ''),
+    )
+  }
+  return allowed
 }
 
 /** 全局与受信任工作区停用提示词段名称的并集。 */

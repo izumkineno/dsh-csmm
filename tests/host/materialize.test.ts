@@ -409,6 +409,43 @@ test('tool items restrict the agent tool set to the selected allowlist', async (
   assert.equal(typeof dispose, 'function')
 })
 
+test('a tool view filters out names this agent cannot restrict', async () => {
+  const home = tempDir('csmm-tools-')
+  const doc = globalStore([], true)
+  doc.groups[0].items = [
+    { kind: 'tool', name: 'grep' },
+    { kind: 'tool', name: 'ops_glob' },
+    { kind: 'tool', name: 'stale-tool' },
+  ]
+  saveStore(globalPaths(home), doc)
+
+  const calls: Array<{ allow?: string[] }> = []
+  const warnings: string[] = []
+  const agent = agentAt(tempDir('csmm-cwd-'), new FakeSystemPrompt())
+  agent.ctx = {
+    ...agent.ctx,
+    tools: {
+      view: () => ({
+        knownNames: new Set(['grep', 'ops_glob']),
+        restrictableNames: new Set(['grep']),
+      }),
+      restrict: (filter) => {
+        calls.push(filter)
+        return () => undefined
+      },
+    },
+  }
+  const dispose = await registerAgentTools(agent, {
+    home,
+    onToolNamesUnavailable: (message) => warnings.push(message),
+  })
+  assert.deepEqual(calls, [{ allow: ['grep'] }])
+  assert.equal(typeof dispose, 'function')
+  assert.equal(warnings.length, 1)
+  assert.match(warnings[0]!, /stale-tool/)
+  assert.doesNotMatch(warnings[0]!, /ops_glob/)
+})
+
 test('a group without tool items denies every tool', async () => {
   const home = tempDir('csmm-tools-')
   saveStore(globalPaths(home), globalStore([]))

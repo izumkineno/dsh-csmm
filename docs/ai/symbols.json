@@ -118,21 +118,21 @@
       "symbol": "name",
       "kind": "const",
       "file": "src/host/index.ts",
-      "line": 25,
+      "line": 30,
       "exported": true
     },
     {
       "symbol": "inject",
       "kind": "const",
       "file": "src/host/index.ts",
-      "line": 26,
+      "line": 31,
       "exported": true
     },
     {
       "symbol": "RPC_ROUTE",
       "kind": "const",
       "file": "src/host/index.ts",
-      "line": 28,
+      "line": 33,
       "exported": true
     },
     {
@@ -164,108 +164,115 @@
       "exported": true
     },
     {
-      "symbol": "ToolsLike",
+      "symbol": "ToolsViewLike",
       "kind": "interface",
       "file": "src/host/materialize.ts",
       "line": 27,
       "exported": true
     },
     {
+      "symbol": "ToolsLike",
+      "kind": "interface",
+      "file": "src/host/materialize.ts",
+      "line": 35,
+      "exported": true
+    },
+    {
       "symbol": "AgentLike",
       "kind": "interface",
       "file": "src/host/materialize.ts",
-      "line": 32,
+      "line": 42,
       "exported": true
     },
     {
       "symbol": "SkillRegistrationLike",
       "kind": "interface",
       "file": "src/host/materialize.ts",
-      "line": 50,
+      "line": 60,
       "exported": true
     },
     {
       "symbol": "SkillCatalogLike",
       "kind": "interface",
       "file": "src/host/materialize.ts",
-      "line": 60,
+      "line": 70,
       "exported": true
     },
     {
       "symbol": "SkillsLike",
       "kind": "interface",
       "file": "src/host/materialize.ts",
-      "line": 66,
+      "line": 76,
       "exported": true
     },
     {
       "symbol": "WorkspaceRegistryLike",
       "kind": "interface",
       "file": "src/host/materialize.ts",
-      "line": 71,
+      "line": 81,
       "exported": true
     },
     {
       "symbol": "MaterializeOptions",
       "kind": "interface",
       "file": "src/host/materialize.ts",
-      "line": 75,
+      "line": 85,
       "exported": true
     },
     {
       "symbol": "SECTION_NAME",
       "kind": "const",
       "file": "src/host/materialize.ts",
-      "line": 83,
+      "line": 95,
       "exported": true
     },
     {
       "symbol": "registerAgentPrompts",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 90,
+      "line": 102,
       "exported": true
     },
     {
       "symbol": "registerAgentSkills",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 112,
+      "line": 124,
       "exported": true
     },
     {
       "symbol": "registerAgentPromptFilter",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 235,
+      "line": 247,
       "exported": true
     },
     {
       "symbol": "registerAgentTools",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 284,
+      "line": 296,
       "exported": true
     },
     {
       "symbol": "disabledPrompts",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 325,
+      "line": 419,
       "exported": true
     },
     {
       "symbol": "effectiveView",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 403,
+      "line": 497,
       "exported": true
     },
     {
       "symbol": "renderAgentPrompt",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 432,
+      "line": 526,
       "exported": true
     },
     {
@@ -451,17 +458,45 @@
       "exported": true
     },
     {
+      "symbol": "mergeToolCatalogs",
+      "kind": "function",
+      "file": "src/host/prompts.ts",
+      "line": 17,
+      "exported": true
+    },
+    {
       "symbol": "SystemPromptAssembler",
       "kind": "interface",
       "file": "src/host/prompts.ts",
-      "line": 7,
+      "line": 35,
       "exported": true
     },
     {
       "symbol": "listRegisteredPrompts",
       "kind": "function",
       "file": "src/host/prompts.ts",
-      "line": 20,
+      "line": 48,
+      "exported": true
+    },
+    {
+      "symbol": "PresetCatalogScope",
+      "kind": "interface",
+      "file": "src/host/prompts.ts",
+      "line": 92,
+      "exported": true
+    },
+    {
+      "symbol": "PresetCatalogApi",
+      "kind": "interface",
+      "file": "src/host/prompts.ts",
+      "line": 97,
+      "exported": true
+    },
+    {
+      "symbol": "listPresetCatalogs",
+      "kind": "function",
+      "file": "src/host/prompts.ts",
+      "line": 108,
       "exported": true
     },
     {

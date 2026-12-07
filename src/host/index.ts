@@ -17,7 +17,12 @@ import { CsmmService, type SkillRegistryLike, type WorkspaceBinding } from './se
 import { SkillsRefresher } from './skillsRefresh'
 import { hostLogger } from './logger'
 import { loadStore } from './store'
-import { listRegisteredPrompts, type SystemPromptAssembler } from './prompts'
+import {
+  listPresetCatalogs,
+  listRegisteredPrompts,
+  type PresetCatalogApi,
+  type SystemPromptAssembler,
+} from './prompts'
 import type { McpRuntimeDoc } from './mcp/types'
 import type { McpRuntime } from './mcp/runtime'
 import { readServerSecrets } from './secretsWriter'
@@ -46,11 +51,6 @@ interface AgentRowLike {
 
 interface AgentsApi {
   list?: () => AgentRowLike[]
-}
-
-interface AgentPresetsApi {
-  remoteExportList?: () => Promise<{ presets: Array<{ id: string; isDefault?: boolean }> }>
-  acquireScope?: (id: string) => Promise<{ key: unknown; [Symbol.asyncDispose]?: () => Promise<void> }>
 }
 
 interface RouteServer {
@@ -137,6 +137,8 @@ export function apply(ctx: HostContext): void {
             workspaceRegistry,
             onToolRestrictionFailure: (message: string) =>
               hostLogger.error('agent.tool_restriction_failed', message),
+            onToolNamesUnavailable: (message: string) =>
+              hostLogger.warn('agent.tool_names_unavailable', message),
           }
           const disposers = await Promise.all([
             registerAgentPrompts(agent, options).catch(() => undefined),
@@ -221,34 +223,10 @@ export function apply(ctx: HostContext): void {
         }
         return listRegisteredPrompts(systemPrompt, context)
       }
-      // 没有活动 agent：汇编默认预设作用域，也就是新会话会收到的内容
-      //（工具指令段位于其中）。
-      const presets = lookup<AgentPresetsApi>(ctx, 'agentPresets')
-      const scope = await (async () => {
-        try {
-          const listed = await presets?.remoteExportList?.()
-          const id =
-            presetId ??
-            listed?.presets.find((row) => row.isDefault)?.id ??
-            listed?.presets[0]?.id
-          if (!id) return undefined
-          return await presets?.acquireScope?.(id)
-        } catch {
-          return undefined
-        }
-      })()
-      try {
-        return await listRegisteredPrompts(
-          systemPrompt,
-          scope ? { scope: scope.key } : {},
-        )
-      } finally {
-        try {
-          await scope?.[Symbol.asyncDispose]?.()
-        } catch {
-          // 释放只读作用域不得让读取失败
-        }
-      }
+      // 没有活动 agent：配置集编辑器需要一份跨预设的工具目录。
+      // 指定 presetId 时只读该预设；否则合并所有预设的工具定义。
+      const presets = lookup<PresetCatalogApi>(ctx, 'agentPresets')
+      return listPresetCatalogs(systemPrompt, presets, presetId)
     },
   })
   const registerRoute = (): (() => void) | void =>
@@ -348,7 +326,7 @@ async function openService(
 async function acquireSkillScope(
   ctx: HostContext,
 ): Promise<{ key: unknown; dispose: () => Promise<void> } | undefined> {
-  const presets = lookup<AgentPresetsApi>(ctx, 'agentPresets')
+  const presets = lookup<PresetCatalogApi>(ctx, 'agentPresets')
   let scope: { key: unknown; [Symbol.asyncDispose]?: () => Promise<void> } | undefined
   try {
     const listed = await presets?.remoteExportList?.()

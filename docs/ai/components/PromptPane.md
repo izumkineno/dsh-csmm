@@ -39,7 +39,7 @@
 ## State / 副作用
 
 - 业务状态全部进 `AppState.prompts`：`selected`、`query`、`filter`、`draft`、`disabled`；列表折叠键 `activeKeys` 与弹窗表单是页面局部状态。
-- 运行上下文由 `host.listPrompts()` 读取：进入页面与作用域变化时发 `prompts/liveLoading`，成功写 `session.livePrompts`（并把工具定义写入 `catalog.tools`），失败写 `prompts/liveFailed` 并在详情区显示“运行上下文读取失败”与重试。`reloadBootstrap` 重取 catalog 快照，页内“重新加载本页”同时并行触发二者。
+- 运行上下文由 `host.listPrompts()` 读取：进入页面与作用域变化时发 `prompts/liveLoading`，成功写 `session.livePrompts`（并把工具定义写入 `catalog.tools`；工具目录是当前 profile 所有预设的并集，段/上下文仍来自默认预设），失败写 `prompts/liveFailed` 并在详情区显示“运行上下文读取失败”与重试。`reloadBootstrap` 重取 catalog 快照，页内“重新加载本页”同时并行触发二者。
 - 窄宽由共享 `useNarrowPanel(1023)` 以页面容器宽度判定，页根写 `data-narrow`；为真时两栏变单列、列表静态展开、详情进 `PanelDrawer`。抽屉标题固定“提示词详情”，不与正文 `DetailHeader` 的同名标题重复。
 - 页面标题是视觉隐藏的 h2（页签已表达当前页，避免重复大标题占高），详情标题为 h3，避免 h4 跳级；工具条左侧是搜索框（门户自列表），右侧筛选/刷新/新建右对齐；窄宽搜索独占一行、操作换行后仍右对齐。
 - 写入 gate：`previewWinningLayer` 给出本层或上层生效配置集；`gate` 计算为“winner.group 且同作用域 → local；有 winner.group → inherited；否则 none”。`PromptDetail` 对 custom 显示 local「随生效配置集「X」自动注入」、inherited「上层配置集「X」不注入本层自定义」、none「尚未生效：本层没有生效配置集」；后两者渲染 warning Alert，action「去配置集启用」发 `ui/tabChanged 'manage'`。保存 custom 时 local 用 success，inherited/none 用 warning 并说明未进入 agent。
