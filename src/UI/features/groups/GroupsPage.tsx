@@ -1,4 +1,4 @@
-/** 配置集页：列表、编辑器、窄宽抽屉与存储锁入口。 */
+/** 配置集页：列表、编辑器、窄宽单栏切换与存储锁入口。 */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Alert, Button, Empty, Select, Space, Typography } from 'antd'
@@ -6,14 +6,12 @@ import type { GroupRecord } from '../../../shared/types'
 import { activationImpact } from '../../../shared/group'
 import { formatHostError, issueMessage } from '../../shared/lib/errors'
 import { isSameScope, scopeKey as scopeId } from '../../shared/lib/scope'
-import { useNarrowDrawer } from '../../shared/hooks/useNarrowDrawer'
 import { useNarrowPanel } from '../../shared/hooks/useNarrowPanel'
 import { useCommandQueue } from '../../shared/hooks/useCommandQueue'
 import { useConfirm } from '../../shared/hooks/useConfirm'
 import { useCopy } from '../../shared/hooks/useCopy'
 import { useToast } from '../../shared/hooks/useToast'
 import { PreviewDrawer } from '../../app/PreviewDrawer'
-import { PanelDrawer } from '../../shared/ui/PanelDrawer'
 import { ResourceListShell } from '../../shared/ui/ResourceListShell'
 import { usePanelHost } from '../../app/PanelHostProvider'
 import { useDirtyKeys } from '../../app/DirtyState'
@@ -92,8 +90,6 @@ export function GroupsPage() {
     dshStatusRef.current = dshCatalog.status
   }, [dshCatalog.status])
   const { ref, narrow } = useNarrowPanel()
-  const detailDrawer = useNarrowDrawer(narrow)
-  const { openDrawer: openDetailDrawer } = detailDrawer
   const [searchSlot, setSearchSlot] = useState<HTMLDivElement | null>(null)
   const searchSlotRef = useCallback((node: HTMLDivElement | null) => setSearchSlot(node), [])
   const [activeKeys, setActiveKeys] = useState<string[]>(['groups'])
@@ -108,9 +104,6 @@ export function GroupsPage() {
   const liveEpoch = useRef(0)
   const dshEpoch = useRef(0)
   const initialisedRef = useRef<string | null>(null)
-  const lastOpenedRef = useRef<string | null>(null)
-  const drawerWasOpen = useRef(false)
-  const wasNarrow = useRef(narrow)
 
   const loadLive = useCallback(async () => {
     const epoch = ++liveEpoch.current
@@ -192,6 +185,8 @@ export function GroupsPage() {
   )
 
   const selectedGroup = catalogGroups.find((group) => group.id === groupsState.selectedId) ?? null
+  /** 窄宽单栏：详情顶替列表，二者互斥。 */
+  const narrowDetail = narrow && Boolean(selectedGroup)
   const previewModel = useMemo(() => {
     const override = selectedGroup
       ? {
@@ -287,28 +282,6 @@ export function GroupsPage() {
     dispatch({ type: 'groups/focusItem', item: null })
   }, [activeGroup, catalogGroups, dispatch, groupsState.focusItem, scope, toast])
 
-  useEffect(() => {
-    const becameNarrow = narrow && !wasNarrow.current
-    wasNarrow.current = narrow
-    if (narrow && selectedGroup) {
-      drawerWasOpen.current = true
-      // 宽变窄时详情面板被移除；把已有选中项放进抽屉，避免整页只剩列表。
-      if (becameNarrow) openDetailDrawer()
-      return
-    }
-    if (!selectedGroup && drawerWasOpen.current) {
-      drawerWasOpen.current = false
-      const id = lastOpenedRef.current
-      const timer = window.setTimeout(() => {
-        const selector = id
-          ? '[data-group-id="' + id + '"] .csmm-entity-row-main'
-          : '.csmm-groups-list-pane .csmm-entity-row-main'
-        document.querySelector<HTMLElement>(selector)?.focus()
-      }, 0)
-      return () => window.clearTimeout(timer)
-    }
-  }, [narrow, openDetailDrawer, selectedGroup])
-
   const discardCurrentDraft = useCallback(async () => {
     const id = groupsState.selectedId
     if (!id || !dirtyKeys.has('group-editor:' + id)) return true
@@ -343,7 +316,6 @@ export function GroupsPage() {
       return
     }
     dispatch({ type: 'groups/selected', id: group.id })
-    detailDrawer.openDrawer()
     toast.info('已创建配置集（尚未生效，可编辑后设为生效）')
   }
 
@@ -401,20 +373,41 @@ export function GroupsPage() {
     toast.success('已切换生效配置集')
   }
 
-  const closeDetail = async () => {
+  /** 窄宽单栏返回列表：清掉选中，并把焦点还给刚才那一行。 */
+  const closeDetail = useCallback(async () => {
     if (!(await discardCurrentDraft())) return
-    lastOpenedRef.current = groupsState.selectedId
-    detailDrawer.closeDrawer()
+    const id = groupsState.selectedId
     dispatch({ type: 'groups/selected', id: null })
-  }
+    window.setTimeout(() => {
+      const selector = id
+        ? '[data-group-id="' + id + '"] .csmm-entity-row-main'
+        : '.csmm-groups-list-pane .csmm-entity-row-main'
+      document.querySelector<HTMLElement>(selector)?.focus()
+    }, 0)
+  }, [discardCurrentDraft, dispatch, groupsState.selectedId])
 
   const selectGroup = async (id: string) => {
     if (id === groupsState.selectedId) return
     if (!(await discardCurrentDraft())) return
-    lastOpenedRef.current = id
     dispatch({ type: 'groups/selected', id })
-    detailDrawer.openDrawer()
   }
+
+  // 窄宽单栏下 Esc 等价于「返回列表」；弹层/下拉/确认框打开时先让它们处理。
+  useEffect(() => {
+    if (!narrow || !selectedGroup || previewOpen || locksOpen) return
+    const handler = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
+      if (document.querySelector('.ant-modal-wrap')) return
+      const overlay = document.querySelector(
+        '.ant-popover:not(.ant-popover-hidden), .ant-select-dropdown:not(.ant-select-dropdown-hidden), .ant-dropdown:not(.ant-dropdown-hidden)',
+      )
+      if (overlay) return
+      event.preventDefault()
+      void closeDetail()
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [closeDetail, locksOpen, narrow, previewOpen, selectedGroup])
 
   const activeOptions = [
     ...(scope.kind === 'workspace' ? [{ value: '__inherit', label: '继承上层' }] : []),
@@ -425,7 +418,12 @@ export function GroupsPage() {
   ]
 
   return (
-    <div className="csmm-groups-page" data-narrow={narrow ? 'true' : undefined} ref={ref}>
+    <div
+      className="csmm-groups-page"
+      data-narrow={narrow ? 'true' : undefined}
+      data-narrow-detail={narrowDetail ? 'true' : undefined}
+      ref={ref}
+    >
       <div className="csmm-groups-toolbar">
         <Typography.Title level={2} className="csmm-visually-hidden">
           配置集
@@ -476,7 +474,7 @@ export function GroupsPage() {
       ) : null}
 
       <div className="csmm-groups-layout">
-        <div className="csmm-groups-list-pane">
+        <div className="csmm-groups-list-pane" hidden={narrowDetail}>
           <div className="csmm-groups-active">
             <Typography.Text strong>当前生效</Typography.Text>
             <Select
@@ -516,25 +514,19 @@ export function GroupsPage() {
           />
         </div>
 
-        {!narrow ? (
+        {narrow && !selectedGroup ? null : (
           <div className="csmm-groups-detail-pane">
             {selectedGroup ? (
-              <GroupEditor group={selectedGroup} />
+              <GroupEditor
+                group={selectedGroup}
+                onBack={narrowDetail ? () => void closeDetail() : undefined}
+              />
             ) : (
               <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="选择一个配置集查看或编辑" />
             )}
           </div>
-        ) : null}
+        )}
       </div>
-
-      <PanelDrawer
-        open={detailDrawer.open && Boolean(selectedGroup)}
-        title={selectedGroup?.name ?? '配置集'}
-        onClose={() => void closeDetail()}
-        size={440}
-      >
-        {selectedGroup ? <GroupEditor group={selectedGroup} /> : null}
-      </PanelDrawer>
 
       <PreviewDrawer
         open={previewOpen}

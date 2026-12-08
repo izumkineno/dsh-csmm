@@ -2561,7 +2561,7 @@
       "symbol": "GroupEditor",
       "kind": "function",
       "file": "src/UI/features/groups/GroupEditor.tsx",
-      "line": 69,
+      "line": 71,
       "exported": true
     },
     {
@@ -2589,7 +2589,7 @@
       "symbol": "GroupsPage",
       "kind": "function",
       "file": "src/UI/features/groups/GroupsPage.tsx",
-      "line": 67,
+      "line": 65,
       "exported": true
     },
     {

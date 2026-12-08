@@ -24,6 +24,7 @@ WP5.1 只覆盖组 CRUD、四类选择、全选/清空/搜索、保存/放弃、
 | `GroupRow`        | row      | GroupListRow         | 是   | 组记录、计数、摘要、状态与选中/生效/继承标记 |
 | `GroupRow`        | onSelect | (id: string) => void | 是   | 选中配置集                                   |
 | `GroupEditor`     | group    | GroupRecord          | 是   | 当前编辑的配置集；作用域不同则为只读         |
+| `GroupEditor`     | onBack   | () => void           | 否   | 窄宽单栏时在详情顶部渲染「返回列表」         |
 | `StoreLocksModal` | open     | boolean              | 是   | 是否打开诊断弹窗                             |
 | `StoreLocksModal` | scope    | Scope                | 是   | 检查哪个作用域的锁                           |
 | `StoreLocksModal` | onClose  | () => void           | 是   | 关闭弹窗                                     |
@@ -33,7 +34,7 @@ WP5.1 只覆盖组 CRUD、四类选择、全选/清空/搜索、保存/放弃、
 - 业务状态进 `AppState.groups`：`selectedId`、`query`、`itemFilter`、`lane`、`drafts`、`nameDrafts`、`policyDrafts`、`focusItem`。草稿按组 id 保存；策略草稿按 `source + '\u0000' + name` 保存。
 - AppShell 启动/作用域变化时已预热 DSH 技能目录；页面进入时 DSH 状态为 `ready`/`loading` 则跳过 `loadDsh`，否则重试。提示词 live 始终调用 `host.listPrompts()` 写 `prompts/live*`；宿主在无活动 agent 时返回默认预设的段/上下文，并把当前 profile 所有 agent 预设的工具定义去重合并（`mergeToolCatalogs`）；DSH 目录写 `skills/dsh*`；两个 `epoch` 在作用域变化时递增，迟到响应直接丢弃。
 - 页内“重新加载本页”与所有写操作走 `useCommandQueue().run(...)`；队列结束后自动 `host.load` + `snapshot`，页面再消费新的 `catalog.groups` 与 `session.activeGroup`。顶栏另有全局刷新，两者语义已在按钮文案上区分。
-- 窄宽由共享 `useNarrowPanel(1023)` 以页面容器宽度判定；页根写 `data-narrow`，为真时布局强制单列，详情进 `PanelDrawer`，不再出现“详情在抽屉、右侧留空列”。宽变窄时若已有选中配置集，页面自动打开详情抽屉；首次以窄屏挂载不自动弹出，避免遮挡列表。
+- 窄宽由共享 `useNarrowPanel(1023)` 以页面容器宽度判定；页根写 `data-narrow`，为真时只渲染一栏：列表与详情互斥。点行/新建组后详情内联顶替列表，详情顶部「返回列表」回列表并把焦点还给原行；Esc 同效。窄宽无选中时只渲染列表，详情不挂载；宽屏仍是左右两栏，无选中时右侧显示空态。
 - 工具选项按 `PromptToolSource` 分组：标题显示来源、推断标签与预设归属；`groupToolsBySource` 把未分类固定排在最后，组内仍是原有 checkbox 行。
 - 保存顺序：有名称/成员变化才发 `group.save`；策略草稿按 `on` 再 `off` 分批发 `skill.policy`；需要生效时最后发 `group.activate`。全部成功才发 `groups/saved` 清空三份草稿并提示；失败保留草稿。
 - 普通“保存草稿”只发 `group.save` 与策略命令，不切换生效组。生效组有改动时，操作条同时提供 primary“保存并立即生效”（复用 `activationImpact` 确认）与“保存草稿”，避免改成员后只能存草稿。
@@ -43,7 +44,7 @@ WP5.1 只覆盖组 CRUD、四类选择、全选/清空/搜索、保存/放弃、
 - 删除配置集先二次确认（生效组会说明删除后的生效影响），成功后清空选中并给撤销提示；撤销重新保存原记录，必要时恢复生效指针。
 - 切换顶部生效下拉前先弹 `useConfirm`：组选项展示提示词段/工具数与空组/无段/无工具警告；`__inherit`/`__none` 说明不过滤或继承后果，取消不写命令。
 - `focusItem` 由提示词/技能页写入：页面选中包含该成员的组、切换 lane、把搜索词设为成员名，消费后清空；若成员未加入任何组，则打开当前生效组（没有则首个本层组）并提示到对应分区勾选，避免只切页无反馈。
-- 页面容器宽度小于 1023 时编辑器移入 `PanelDrawer(440)`，首屏不自动打开，点击行（或新建组）才打开，切页签/从宽切窄也不自动弹出；关闭后焦点回到列表行；宽屏为左右两栏并自动选中生效组或首条。页面标题是视觉隐藏的 h2（页签已表达当前页），工具条左侧是搜索框（门户自列表），右侧预览/存储锁/刷新/新建；窄宽搜索独占一行、操作换行。
+- 页面容器宽度小于 1023 时只显示一栏：点行（或新建组）前保留列表，之后详情顶替列表，详情顶部「返回列表」回到列表并回焦；切页签或从宽切窄不自动进入详情。列表 pane 仅用 `hidden` 保留节点，回退时行按钮仍在原位置可聚焦。页面标题是视觉隐藏的 h2（页签已表达当前页），工具条左侧是搜索框（门户自列表），右侧预览/存储锁/刷新/新建；窄宽详情激活时隐藏工具条搜索框，窄宽搜索独占一行、操作换行。
 - 预览抽屉的生效摘要常驻说明“配置集是总闸”；没有生效配置集时空态给“去配置集启用”，点击关闭预览回到列表。
 - 未信任工作区（`scope.kind === 'workspace' && workspace.trusted === false`）：新建配置集按钮禁用并给出 title，`createGroup` 直接返回；列表空态在已信任且非搜索时显示“新建配置集” CTA。
 - 存储锁弹窗打开时调用 `host.listStoreLocks(scope)`；清理前二次确认，成功调用 `host.clearStoreLock(kind, id, fingerprint)` 并刷新列表，失败保留列表并提示。
@@ -51,7 +52,7 @@ WP5.1 只覆盖组 CRUD、四类选择、全选/清空/搜索、保存/放弃、
 ## 依赖
 
 - antd 6：`Alert`、`Button`、`Checkbox`、`Empty`、`Input`、`Modal`、`Segmented`、`Select`、`Space`、`Table`、`Tag`、`Typography`。
-- 共享：`ResourceListShell`、`EntityRow`、`StatusTag`、`PanelDrawer`、`useCommandQueue`、`useConfirm`、`useToast`、`scopeLabel`/`isSameScope`。
+- 共享：`ResourceListShell`、`EntityRow`、`StatusTag`、`useCommandQueue`、`useConfirm`、`useToast`、`scopeLabel`/`isSameScope`；窄宽单栏由页面自身切换，不再引入 `PanelDrawer`。
 - 传输：`src/UI/data/host.ts` 的 `PanelHost.load/snapshot/listPrompts/listDshSkills/listStoreLocks/clearStoreLock/send`；不直接 `fetch`。
 - 类型：`src/shared/types.ts` 的 `GroupRecord`、`GroupItemRecord`、`StoreLockInspection`、`CommandInput`；激活快照用 `src/shared/group.ts` 的 `buildActivationGroup`。
 
@@ -91,7 +92,7 @@ const commands = [
 
 - `tests/UI/features/groups/selectors.test.ts`（4）：资源合并与去前缀、成员切换/计数/筛选、策略草稿、生效值/作用域/状态/唯一名称。
 - `tests/UI/features/groups/commands.test.ts`（2）：保存/激活的最小 items、删除/继承/不使用、策略命令的 `cwd` 条件。
-- `tests/UI/features/groups/GroupsPage.test.tsx`（23，其中预览 6）：列表与计数、全选/清空、还原、空组白名单、重命名与保存、保存并生效三条命令、仅策略保存、策略失败保留草稿、无草稿只激活、新建、删除、保存失败保留草稿、继承只读、窄宽 Drawer 与 Escape 焦点、锁接口缺失、锁清理失败、锁清理成功；预览 6 条计入预览 15 条，不重复计入配置集 24 条。
+- `tests/UI/features/groups/GroupsPage.test.tsx`（23，其中预览 6）：列表与计数、全选/清空、还原、空组白名单、重命名与保存、保存并生效三条命令、仅策略保存、策略失败保留草稿、无草稿只激活、新建、删除、保存失败保留草稿、继承只读、窄宽内联详情与返回列表焦点、变窄进入内联详情、锁接口缺失、锁清理失败、锁清理成功；预览 6 条计入预览 15 条，不重复计入配置集 24 条。
 - `tests/UI/app/state/reducer.test.ts`（新增 1 条）：配置集名称/成员/策略草稿按 id 保存，同作用域刷新保留，还原和保存清三份，切换作用域重置。
 - 配置集相关合计 24 条（selectors 4 + commands 2 + 页面配置集 17 + reducer 1）；R-A3 临时渲染 200/500 组为 734.0/899.0 ms，暂不引入虚拟化。
 
@@ -107,3 +108,4 @@ const commands = [
 - 2026-12-05（m14187）：搜索框经 `createPortal` 移到工具栏左侧；窄宽搜索独占一行，操作换行后右对齐。
 - 2026-12-05（m14549）：DSH 技能目录由 AppShell 启动预热，配置集页在 ready/loading 时跳过重复请求。
 - 2026-12-06 批判修复：窄宽阈值对齐 1023；生效组草稿新增“保存并立即生效”；切换/关抽屉前有 dirty 确认；未信任工作区禁用新建并提供空态 CTA；确认框补三类生效时机说明。
+- 2026-12-07（m00039）：窄宽详情从 `PanelDrawer` + 变窄自动弹出改为单栏切换——列表用 `hidden` 保留节点，详情内联顶替，顶部「返回列表」回列表并回焦，Esc 同效；移除该页 `useNarrowDrawer`/`PanelDrawer` 与自动打开逻辑，工具条搜索框在详情态隐藏。

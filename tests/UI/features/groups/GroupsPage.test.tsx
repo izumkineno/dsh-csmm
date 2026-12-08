@@ -360,7 +360,7 @@ describe('GroupsPage', { timeout: 60000 }, () => {
     ).toBeInTheDocument()
   })
 
-  it('uses a panel drawer at narrow width and returns focus to the row on Escape', async () => {
+  it('switches to the inline detail at narrow width and returns focus on back', async () => {
     const original = window.matchMedia
     vi.spyOn(window, 'matchMedia').mockImplementation(
       (query: string) =>
@@ -379,18 +379,24 @@ describe('GroupsPage', { timeout: 60000 }, () => {
       const user = userEvent.setup()
       renderPage()
       const trigger = await screen.findByRole('button', { name: /默认组/ })
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.queryByLabelText('配置集详情 默认组')).not.toBeInTheDocument()
+
       await user.click(trigger)
-      const dialog = await screen.findByRole('dialog')
-      expect(within(dialog).getByLabelText('配置集名称')).toHaveValue('默认组')
-      await user.keyboard('{Escape}')
+      const detail = await screen.findByLabelText('配置集详情 默认组')
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(within(detail).getByLabelText('配置集名称')).toHaveValue('默认组')
+
+      await user.click(within(detail).getByRole('button', { name: '返回列表' }))
+      await waitFor(() =>
+        expect(screen.queryByLabelText('配置集详情 默认组')).not.toBeInTheDocument(),
+      )
       await waitFor(() => expect(trigger).toHaveFocus())
     } finally {
       window.matchMedia = original
     }
   })
 
-  it('opens the selected group drawer when the panel shrinks', async () => {
+  it('shows the selected group inline when the panel shrinks', async () => {
     let isNarrow = false
     const listeners = new Set<() => void>()
     const original = window.matchMedia
@@ -423,8 +429,10 @@ describe('GroupsPage', { timeout: 60000 }, () => {
         for (const listener of listeners) listener()
       })
 
-      const dialog = await screen.findByRole('dialog')
-      expect(within(dialog).getByLabelText('配置集名称')).toHaveValue('默认组')
+      const detail = await screen.findByLabelText('配置集详情 默认组')
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(within(detail).getByLabelText('配置集名称')).toHaveValue('默认组')
+      expect(within(detail).getByRole('button', { name: '返回列表' })).toBeInTheDocument()
     } finally {
       window.matchMedia = original
     }

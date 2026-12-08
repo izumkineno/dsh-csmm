@@ -1335,6 +1335,17 @@ button.csmm-entity-row-main:focus-visible {
   flex-wrap: wrap;
 }
 
+/* 窄宽单栏：详情顶替列表，列表搜索框不再生效；返回按钮固定留在详情顶部。 */
+.csmm-groups-page[data-narrow-detail='true'] .csmm-toolbar-search {
+  display: none;
+}
+
+.csmm-groups-back {
+  display: flex;
+  align-items: center;
+  margin: -2px 0 6px;
+}
+
 .csmm-groups-layout {
   display: grid;
   grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);

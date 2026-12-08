@@ -63,10 +63,12 @@ const LANE_OPTIONS: Array<{ value: GroupLane; label: string }> = [
 
 export interface GroupEditorProps {
   group: GroupRecord
+  /** 窄宽单栏时传入：在详情顶部渲染「返回列表」。 */
+  onBack?: () => void
 }
 
 /** 配置集编辑器：成员草稿、四类资源、DSH 策略草稿与保存/生效/删除。 */
-export function GroupEditor({ group }: GroupEditorProps) {
+export function GroupEditor({ group, onBack }: GroupEditorProps) {
   const dispatch = useDispatch()
   const session = useSession()
   const catalog = useCatalog()
@@ -309,6 +311,13 @@ export function GroupEditor({ group }: GroupEditorProps) {
 
   return (
     <div className="csmm-groups-detail" aria-label={'配置集详情 ' + group.name}>
+      {onBack ? (
+        <div className="csmm-groups-back">
+          <Button type="link" size="small" onClick={onBack}>
+            返回列表
+          </Button>
+        </div>
+      ) : null}
       <div className="csmm-groups-detail-head">
         <div className="csmm-groups-name-field">
           <Typography.Text strong>名称</Typography.Text>
