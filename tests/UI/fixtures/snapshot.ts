@@ -18,6 +18,7 @@ export function createBootstrap(patch: Partial<Bootstrap> = {}): Bootstrap {
         health: server.enabled === false ? 'disabled' : 'unknown',
         toolCount: 0,
       })),
+    dshMcpServers: [],
     groups: [],
     customs: [],
     disabledPrompts: [],

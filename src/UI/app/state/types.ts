@@ -9,6 +9,7 @@ import type {
   GroupItemKind,
   GroupItemRecord,
   GroupRecord,
+  HostMcpServer,
   McpProbeOutcome,
   McpServerEntry,
   McpServerRecord,
@@ -64,6 +65,8 @@ export interface CatalogState {
   servers: McpServerRecord[]
   /** Bootstrap.mcpServers：同名 global/workspace 各一条，带 serverKey。 */
   mcpServers: McpServerEntry[]
+  /** Bootstrap.dshMcpServers：宿主已配置/注册的服务器只读视图。 */
+  dshMcpServers: HostMcpServer[]
   groups: GroupRecord[]
 }
 

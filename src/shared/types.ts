@@ -297,6 +297,8 @@ export interface Bootstrap {
   servers: McpServerRecord[]
   /** MCP 页列表与身份的唯一来源（不去重），并携带按需探测的健康状态。 */
   mcpServers: McpServerEntry[]
+  /** 宿主 DSH 已配置或由插件注册的 MCP 服务器；只读发现结果，不来自插件 store。 */
+  dshMcpServers: HostMcpServer[]
   groups: GroupRecord[]
   customs: CustomPromptRecord[]
   activeGroup: Record<string, string>
@@ -502,6 +504,18 @@ export interface McpServerEntry extends McpServerRecord, McpHealthState {
   serverKey: string
   /** true = 该条为全局记录、当前视图未在本层保存同名副本。 */
   inherited: boolean
+}
+
+/** 宿主 mcpManager 报告的只读服务器视图；状态名原样保留，UI 负责本地化。 */
+export interface HostMcpServer {
+  /** 配置键或注册名，也是工具命名空间。 */
+  name: string
+  /** 条目仍存在于配置或注册表；false 表示已移除但运行时记录还在。 */
+  configured: boolean
+  /** DSH 状态名，如 connected / connecting / disabled / failed。 */
+  state: string
+  /** 失败原因（宿主提供的 lastError）。 */
+  error?: string
 }
 
 /** serverKey 是 MCP 服务器在 UI/runtime/日志中的唯一身份；name 单独不唯一。 */

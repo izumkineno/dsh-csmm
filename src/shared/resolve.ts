@@ -308,6 +308,8 @@ export function buildBootstrap(
     skills: visibleSkills(store, scope).map(skillSummary),
     servers: visibleServers(store, scope),
     mcpServers: serverEntries(store, scope, health),
+    // shared 构造器不接触宿主服务；宿主侧 Service.buildBootstrap 注入发现结果。
+    dshMcpServers: [],
     groups: groupsOf(store, scope),
     customs: customsOf(store, scope),
     activeGroup: { ...store.activeGroup },

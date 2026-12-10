@@ -801,6 +801,46 @@ button.csmm-entity-row-main:focus-visible {
   min-width: 0;
 }
 
+.csmm-mcp-host {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--csmm-line);
+  border-radius: var(--csmm-radius);
+  background: var(--csmm-panel);
+}
+
+.csmm-mcp-host-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.csmm-mcp-host-hint {
+  font-size: 12px;
+}
+
+.csmm-mcp-host-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border: 1px solid var(--csmm-line);
+  border-radius: 999px;
+  background: var(--csmm-panel-2);
+}
+
+.csmm-mcp-host-chip .csmm-tag {
+  margin-inline-end: 0;
+}
+
+.csmm-mcp-host-name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+
 .csmm-mcp-list-pane,
 .csmm-mcp-detail-pane {
   min-width: 0;

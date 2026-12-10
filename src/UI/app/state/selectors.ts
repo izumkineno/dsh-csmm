@@ -28,6 +28,7 @@ export const selectSkills = (state: CatalogState) => state.skills
 export const selectDshSkills = (state: CatalogState) => state.dshSkills
 export const selectServers = (state: CatalogState) => state.servers
 export const selectMcpServers = (state: CatalogState) => state.mcpServers
+export const selectDshMcpServers = (state: CatalogState) => state.dshMcpServers
 export const selectGroups = (state: CatalogState) => state.groups
 export const selectDshCatalog = (state: CatalogState) => state.dshCatalog
 

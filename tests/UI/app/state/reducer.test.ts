@@ -6,6 +6,25 @@ import {
   createInitialAppState,
 } from '../../../../src/UI/app/state/reducer'
 import { selectRevision } from '../../../../src/UI/app/state/selectors'
+import type { DshSkill } from '../../../../src/shared/types'
+
+function dshSkill(): DshSkill {
+  return {
+    name: 'dsh-one',
+    description: '技能说明',
+    source: 'bundled',
+    provider: 'DSH',
+    model: true,
+    user: true,
+    origin: 'global',
+    rootPriority: 10,
+    rootLabel: '内置根',
+    canDisable: true,
+    policy: 'on',
+    policyFrom: 'default',
+    disabled: false,
+  }
+}
 
 describe('appReducer', () => {
   it('builds a ready state from the first snapshot', () => {
@@ -46,6 +65,50 @@ describe('appReducer', () => {
     expect(selectRevision(state.session)).toBe(6)
     expect(state.ui.tab).toBe('mcp')
     expect(state.ui.detail).toEqual({ kind: 'mcp', name: 'm1' })
+  })
+
+  it('keeps the loaded DSH skill catalog when reloading the same scope', () => {
+    let state = createAppStateFromSnapshot(createSnapshot({ revision: 5 }))
+    state = appReducer(state, {
+      type: 'skills/dshLoaded',
+      result: { skills: [dshSkill()], errors: [], scannedAt: '2026-01-01' },
+    })
+    state = appReducer(state, {
+      type: 'bootstrap/loaded',
+      scope: { kind: 'global' },
+      snapshot: createSnapshot({ revision: 6 }),
+    })
+    expect(state.catalog.dshSkills.map((skill) => skill.name)).toEqual(['dsh-one'])
+    expect(state.catalog.dshCatalog.status).toBe('ready')
+  })
+
+  it('clears the DSH skill catalog when the scope changes', () => {
+    let state = createAppStateFromSnapshot(createSnapshot({ revision: 5 }))
+    state = appReducer(state, {
+      type: 'skills/dshLoaded',
+      result: { skills: [dshSkill()], errors: [], scannedAt: '2026-01-01' },
+    })
+    const next = appReducer(state, {
+      type: 'bootstrap/loaded',
+      scope: { kind: 'workspace', id: 'w1' },
+      snapshot: createSnapshot({ revision: 1 }),
+    })
+    expect(next.catalog.dshSkills).toEqual([])
+    expect(next.catalog.dshCatalog.status).toBe('idle')
+  })
+
+  it('projects discovered host MCP servers from the snapshot', () => {
+    const state = createAppStateFromSnapshot(
+      createSnapshot({
+        revision: 3,
+        bootstrap: {
+          dshMcpServers: [{ name: 'host-one', configured: true, state: 'connected' }],
+        },
+      }),
+    )
+    expect(state.catalog.dshMcpServers).toEqual([
+      { name: 'host-one', configured: true, state: 'connected' },
+    ])
   })
 
   it('resets page state and requests focus when the scope changes', () => {

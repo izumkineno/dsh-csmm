@@ -32,6 +32,7 @@ export function createInitialCatalogState(): CatalogState {
     dshCatalog: { status: 'idle', error: null },
     servers: [],
     mcpServers: [],
+    dshMcpServers: [],
     groups: [],
   }
 }
@@ -121,11 +122,14 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         tools: [],
         customs: bootstrap.customs,
         skills: bootstrap.skills,
-        dshSkills: [],
-        dshCatalog: { status: 'idle', error: null },
+        // 宿主技能目录由页面按作用域拉取：同作用域快照刷新不得把它清空，
+        // 否则页面 effect 因 status 已是 ready 而不再重取，目录永久为空。
+        dshSkills: scopeChanged ? [] : state.catalog.dshSkills,
+        dshCatalog: scopeChanged ? { status: 'idle', error: null } : state.catalog.dshCatalog,
         servers: bootstrap.servers,
         // 宿主进程可能仍加载旧构建（快照缺 mcpServers）；按空列表降级，避免页签与作用域栏整体崩溃。
         mcpServers: Array.isArray(bootstrap.mcpServers) ? bootstrap.mcpServers : [],
+        dshMcpServers: Array.isArray(bootstrap.dshMcpServers) ? bootstrap.dshMcpServers : [],
         groups: bootstrap.groups,
       }
       return {

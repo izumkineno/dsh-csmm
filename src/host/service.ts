@@ -11,6 +11,7 @@ import type {
   DshSkill,
   DshSkillDetailResult,
   GroupRecord,
+  HostMcpServer,
   McpHealthSnapshot,
   McpHealthState,
   McpServerRecord,
@@ -242,6 +243,8 @@ export interface ServiceOptions {
   onStoreChanged?: () => void
   /** 实时 MCP 健康投影；缺失时所有服务器都读作 unknown。 */
   runtime?: () => McpHealthSnapshot
+  /** 宿主 DSH 已配置或注册的 MCP 服务器；缺失时快照给空列表。 */
+  dshMcpServers?: () => HostMcpServer[]
 }
 
 export class CsmmService {
@@ -1120,6 +1123,7 @@ export class CsmmService {
       skills: visibleSkills(doc, scope).map(skillSummary),
       servers: visibleServers(doc, scope).map(redactServer),
       mcpServers: serverEntries(doc, scope, health),
+      dshMcpServers: this.options.dshMcpServers?.() ?? [],
       groups: chainFor(doc, scope).flatMap((sc) => doc.groups.filter((g) => sameScope(g.scope, sc))),
       customs: chainFor(doc, scope).flatMap((sc) => doc.customs.filter((c) => sameScope(c.scope, sc))),
       activeGroup: { ...doc.activeGroup },

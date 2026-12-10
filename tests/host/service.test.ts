@@ -8,7 +8,13 @@ import { scopePaths } from '../../src/host/paths'
 import { CsmmService, ServiceError, type DshSkillSummary, type SkillRegistryLike } from '../../src/host/service'
 import { StoreError, loadSecrets, loadStore, saveStore } from '../../src/host/store'
 import { tokenEstimate } from '../../src/shared/resolve'
-import type { Command, McpServerRecord, SectionRecord, SkillRecord } from '../../src/shared/types'
+import type {
+  Command,
+  HostMcpServer,
+  McpServerRecord,
+  SectionRecord,
+  SkillRecord,
+} from '../../src/shared/types'
 
 const wsId = 'ws-1'
 const sections: SectionRecord[] = [
@@ -23,6 +29,7 @@ function makeService(
     registry?: SkillRegistryLike
     skillScope?: unknown
     onStoreChanged?: () => void
+    dshMcpServers?: () => HostMcpServer[]
   } = {},
 ) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-csmm-svc-'))
@@ -1281,4 +1288,20 @@ test('skill.copy into another untrusted or unknown workspace is rejected with ze
     (e: unknown) => e instanceof ServiceError && e.code === 'E_APPLY',
   )
   assert.equal(fs.existsSync(scopePaths(path.join(root, 'other', '.dsh', 'ws-404')).store), false)
+})
+
+test('snapshot reports host mcp servers without reading them from the plugin store', () => {
+  const host: HostMcpServer[] = [
+    { name: 'cocos', configured: true, state: 'connected' },
+    { name: 'legacy', configured: false, state: 'failed', error: 'boom' },
+  ]
+  const { service } = makeService(false, { dshMcpServers: () => host })
+  const snapshot = service.snapshot({ kind: 'global' })
+  assert.deepEqual(snapshot.bootstrap.dshMcpServers, host)
+  assert.deepEqual(snapshot.bootstrap.servers, [])
+})
+
+test('snapshot reports no host mcp servers when the host service is absent', () => {
+  const { service } = makeService()
+  assert.deepEqual(service.snapshot({ kind: 'global' }).bootstrap.dshMcpServers, [])
 })

@@ -622,4 +622,36 @@ describe('McpPage', { timeout: 60000 }, () => {
     expect(within(dialog).getByText('连接状态')).toBeInTheDocument()
     window.matchMedia = original
   })
+
+  it('shows discovered DSH host MCP servers as read-only status chips', () => {
+    const initial = createAppStateFromSnapshot(
+      createSnapshot({
+        revision: 9,
+        bootstrap: {
+          dshMcpServers: [
+            { name: 'cocos', configured: true, state: 'connected' },
+            { name: 'legacy', configured: false, state: 'failed', error: 'boom' },
+          ],
+        },
+      }),
+    )
+    render(
+      <AppProviders host={baseHost()} initialState={initial}>
+        <McpPage />
+      </AppProviders>,
+    )
+
+    const section = screen.getByRole('region', { name: 'DSH 宿主 MCP 服务器' })
+    expect(within(section).getByText('cocos')).toBeInTheDocument()
+    expect(within(section).getByText('已连接')).toBeInTheDocument()
+    expect(within(section).getByText('legacy')).toBeInTheDocument()
+    expect(within(section).getByText('已移除')).toBeInTheDocument()
+    expect(within(section).getByText('失败')).toBeInTheDocument()
+  })
+
+  it('states that no host MCP servers were discovered', () => {
+    renderPage([])
+    const section = screen.getByRole('region', { name: 'DSH 宿主 MCP 服务器' })
+    expect(within(section).getByText('未发现已配置或注册的 MCP 服务器。')).toBeInTheDocument()
+  })
 })

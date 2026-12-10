@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type {
   Command,
+  HostMcpServer,
   McpHealthSnapshot,
   McpServerRecord,
   ServerSecrets,
@@ -51,6 +52,40 @@ interface AgentRowLike {
 
 interface AgentsApi {
   list?: () => AgentRowLike[]
+}
+
+/** 宿主 mcpManager 的最小读取面；只是发现来源，不接管其生命周期。 */
+interface McpManagedServerLike {
+  name: string
+  configured: boolean
+  status?: { state?: string; lastError?: string }
+}
+
+interface McpManagerApi {
+  list?: () => McpManagedServerLike[]
+}
+
+function hostMcpServers(manager: McpManagerApi): HostMcpServer[] {
+  let rows: McpManagedServerLike[]
+  try {
+    rows = manager.list?.() ?? []
+  } catch {
+    return []
+  }
+  if (!Array.isArray(rows)) return []
+  return rows
+    .filter((row): row is McpManagedServerLike => Boolean(row?.name))
+    .map((row) => {
+      const status = row.status
+      const error =
+        typeof status?.lastError === 'string' && status.lastError ? status.lastError : undefined
+      return {
+        name: row.name,
+        configured: row.configured !== false,
+        state: typeof status?.state === 'string' ? status.state : 'unknown',
+        ...(error ? { error } : {}),
+      }
+    })
 }
 
 interface RouteServer {
@@ -260,6 +295,7 @@ async function openService(
   let workspaces: WorkspaceRecord[] | undefined
 
   const registry = lookup<WorkspaceRegistryApi>(ctx, 'workspaceRegistry')
+  const mcpManager = lookup<McpManagerApi>(ctx, 'mcpManager')
   let currentId: string | undefined
   if (workspaceRoot) {
     try {
@@ -320,6 +356,7 @@ async function openService(
     contextWindow: () => lastContextWindow(ctx, workspaceRoot),
     ...(onStoreChanged === undefined ? {} : { onStoreChanged }),
     ...(runtime === undefined ? {} : { runtime }),
+    ...(mcpManager === undefined ? {} : { dshMcpServers: () => hostMcpServers(mcpManager) }),
   })
 }
 

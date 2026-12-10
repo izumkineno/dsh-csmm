@@ -118,28 +118,28 @@
       "symbol": "name",
       "kind": "const",
       "file": "src/host/index.ts",
-      "line": 30,
+      "line": 31,
       "exported": true
     },
     {
       "symbol": "inject",
       "kind": "const",
       "file": "src/host/index.ts",
-      "line": 31,
+      "line": 32,
       "exported": true
     },
     {
       "symbol": "RPC_ROUTE",
       "kind": "const",
       "file": "src/host/index.ts",
-      "line": 33,
+      "line": 34,
       "exported": true
     },
     {
       "symbol": "apply",
       "kind": "function",
       "file": "src/host/index.ts",
-      "line": 64,
+      "line": 99,
       "exported": true
     },
     {
@@ -538,63 +538,63 @@
       "symbol": "ServiceError",
       "kind": "class",
       "file": "src/host/service.ts",
-      "line": 64,
+      "line": 65,
       "exported": true
     },
     {
       "symbol": "WorkspaceBinding",
       "kind": "interface",
       "file": "src/host/service.ts",
-      "line": 71,
+      "line": 72,
       "exported": true
     },
     {
       "symbol": "DshSkillSummary",
       "kind": "interface",
       "file": "src/host/service.ts",
-      "line": 77,
+      "line": 78,
       "exported": true
     },
     {
       "symbol": "DshSkillDefinition",
       "kind": "interface",
       "file": "src/host/service.ts",
-      "line": 87,
+      "line": 88,
       "exported": true
     },
     {
       "symbol": "SkillRegistryLike",
       "kind": "interface",
       "file": "src/host/service.ts",
-      "line": 92,
+      "line": 93,
       "exported": true
     },
     {
       "symbol": "SkillFileRead",
       "kind": "interface",
       "file": "src/host/service.ts",
-      "line": 98,
+      "line": 99,
       "exported": true
     },
     {
       "symbol": "SkillSourceTarget",
       "kind": "interface",
       "file": "src/host/service.ts",
-      "line": 108,
+      "line": 109,
       "exported": true
     },
     {
       "symbol": "ServiceOptions",
       "kind": "interface",
       "file": "src/host/service.ts",
-      "line": 228,
+      "line": 229,
       "exported": true
     },
     {
       "symbol": "CsmmService",
       "kind": "class",
       "file": "src/host/service.ts",
-      "line": 247,
+      "line": 250,
       "exported": true
     },
     {
@@ -1511,161 +1511,168 @@
       "symbol": "DiagnosticCode",
       "kind": "type",
       "file": "src/shared/types.ts",
-      "line": 309,
+      "line": 311,
       "exported": true
     },
     {
       "symbol": "Diagnostic",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 311,
+      "line": 313,
       "exported": true
     },
     {
       "symbol": "Snapshot",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 319,
+      "line": 321,
       "exported": true
     },
     {
       "symbol": "StoreLockStatus",
       "kind": "type",
       "file": "src/shared/types.ts",
-      "line": 326,
+      "line": 328,
       "exported": true
     },
     {
       "symbol": "StoreLockFileStatus",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 328,
+      "line": 330,
       "exported": true
     },
     {
       "symbol": "StoreLockInspection",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 341,
+      "line": 343,
       "exported": true
     },
     {
       "symbol": "StoreLockClearResult",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 346,
+      "line": 348,
       "exported": true
     },
     {
       "symbol": "ServerSecretsPatch",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 350,
+      "line": 352,
       "exported": true
     },
     {
       "symbol": "CommandInput",
       "kind": "type",
       "file": "src/shared/types.ts",
-      "line": 362,
+      "line": 364,
       "exported": true
     },
     {
       "symbol": "Command",
       "kind": "type",
       "file": "src/shared/types.ts",
-      "line": 364,
+      "line": 366,
       "exported": true
     },
     {
       "symbol": "PromptToolSource",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 400,
+      "line": 402,
       "exported": true
     },
     {
       "symbol": "PromptSectionView",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 410,
+      "line": 412,
       "exported": true
     },
     {
       "symbol": "RpcRequest",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 419,
+      "line": 421,
       "exported": true
     },
     {
       "symbol": "RpcError",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 458,
+      "line": 460,
       "exported": true
     },
     {
       "symbol": "McpErrorCode",
       "kind": "type",
       "file": "src/shared/types.ts",
-      "line": 470,
+      "line": 472,
       "exported": true
     },
     {
       "symbol": "McpServerInfo",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 472,
+      "line": 474,
       "exported": true
     },
     {
       "symbol": "McpToolInfo",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 478,
+      "line": 480,
       "exported": true
     },
     {
       "symbol": "McpProbeStatus",
       "kind": "type",
       "file": "src/shared/types.ts",
-      "line": 484,
+      "line": 486,
       "exported": true
     },
     {
       "symbol": "McpHealth",
       "kind": "type",
       "file": "src/shared/types.ts",
-      "line": 486,
+      "line": 488,
       "exported": true
     },
     {
       "symbol": "McpHealthState",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 489,
+      "line": 491,
       "exported": true
     },
     {
       "symbol": "McpHealthSnapshot",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 496,
+      "line": 498,
       "exported": true
     },
     {
       "symbol": "McpServerEntry",
       "kind": "interface",
       "file": "src/shared/types.ts",
-      "line": 501,
+      "line": 503,
+      "exported": true
+    },
+    {
+      "symbol": "HostMcpServer",
+      "kind": "interface",
+      "file": "src/shared/types.ts",
+      "line": 510,
       "exported": true
     },
     {
       "symbol": "serverKey",
       "kind": "function",
       "file": "src/shared/types.ts",
-      "line": 508,
+      "line": 522,
       "exported": true
     },
     {
@@ -1903,35 +1910,35 @@
       "symbol": "createInitialUiState",
       "kind": "function",
       "file": "src/UI/app/state/reducer.ts",
-      "line": 39,
+      "line": 40,
       "exported": true
     },
     {
       "symbol": "createInitialWriteState",
       "kind": "function",
       "file": "src/UI/app/state/reducer.ts",
-      "line": 43,
+      "line": 44,
       "exported": true
     },
     {
       "symbol": "createInitialAppState",
       "kind": "function",
       "file": "src/UI/app/state/reducer.ts",
-      "line": 47,
+      "line": 48,
       "exported": true
     },
     {
       "symbol": "createAppStateFromSnapshot",
       "kind": "function",
       "file": "src/UI/app/state/reducer.ts",
-      "line": 62,
+      "line": 63,
       "exported": true
     },
     {
       "symbol": "appReducer",
       "kind": "function",
       "file": "src/UI/app/state/reducer.ts",
-      "line": 91,
+      "line": 92,
       "exported": true
     },
     {
@@ -2054,164 +2061,171 @@
       "exported": true
     },
     {
-      "symbol": "selectGroups",
+      "symbol": "selectDshMcpServers",
       "kind": "const",
       "file": "src/UI/app/state/selectors.ts",
       "line": 31,
       "exported": true
     },
     {
-      "symbol": "selectDshCatalog",
+      "symbol": "selectGroups",
       "kind": "const",
       "file": "src/UI/app/state/selectors.ts",
       "line": 32,
       "exported": true
     },
     {
-      "symbol": "selectDisabledPrompts",
+      "symbol": "selectDshCatalog",
       "kind": "const",
       "file": "src/UI/app/state/selectors.ts",
-      "line": 34,
+      "line": 33,
       "exported": true
     },
     {
-      "symbol": "selectPromptQuery",
+      "symbol": "selectDisabledPrompts",
       "kind": "const",
       "file": "src/UI/app/state/selectors.ts",
       "line": 35,
       "exported": true
     },
     {
-      "symbol": "selectMcpQuery",
+      "symbol": "selectPromptQuery",
       "kind": "const",
       "file": "src/UI/app/state/selectors.ts",
       "line": 36,
       "exported": true
     },
     {
-      "symbol": "selectMcpSelectedKey",
+      "symbol": "selectMcpQuery",
       "kind": "const",
       "file": "src/UI/app/state/selectors.ts",
       "line": 37,
       "exported": true
     },
     {
-      "symbol": "selectSkillFilter",
+      "symbol": "selectMcpSelectedKey",
       "kind": "const",
       "file": "src/UI/app/state/selectors.ts",
       "line": 38,
       "exported": true
     },
     {
-      "symbol": "selectSkillSelected",
+      "symbol": "selectSkillFilter",
       "kind": "const",
       "file": "src/UI/app/state/selectors.ts",
       "line": 39,
       "exported": true
     },
     {
-      "symbol": "selectShowDsh",
+      "symbol": "selectSkillSelected",
       "kind": "const",
       "file": "src/UI/app/state/selectors.ts",
       "line": 40,
       "exported": true
     },
     {
-      "symbol": "selectDshSelection",
+      "symbol": "selectShowDsh",
       "kind": "const",
       "file": "src/UI/app/state/selectors.ts",
       "line": 41,
       "exported": true
     },
     {
-      "symbol": "selectUiTab",
+      "symbol": "selectDshSelection",
       "kind": "const",
       "file": "src/UI/app/state/selectors.ts",
       "line": 42,
       "exported": true
     },
     {
-      "symbol": "selectUiDetail",
+      "symbol": "selectUiTab",
       "kind": "const",
       "file": "src/UI/app/state/selectors.ts",
       "line": 43,
       "exported": true
     },
     {
-      "symbol": "selectMainFocusRequest",
+      "symbol": "selectUiDetail",
       "kind": "const",
       "file": "src/UI/app/state/selectors.ts",
       "line": 44,
       "exported": true
     },
     {
-      "symbol": "selectLastError",
+      "symbol": "selectMainFocusRequest",
       "kind": "const",
       "file": "src/UI/app/state/selectors.ts",
       "line": 45,
       "exported": true
     },
     {
-      "symbol": "selectWritePending",
+      "symbol": "selectLastError",
       "kind": "const",
       "file": "src/UI/app/state/selectors.ts",
       "line": 46,
       "exported": true
     },
     {
+      "symbol": "selectWritePending",
+      "kind": "const",
+      "file": "src/UI/app/state/selectors.ts",
+      "line": 47,
+      "exported": true
+    },
+    {
       "symbol": "selectActiveGroupId",
       "kind": "const",
       "file": "src/UI/app/state/selectors.ts",
-      "line": 48,
+      "line": 49,
       "exported": true
     },
     {
       "symbol": "selectActiveGroup",
       "kind": "function",
       "file": "src/UI/app/state/selectors.ts",
-      "line": 51,
+      "line": 52,
       "exported": true
     },
     {
       "symbol": "selectActiveGroupLabel",
       "kind": "function",
       "file": "src/UI/app/state/selectors.ts",
-      "line": 57,
+      "line": 58,
       "exported": true
     },
     {
       "symbol": "selectCurrentWorkspace",
       "kind": "function",
       "file": "src/UI/app/state/selectors.ts",
-      "line": 64,
+      "line": 65,
       "exported": true
     },
     {
       "symbol": "selectPromptSectionsMatching",
       "kind": "function",
       "file": "src/UI/app/state/selectors.ts",
-      "line": 69,
+      "line": 70,
       "exported": true
     },
     {
       "symbol": "selectServerNamesMatching",
       "kind": "function",
       "file": "src/UI/app/state/selectors.ts",
-      "line": 84,
+      "line": 85,
       "exported": true
     },
     {
       "symbol": "CatalogCounts",
       "kind": "interface",
       "file": "src/UI/app/state/selectors.ts",
-      "line": 98,
+      "line": 99,
       "exported": true
     },
     {
       "symbol": "selectCatalogCounts",
       "kind": "function",
       "file": "src/UI/app/state/selectors.ts",
-      "line": 110,
+      "line": 111,
       "exported": true
     },
     {
@@ -2351,112 +2365,112 @@
       "symbol": "PageTab",
       "kind": "type",
       "file": "src/UI/app/state/types.ts",
-      "line": 44,
+      "line": 45,
       "exported": true
     },
     {
       "symbol": "DshCatalogState",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 46,
+      "line": 47,
       "exported": true
     },
     {
       "symbol": "CatalogState",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 54,
+      "line": 55,
       "exported": true
     },
     {
       "symbol": "ToolOverride",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 70,
+      "line": 73,
       "exported": true
     },
     {
       "symbol": "Overrides",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 74,
+      "line": 77,
       "exported": true
     },
     {
       "symbol": "SessionBootstrapState",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 80,
+      "line": 83,
       "exported": true
     },
     {
       "symbol": "StoreLocksState",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 87,
+      "line": 90,
       "exported": true
     },
     {
       "symbol": "LivePromptsState",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 94,
+      "line": 97,
       "exported": true
     },
     {
       "symbol": "SessionState",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 100,
+      "line": 103,
       "exported": true
     },
     {
       "symbol": "DetailRef",
       "kind": "type",
       "file": "src/UI/app/state/types.ts",
-      "line": 112,
+      "line": 115,
       "exported": true
     },
     {
       "symbol": "UiState",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 116,
+      "line": 119,
       "exported": true
     },
     {
       "symbol": "CommandFailure",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 125,
+      "line": 128,
       "exported": true
     },
     {
       "symbol": "CommandResult",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 131,
+      "line": 134,
       "exported": true
     },
     {
       "symbol": "WriteState",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 137,
+      "line": 140,
       "exported": true
     },
     {
       "symbol": "AppState",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 143,
+      "line": 146,
       "exported": true
     },
     {
       "symbol": "AppAction",
       "kind": "type",
       "file": "src/UI/app/state/types.ts",
-      "line": 155,
+      "line": 158,
       "exported": true
     },
     {
@@ -2922,6 +2936,20 @@
       "exported": true
     },
     {
+      "symbol": "hostMcpStateLabel",
+      "kind": "function",
+      "file": "src/UI/features/mcp/hostStatus.ts",
+      "line": 24,
+      "exported": true
+    },
+    {
+      "symbol": "hostMcpStateColor",
+      "kind": "function",
+      "file": "src/UI/features/mcp/hostStatus.ts",
+      "line": 28,
+      "exported": true
+    },
+    {
       "symbol": "McpDetail",
       "kind": "function",
       "file": "src/UI/features/mcp/McpDetail.tsx",
@@ -2939,7 +2967,7 @@
       "symbol": "McpPage",
       "kind": "function",
       "file": "src/UI/features/mcp/McpPage.tsx",
-      "line": 71,
+      "line": 73,
       "exported": true
     },
     {

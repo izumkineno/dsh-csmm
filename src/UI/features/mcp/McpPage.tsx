@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
-import { Button, Space, Typography } from 'antd'
+import { Button, Space, Tag, Tooltip, Typography } from 'antd'
 import type { GroupRecord, McpServerEntry } from '../../../shared/types'
 import { serverKey } from '../../../shared/types'
 import { formatHostError, issueMessage } from '../../shared/lib/errors'
@@ -24,11 +24,13 @@ import {
 } from '../../app/state/StateContext'
 import {
   selectBootstrapStatus,
+  selectDshMcpServers,
   selectGroups,
   selectMcpServers,
   selectScope,
   selectWorkspaces,
 } from '../../app/state/selectors'
+import { hostMcpStateColor, hostMcpStateLabel } from './hostStatus'
 import { McpDetail } from './McpDetail'
 import { McpRow } from './McpList'
 import { ServerFormModal } from './ServerFormModal'
@@ -78,6 +80,7 @@ export function McpPage() {
   const workspaces = useSessionSelector(selectWorkspaces)
   const mcp = useMcpSelector((state) => state)
   const entries = useCatalogSelector(selectMcpServers)
+  const hostServers = useCatalogSelector(selectDshMcpServers)
   const allGroups = useCatalogSelector(selectGroups)
   const loading = useSessionSelector(selectBootstrapStatus) === 'loading'
   const error = useSessionSelector((state) =>
@@ -453,6 +456,32 @@ export function McpPage() {
           </Button>
         </Space>
       </div>
+
+      <section className="csmm-mcp-host" aria-label="DSH 宿主 MCP 服务器">
+        <div className="csmm-mcp-host-head">
+          <Typography.Text strong>DSH 宿主 MCP</Typography.Text>
+          <Typography.Text type="secondary" className="csmm-mcp-host-hint">
+            由 DSH 配置或插件注册，自动发现；只读，工具由宿主注入。
+          </Typography.Text>
+        </div>
+        {hostServers.length ? (
+          <Space size={[6, 6]} wrap>
+            {hostServers.map((server) => (
+              <span key={server.name} className="csmm-mcp-host-chip" data-state={server.state}>
+                <span className="csmm-mcp-host-name">{server.name}</span>
+                {server.configured ? null : <Tag>已移除</Tag>}
+                <Tooltip title={server.error}>
+                  <Tag color={hostMcpStateColor(server.state)}>
+                    {hostMcpStateLabel(server.state)}
+                  </Tag>
+                </Tooltip>
+              </span>
+            ))}
+          </Space>
+        ) : (
+          <Typography.Text type="secondary">未发现已配置或注册的 MCP 服务器。</Typography.Text>
+        )}
+      </section>
 
       <div className="csmm-mcp-layout">
         <aside className="csmm-mcp-list-pane" aria-label="服务器列表">
