@@ -71,6 +71,7 @@ export interface SkillCatalogLike {
   name: string
   source?: string
   provider?: string
+  invocation?: { modelInvocable: boolean; userInvocable: boolean }
 }
 
 export interface SkillsLike {
@@ -215,6 +216,7 @@ async function registerSkillsInScope(
   } catch {
     catalog = []
   }
+  const shadows: Array<{ name: string; dispose: () => void }> = []
   for (const record of off) {
     if (registeredNames.has(record.name)) continue
     const live = catalog.find(
@@ -224,14 +226,40 @@ async function registerSkillsInScope(
       continue
     }
     registeredNames.add(record.name)
-    registrations.push(skills.register({
+    const dispose = skills.register({
       name: record.name,
       description: '在当前作用域已停用',
       content: '该技能已在当前作用域停用。',
       invocation: { modelInvocable: false, userInvocable: false },
       source: 'dsh-csmm:off',
       provider: 'dsh-csmm',
-    }))
+    })
+    registrations.push(dispose)
+    shadows.push({ name: record.name, dispose })
+  }
+  if (!shadows.length) return registrations
+  // 影子注册在 agent 自己的层，靠“最近层同名胜出”压过 global 层原件。若原件本来
+  // 就注册在这一层，register 是 first-wins：只 warn 一句、返回空操作的 disposer，
+  // 原件仍留在目录里。回读一次确认赢家是影子，否则撤掉，避免假停用。
+  let winners: SkillCatalogLike[] = []
+  try {
+    winners = await skills.list({ cwd: target.cwd, scope: agent })
+  } catch {
+    return registrations
+  }
+  if (!winners.length) return registrations
+  const applied = new Set(
+    winners.filter((entry) => entry.source === 'dsh-csmm:off').map((entry) => entry.name),
+  )
+  for (const shadow of shadows) {
+    if (applied.has(shadow.name)) continue
+    try {
+      shadow.dispose()
+    } catch {
+      // 释放不得向宿主抛错
+    }
+    const index = registrations.indexOf(shadow.dispose)
+    if (index >= 0) registrations.splice(index, 1)
   }
   return registrations
 }

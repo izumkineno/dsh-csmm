@@ -18,16 +18,32 @@ const workspace = { id: 'w1', trusted: true }
 
 class FakeSkills implements SkillsLike {
   readonly registered: SkillRegistrationLike[] = []
+  readonly disposed: string[] = []
   catalog: SkillCatalogLike[] = []
   failList = false
+  /** 模拟同一层 first-wins：register 被静默忽略，目录保持原件。 */
+  sameLayer = false
+  listCalls = 0
   listOptions?: { cwd?: string; scope?: unknown }
 
   register(skill: SkillRegistrationLike): () => void {
     this.registered.push(skill)
-    return () => undefined
+    if (!this.sameLayer) {
+      this.catalog = this.catalog.filter((entry) => entry.name !== skill.name)
+      this.catalog.push({
+        name: skill.name,
+        ...(skill.source ? { source: skill.source } : {}),
+        ...(skill.provider ? { provider: skill.provider } : {}),
+        ...(skill.invocation ? { invocation: skill.invocation } : {}),
+      })
+    }
+    return () => {
+      this.disposed.push(skill.name)
+    }
   }
 
   async list(options?: { cwd?: string; scope?: unknown }): Promise<SkillCatalogLike[]> {
+    this.listCalls += 1
     this.listOptions = options
     if (this.failList) throw new Error('catalog unavailable')
     return this.catalog
@@ -84,6 +100,30 @@ test('an off policy registers a non-invocable shadow for the same skill', async 
   assert.equal(shadow.name, 'alpha')
   assert.equal(shadow.source, 'dsh-csmm:off')
   assert.deepEqual(shadow.invocation, { modelInvocable: false, userInvocable: false })
+})
+
+test('an off policy shadows a runtime skill registered in the global layer', async () => {
+  const fixtureData = fixture([], 'runtime')
+  const workspaceDoc = emptyStore()
+  workspaceDoc.skillPolicy.push({ name: 'alpha', source: 'runtime', scope: { kind: 'workspace', id: workspace.id }, cwd: fixtureData.cwd, state: 'off' })
+  saveStore(workspacePaths(fixtureData.cwd, workspace.id), workspaceDoc)
+  await registerAgentSkills(fixtureData.agent, options(fixtureData))
+  assert.equal(fixtureData.skills.registered.length, 1)
+  assert.equal(fixtureData.skills.registered[0]!.source, 'dsh-csmm:off')
+  // 第一次读目录找原件，第二次回读确认影子确实胜出。
+  assert.equal(fixtureData.skills.listCalls, 2)
+  assert.deepEqual(fixtureData.skills.disposed, [])
+})
+
+test('a shadow swallowed by same-layer first-wins is rolled back', async () => {
+  const fixtureData = fixture([], 'runtime')
+  const workspaceDoc = emptyStore()
+  workspaceDoc.skillPolicy.push({ name: 'alpha', source: 'runtime', scope: { kind: 'workspace', id: workspace.id }, cwd: fixtureData.cwd, state: 'off' })
+  saveStore(workspacePaths(fixtureData.cwd, workspace.id), workspaceDoc)
+  fixtureData.skills.sameLayer = true
+  const release = await registerAgentSkills(fixtureData.agent, options(fixtureData))
+  assert.equal(release, undefined)
+  assert.deepEqual(fixtureData.skills.disposed, ['alpha'])
 })
 
 test('project and dsh-csmm skills are never shadowed', async () => {

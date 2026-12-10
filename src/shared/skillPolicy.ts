@@ -32,9 +32,13 @@ export function isProjectSkillSource(source: string): boolean {
   return source === 'project-dsh' || source === 'project-agents'
 }
 
-/** 项目技能与插件自身的运行时层不能在这里切换。 */
+/**
+ * 项目技能归 Git 管理，插件自身的来源也不在这里切换；其余来源（含插件在
+ * global 层注册的 runtime 技能）都可以用 agent 层同名影子遮蔽。影子是否真的
+ * 胜出由注册后回读目录校验，见 registerSkillsInScope。
+ */
 export function canDisableSkillSource(source: string): boolean {
-  return !isProjectSkillSource(source) && source !== 'runtime' && !source.startsWith('dsh-csmm')
+  return !isProjectSkillSource(source) && !source.startsWith('dsh-csmm')
 }
 
 export interface SkillPolicyResolution {

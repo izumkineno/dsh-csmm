@@ -16,7 +16,7 @@ export const DSH_SOURCE_LABEL: Record<string, string> = {
 export function dshSkillLockedLabel(source: string): string {
   if (source === 'project-dsh') return '项目 .dsh · 可受控编辑源文件 · 运行时不可停用'
   if (source === 'project-agents') return '项目 .agents · Git 管理只读 · 不可停用'
-  if (source === 'runtime' || source.startsWith('dsh-csmm')) return '插件运行时 · 不可停用'
+  if (source.startsWith('dsh-csmm')) return '插件自身的注册条目 · 不可停用'
   return source
 }
 

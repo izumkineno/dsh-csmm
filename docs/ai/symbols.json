@@ -230,77 +230,77 @@
       "symbol": "SkillsLike",
       "kind": "interface",
       "file": "src/host/materialize.ts",
-      "line": 76,
+      "line": 77,
       "exported": true
     },
     {
       "symbol": "WorkspaceRegistryLike",
       "kind": "interface",
       "file": "src/host/materialize.ts",
-      "line": 81,
+      "line": 82,
       "exported": true
     },
     {
       "symbol": "MaterializeOptions",
       "kind": "interface",
       "file": "src/host/materialize.ts",
-      "line": 85,
+      "line": 86,
       "exported": true
     },
     {
       "symbol": "SECTION_NAME",
       "kind": "const",
       "file": "src/host/materialize.ts",
-      "line": 95,
+      "line": 96,
       "exported": true
     },
     {
       "symbol": "registerAgentPrompts",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 102,
+      "line": 103,
       "exported": true
     },
     {
       "symbol": "registerAgentSkills",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 124,
+      "line": 125,
       "exported": true
     },
     {
       "symbol": "registerAgentPromptFilter",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 247,
+      "line": 275,
       "exported": true
     },
     {
       "symbol": "registerAgentTools",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 296,
+      "line": 324,
       "exported": true
     },
     {
       "symbol": "disabledPrompts",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 419,
+      "line": 447,
       "exported": true
     },
     {
       "symbol": "effectiveView",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 497,
+      "line": 525,
       "exported": true
     },
     {
       "symbol": "renderAgentPrompt",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 526,
+      "line": 554,
       "exported": true
     },
     {
@@ -1245,21 +1245,21 @@
       "symbol": "canDisableSkillSource",
       "kind": "function",
       "file": "src/shared/skillPolicy.ts",
-      "line": 36,
+      "line": 40,
       "exported": true
     },
     {
       "symbol": "SkillPolicyResolution",
       "kind": "interface",
       "file": "src/shared/skillPolicy.ts",
-      "line": 40,
+      "line": 44,
       "exported": true
     },
     {
       "symbol": "resolveSkillPolicy",
       "kind": "function",
       "file": "src/shared/skillPolicy.ts",
-      "line": 50,
+      "line": 54,
       "exported": true
     },
     {

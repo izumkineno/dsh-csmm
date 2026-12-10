@@ -145,10 +145,10 @@ test('an off policy whose catalog entry disappeared is synthesized for the UI', 
   assert.equal(detail.skill.provider, 'dsh-csmm:policy')
 })
 
-test('policy writes reject project and runtime sources', async () => {
+test('policy writes reject project and plugin-owned sources but accept runtime', async () => {
   const { service } = makeFixture()
   const revision = service.snapshot(scope).revision
-  for (const source of ['project-dsh', 'runtime', 'dsh-csmm:off']) {
+  for (const source of ['project-dsh', 'dsh-csmm', 'dsh-csmm:off']) {
     assert.throws(
       () => service.dispatch({
         type: 'skill.policy', scope, name: 'blocked', source, state: 'off', expectedRevision: revision,
@@ -156,6 +156,10 @@ test('policy writes reject project and runtime sources', async () => {
       (error: unknown) => error instanceof ServiceError && error.code === 'E_PAYLOAD',
     )
   }
+  // 插件在 global 层注册的 runtime 技能由 agent 层同名影子遮蔽，可以切换。
+  assert.doesNotThrow(() => service.dispatch({
+    type: 'skill.policy', scope, name: 'runtime-skill', source: 'runtime', state: 'off', expectedRevision: revision,
+  }))
 })
 
 test('project .agents source files are read-only', async () => {

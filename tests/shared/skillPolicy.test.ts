@@ -34,7 +34,7 @@ test('skill root priority follows the six documented roots', () => {
 test('only non-project/non-runtime sources can be disabled', () => {
   assert.equal(canDisableSkillSource('project-dsh'), false)
   assert.equal(canDisableSkillSource('project-agents'), false)
-  assert.equal(canDisableSkillSource('runtime'), false)
+  assert.equal(canDisableSkillSource('runtime'), true)
   assert.equal(canDisableSkillSource('dsh-csmm'), false)
   assert.equal(canDisableSkillSource('dsh-csmm:off'), false)
   assert.equal(canDisableSkillSource('user-dsh'), true)

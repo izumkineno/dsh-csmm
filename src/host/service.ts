@@ -969,7 +969,7 @@ export class CsmmService {
           throw new ServiceError('E_PAYLOAD', 'state must be on, off, or inherit')
         }
         if (command.state !== 'inherit' && !canDisableSkillSource(source)) {
-          throw new ServiceError('E_PAYLOAD', 'project/runtime skills cannot be toggled')
+          throw new ServiceError('E_PAYLOAD', 'project and plugin skills cannot be toggled')
         }
         const cwd = scope.kind === 'workspace' ? command.cwd?.trim() || undefined : undefined
         doc.skillPolicy = (doc.skillPolicy ?? []).filter(
