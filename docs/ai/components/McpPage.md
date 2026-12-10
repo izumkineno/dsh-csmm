@@ -20,7 +20,7 @@ MCP 配置管理器（v4 收窄版）。只做配置、真实探测与工具白�
 - 通过宿主 `testConnection` 做真实短连接探测：连接 → 初始化 → `tools/list`，展示健康状态、最近探测时间、工具数与脱敏后的失败原因。
 - 维护工具白名单：工具名与描述来自最近一次真实探测；勾选写回 `tools[].on`，保存走 `mcp.tools`。
 - 列表与详情默认只显示脱敏地址：`serverAddress` 对 HTTP 调用 `maskedUrl`，账号、密码与敏感 query 值均为 `***`；原始地址只出现在明确的“查看原文”入口，且该入口同样脱敏。
-- 顶部「DSH 宿主 MCP」只读区：数据来自快照 `dshMcpServers`（宿主 `ctx.mcpManager.list()` 的投影），展示名称、`configured === false` 的「已移除」标记与连接状态；状态文案用 `hostMcpStateLabel/Color`，`failed` 的 `error` 放 Tooltip。空态为“未发现已配置或注册的 MCP 服务器。”
+- 顶部「DSH 宿主 MCP」只读区：数据来自快照 `dshMcpServers`，宿主侧合并两个来源——`ctx.mcpManager.list()` 与 Loader 中 `name === '@deepseek-ai/dsh-mcp-client'` 的插件条目（disabled 也列出，`source === 'plugin'` 时标「插件」）；名称、`configured === false` 的「已移除」标记与连接状态照旧展示；`loaded`/`configured`/`disabled` 等状态文案用 `hostMcpStateLabel/Color`，`failed` 的 `error` 放 Tooltip。空态为“未发现已配置或注册的 MCP 服务器。”
 
 不做：资源与资源模板、提示词、OAuth/DCR/PKCE、旧 HTTP+SSE、`tools/call` 执行、常驻会话/自动重连、运行日志、catalog 三页签。这些契约已在 v4 移除，页面与 state 不再引用。
 
@@ -125,7 +125,7 @@ const badge = healthBadge(healthState(entry, probe, testing))
 - 不伪造连接状态：未探测显示“未探测”，探测失败显示原因与错误码，绝不显示“已连接”。
 - 不把停用服务器送去探测；停用即跳过探测并在按钮上给出提示。
 - 不把工具描述写死或从宿主外猜测；描述只能来自最近一次真实探测。
-- 不把宿主 MCP 列表混进可勾选列表：它们由宿主注入工具，只读展示；也不要为它伪造 serverKey 或探测状态。
+- 不把宿主 MCP 列表混进可勾选列表：它们由宿主注入工具，只读展示；也不要为它伪造 serverKey 或探测状态。Loader 来源只读条目（含 disabled）同样只展示，不写回 store。
 - 不恢复资源、提示词、OAuth、日志、`tools/call` 等已删除契约，也不新造自研弹窗/表格交互原语。
 - 不让密钥进入记录、快照或日志；原文只显示键名与脱敏地址。
 - 不在页面里直接拼 RPC 或绕过 `useCommandQueue`；所有写都必须经过单例队列。

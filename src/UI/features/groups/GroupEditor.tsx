@@ -642,7 +642,11 @@ export function GroupEditor({ group, onBack }: GroupEditorProps) {
           </div>
           {visibleSkills.length === 0 ? (
             <Typography.Text type="secondary">
-              {resources.skills.length === 0 ? '当前作用域没有插件技能。' : '没有匹配的插件技能。'}
+              {resources.skills.length === 0
+                ? resources.dshSkills.length === 0
+                  ? '当前作用域没有插件技能。'
+                  : '当前作用域没有插件技能；DSH 技能在下方「作用域技能策略」中管理。'
+                : '没有匹配的插件技能。'}
             </Typography.Text>
           ) : (
             visibleSkills.map((option) => (
@@ -660,7 +664,7 @@ export function GroupEditor({ group, onBack }: GroupEditorProps) {
         </section>
       ) : null}
 
-      {groups.lane === 'all' ? (
+      {laneShows(groups.lane, 'skill') ? (
         <section className="csmm-groups-group" aria-label="作用域技能策略（不随配置集生效）">
           <div className="csmm-groups-group-head">
             <Typography.Text strong>作用域技能策略（不随配置集生效）</Typography.Text>

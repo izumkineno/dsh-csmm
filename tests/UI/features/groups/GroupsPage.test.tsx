@@ -234,6 +234,20 @@ describe('GroupsPage', { timeout: 60000 }, () => {
     await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('0:0'))
   })
 
+  it('keeps the DSH skill policy visible in the skill lane', async () => {
+    const user = userEvent.setup()
+    renderPage({ data: { skills: [] } })
+    await screen.findByLabelText('配置集名称')
+    const lane = screen.getByLabelText('成员类型')
+    await user.click(within(lane).getByText('技能'))
+
+    expect(await screen.findByText('作用域技能策略（不随配置集生效）')).toBeInTheDocument()
+    expect(await screen.findByRole('checkbox', { name: /dsh-one/ })).toBeInTheDocument()
+    expect(
+      screen.getByText('当前作用域没有插件技能；DSH 技能在下方「作用域技能策略」中管理。'),
+    ).toBeInTheDocument()
+  })
+
   it('saves DSH policy drafts without touching the group when only policy changed', async () => {
     const user = userEvent.setup()
     const host = renderPage()

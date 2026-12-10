@@ -80,6 +80,34 @@
       "exported": true
     },
     {
+      "symbol": "McpManagerLike",
+      "kind": "interface",
+      "file": "src/host/hostMcp.ts",
+      "line": 13,
+      "exported": true
+    },
+    {
+      "symbol": "LoaderEntryLike",
+      "kind": "interface",
+      "file": "src/host/hostMcp.ts",
+      "line": 18,
+      "exported": true
+    },
+    {
+      "symbol": "LoaderLike",
+      "kind": "interface",
+      "file": "src/host/hostMcp.ts",
+      "line": 25,
+      "exported": true
+    },
+    {
+      "symbol": "collectHostMcpServers",
+      "kind": "function",
+      "file": "src/host/hostMcp.ts",
+      "line": 96,
+      "exported": true
+    },
+    {
       "symbol": "McpRuntimeApi",
       "kind": "interface",
       "file": "src/host/http.ts",
@@ -118,28 +146,28 @@
       "symbol": "name",
       "kind": "const",
       "file": "src/host/index.ts",
-      "line": 31,
+      "line": 35,
       "exported": true
     },
     {
       "symbol": "inject",
       "kind": "const",
       "file": "src/host/index.ts",
-      "line": 32,
+      "line": 36,
       "exported": true
     },
     {
       "symbol": "RPC_ROUTE",
       "kind": "const",
       "file": "src/host/index.ts",
-      "line": 34,
+      "line": 38,
       "exported": true
     },
     {
       "symbol": "apply",
       "kind": "function",
       "file": "src/host/index.ts",
-      "line": 99,
+      "line": 69,
       "exported": true
     },
     {
@@ -1672,7 +1700,7 @@
       "symbol": "serverKey",
       "kind": "function",
       "file": "src/shared/types.ts",
-      "line": 522,
+      "line": 524,
       "exported": true
     },
     {
@@ -2939,14 +2967,14 @@
       "symbol": "hostMcpStateLabel",
       "kind": "function",
       "file": "src/UI/features/mcp/hostStatus.ts",
-      "line": 24,
+      "line": 28,
       "exported": true
     },
     {
       "symbol": "hostMcpStateColor",
       "kind": "function",
       "file": "src/UI/features/mcp/hostStatus.ts",
-      "line": 28,
+      "line": 32,
       "exported": true
     },
     {

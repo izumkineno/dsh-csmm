@@ -469,6 +469,7 @@ export function McpPage() {
             {hostServers.map((server) => (
               <span key={server.name} className="csmm-mcp-host-chip" data-state={server.state}>
                 <span className="csmm-mcp-host-name">{server.name}</span>
+                {server.source === 'plugin' ? <Tag>插件</Tag> : null}
                 {server.configured ? null : <Tag>已移除</Tag>}
                 <Tooltip title={server.error}>
                   <Tag color={hostMcpStateColor(server.state)}>

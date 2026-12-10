@@ -7,6 +7,8 @@ const LABELS: Record<string, string> = {
   'waiting-credentials': '等待凭据',
   closed: '已关闭',
   disabled: '已停用',
+  loaded: '已加载',
+  configured: '已配置',
   failed: '失败',
   unknown: '未知',
 }
@@ -17,6 +19,8 @@ const COLORS: Record<string, string> = {
   reconnecting: 'gold',
   'waiting-credentials': 'orange',
   disabled: 'default',
+  loaded: 'green',
+  configured: 'blue',
   failed: 'red',
 }
 

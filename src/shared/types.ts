@@ -516,6 +516,8 @@ export interface HostMcpServer {
   state: string
   /** 失败原因（宿主提供的 lastError）。 */
   error?: string
+  /** 发现来源：mcpManager 的配置/注册项，或 Loader 中的 MCP 客户端插件条目。 */
+  source?: 'manager' | 'plugin'
 }
 
 /** serverKey 是 MCP 服务器在 UI/runtime/日志中的唯一身份；name 单独不唯一。 */
