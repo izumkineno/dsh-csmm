@@ -631,6 +631,7 @@ describe('McpPage', { timeout: 60000 }, () => {
           dshMcpServers: [
             { name: 'cocos', configured: true, state: 'connected' },
             { name: 'legacy', configured: false, state: 'failed', error: 'boom' },
+            { name: 'panel-cocos', configured: true, state: 'disabled', source: 'plugin' },
           ],
         },
       }),
@@ -647,6 +648,9 @@ describe('McpPage', { timeout: 60000 }, () => {
     expect(within(section).getByText('legacy')).toBeInTheDocument()
     expect(within(section).getByText('已移除')).toBeInTheDocument()
     expect(within(section).getByText('失败')).toBeInTheDocument()
+    expect(within(section).getByText('panel-cocos')).toBeInTheDocument()
+    expect(within(section).getByText('插件')).toBeInTheDocument()
+    expect(within(section).getByText('已停用')).toBeInTheDocument()
   })
 
   it('states that no host MCP servers were discovered', () => {
