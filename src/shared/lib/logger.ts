@@ -69,7 +69,7 @@ function serializeError(error: unknown, depth = 0): unknown {
     }
     const code = errorCode(error)
     if (code) output.code = code
-    if (error.stack) output.stack = truncate(error.stack)
+    if (error.stack) output.stack = truncate(redactText(error.stack))
     const detail = (error as { detail?: unknown }).detail
     if (typeof detail === 'string' && detail) output.detail = truncate(redactText(detail))
     const cause = (error as { cause?: unknown }).cause

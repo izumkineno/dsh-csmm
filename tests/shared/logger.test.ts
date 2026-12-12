@@ -56,6 +56,17 @@ test('redacts secret keys and bearer tokens', () => {
   })
 })
 
+test('redacts stack traces including nested causes', () => {
+  const { lines, logger } = capture()
+  const cause = new Error('Bearer fake.inner')
+  const error = Object.assign(new Error('Bearer fake.outer'), { cause })
+  logger.error('test.failed', 'failed', { error })
+  assert.doesNotMatch(lines[0], /fake\./)
+  const entry = JSON.parse(lines[0])
+  assert.match(entry.error.stack, /Bearer \[redacted\]/)
+  assert.match(entry.error.cause.stack, /Bearer \[redacted\]/)
+})
+
 test('child context merges and minLevel filters', () => {
   const lines: string[] = []
   const logger = createLogger({
