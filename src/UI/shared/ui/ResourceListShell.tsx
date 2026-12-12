@@ -88,7 +88,7 @@ export function ResourceListShell<T>({
           />
         ),
       })),
-    [emptyAction, emptyText, groups, renderItem, searching],
+    [groups, renderItem, searching],
   )
 
   const handleQueryChange = (value: string) => {
