@@ -250,7 +250,7 @@ $DSH_HOME/dsh-csmm/
 
 ```bash
 npm install
-npm test          # 192 host + 297 UI（共 489 条）
+npm test          # 依次运行 test:host 和 test:next，数量以当次输出为准
 npm run typecheck # 三份 tsc：host / ui / client
 npm run dev       # Vite 开发服务器，/index.html
 npm run verify    # lint → format → typecheck → test → build → bundle → AI 索引
