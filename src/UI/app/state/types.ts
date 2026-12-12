@@ -81,6 +81,7 @@ export interface Overrides {
 }
 
 export interface SessionBootstrapState {
+  request?: symbol
   status: 'idle' | 'loading' | 'ready' | 'error'
   revision: number
   error: string | null
@@ -156,9 +157,9 @@ export interface AppState {
 }
 
 export type AppAction =
-  | { type: 'bootstrap/loading' }
-  | { type: 'bootstrap/loaded'; snapshot: Snapshot; scope: Scope }
-  | { type: 'bootstrap/failed'; error: string }
+  | { type: 'bootstrap/loading'; request?: symbol }
+  | { type: 'bootstrap/loaded'; snapshot: Snapshot; scope: Scope; request?: symbol }
+  | { type: 'bootstrap/failed'; error: string; request?: symbol }
   | { type: 'scope/changed'; scope: Scope }
   | { type: 'ui/tabChanged'; tab: PageTab }
   | { type: 'ui/detailChanged'; detail: DetailRef | null }

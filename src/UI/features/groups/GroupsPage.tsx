@@ -14,6 +14,7 @@ import { useToast } from '../../shared/hooks/useToast'
 import { PreviewDrawer } from '../../app/PreviewDrawer'
 import { ResourceListShell } from '../../shared/ui/ResourceListShell'
 import { usePanelHost } from '../../app/PanelHostProvider'
+import { usePanelNavigation } from '../../app/usePanelNavigation'
 import { useDirtyKeys } from '../../app/DirtyState'
 import { useDispatch } from '../../app/state/DispatchContext'
 import {
@@ -98,7 +99,6 @@ export function GroupsPage() {
   const [previewCopying, setPreviewCopying] = useState(false)
   const currentScopeKey = scopeId(scope)
   const workspace = workspaces.find((entry) => entry.id === scope.id)
-  const workspacePath = workspace?.path
   const untrusted = scope.kind === 'workspace' && workspace?.trusted !== true
   const dirtyKeys = useDirtyKeys()
   const liveEpoch = useRef(0)
@@ -137,16 +137,7 @@ export function GroupsPage() {
     void loadDsh()
   }, [currentScopeKey, loadLive, loadDsh])
 
-  const reloadBootstrap = useCallback(async () => {
-    dispatch({ type: 'bootstrap/loading' })
-    try {
-      await host.load(scope, workspacePath)
-      const snapshot = await host.snapshot()
-      dispatch({ type: 'bootstrap/loaded', snapshot, scope })
-    } catch (failure) {
-      dispatch({ type: 'bootstrap/failed', error: formatHostError(failure) })
-    }
-  }, [dispatch, host, scope, workspacePath])
+  const reloadBootstrap = usePanelNavigation().refresh
 
   const resources = useMemo(
     () => buildGroupResources(sections, live.prompts, servers, skills, dshSkills),

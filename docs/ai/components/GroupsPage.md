@@ -35,7 +35,7 @@ WP5.1 只覆盖组 CRUD、四类选择、全选/清空/搜索、保存/放弃、
 
 - 业务状态进 `AppState.groups`：`selectedId`、`query`、`itemFilter`、`lane`、`drafts`、`nameDrafts`、`policyDrafts`、`focusItem`。草稿按组 id 保存；策略草稿按 `source + '\u0000' + name` 保存。
 - AppShell 启动/作用域变化时已预热 DSH 技能目录；页面进入时 DSH 状态为 `ready`/`loading` 则跳过 `loadDsh`，否则重试。提示词 live 始终调用 `host.listPrompts()` 写 `prompts/live*`；宿主在无活动 agent 时返回默认预设的段/上下文，并把当前 profile 所有 agent 预设的工具定义去重合并（`mergeToolCatalogs`）；DSH 目录写 `skills/dsh*`；两个 `epoch` 在作用域变化时递增，迟到响应直接丢弃。
-- 页内“重新加载本页”与所有写操作走 `useCommandQueue().run(...)`；队列结束后自动 `host.load` + `snapshot`，页面再消费新的 `catalog.groups` 与 `session.activeGroup`。顶栏另有全局刷新，两者语义已在按钮文案上区分。
+- 页内快照刷新走 `usePanelNavigation().refresh`，写操作走 `useCommandQueue().run(...)`；队列结束后自动 `host.load` + `snapshot`，页面再消费新的 `catalog.groups` 与 `session.activeGroup`。顶栏另有全局刷新，两者语义已在按钮文案上区分。
 - 窄宽由共享 `useNarrowPanel(1023)` 以页面容器宽度判定；页根写 `data-narrow`，为真时只渲染一栏：列表与详情互斥。点行/新建组后详情内联顶替列表，详情顶部「返回列表」回列表并把焦点还给原行；Esc 同效。窄宽无选中时只渲染列表，详情不挂载；宽屏仍是左右两栏，无选中时右侧显示空态。
 - 工具选项按 `PromptToolSource` 分组：标题显示来源、推断标签与预设归属；`groupToolsBySource` 把未分类固定排在最后，组内仍是原有 checkbox 行。
 - 保存顺序：有名称/成员变化才发 `group.save`；策略草稿按 `on` 再 `off` 分批发 `skill.policy`；需要生效时最后发 `group.activate`。全部成功才发 `groups/saved` 清空三份草稿并提示；失败保留草稿。

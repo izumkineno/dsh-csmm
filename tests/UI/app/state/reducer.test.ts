@@ -8,6 +8,24 @@ import {
 import { selectRevision } from '../../../../src/UI/app/state/selectors'
 import type { DshSkill } from '../../../../src/shared/types'
 
+it('ignores obsolete page loads and failures across refreshes and scope changes', () => {
+  const scope = { kind: 'global' } as const
+  const request = Symbol()
+  const loading = appReducer(createInitialAppState(scope), { type: 'bootstrap/loading', request })
+  const newer = appReducer(loading, { type: 'bootstrap/loading', request: Symbol() })
+  const switched = appReducer(loading, {
+    type: 'scope/changed',
+    scope: { kind: 'workspace', id: 'w1' },
+  })
+  const snapshot = createSnapshot({ revision: 8 })
+  for (const state of [newer, switched]) {
+    expect(appReducer(state, { type: 'bootstrap/loaded', snapshot, scope, request })).toBe(state)
+    expect(appReducer(state, { type: 'bootstrap/failed', error: 'late', request })).toBe(state)
+  }
+  const ready = appReducer(loading, { type: 'bootstrap/loaded', snapshot, scope, request })
+  expect(ready.session.bootstrap.revision).toBe(8)
+})
+
 function dshSkill(): DshSkill {
   return {
     name: 'dsh-one',

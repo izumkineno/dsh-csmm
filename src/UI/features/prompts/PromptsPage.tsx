@@ -15,6 +15,7 @@ import { EmptyState } from '../../shared/ui/EmptyState'
 import { PanelDrawer } from '../../shared/ui/PanelDrawer'
 import { ResourceListShell } from '../../shared/ui/ResourceListShell'
 import { usePanelHost } from '../../app/PanelHostProvider'
+import { usePanelNavigation } from '../../app/usePanelNavigation'
 import { useDispatch } from '../../app/state/DispatchContext'
 import {
   useCatalog,
@@ -165,20 +166,7 @@ export function PromptsPage() {
     void loadLive()
   }, [loadLive, scopeKey])
 
-  const reloadBootstrap = useCallback(async () => {
-    dispatch({ type: 'bootstrap/loading' })
-    try {
-      const root =
-        scope.kind === 'workspace'
-          ? workspaces.find((workspace) => workspace.id === scope.id)?.path
-          : undefined
-      await host.load(scope, root)
-      const snapshot = await host.snapshot()
-      dispatch({ type: 'bootstrap/loaded', snapshot, scope })
-    } catch (caught) {
-      dispatch({ type: 'bootstrap/failed', error: formatHostError(caught) })
-    }
-  }, [dispatch, host, scope, workspaces])
+  const reloadBootstrap = usePanelNavigation().refresh
 
   const refresh = () => {
     void Promise.all([reloadBootstrap(), loadLive()])

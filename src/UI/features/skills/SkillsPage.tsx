@@ -28,6 +28,7 @@ import { PanelDrawer } from '../../shared/ui/PanelDrawer'
 import { ResourceListShell } from '../../shared/ui/ResourceListShell'
 import { useDirtyKeys, useRegisterDirty } from '../../app/DirtyState'
 import { usePanelHost } from '../../app/PanelHostProvider'
+import { usePanelNavigation } from '../../app/usePanelNavigation'
 import { useDispatch } from '../../app/state/DispatchContext'
 import {
   useCatalogSelector,
@@ -253,23 +254,7 @@ export function SkillsPage() {
     }
   }, [dispatch, host, scope])
 
-  const reloadBootstrap = useCallback(async () => {
-    const epoch = loadEpoch.current
-    dispatch({ type: 'bootstrap/loading' })
-    try {
-      const root =
-        scope.kind === 'workspace'
-          ? workspaces.find((workspace) => workspace.id === scope.id)?.path
-          : undefined
-      await host.load(scope, root)
-      const snapshot = await host.snapshot()
-      if (loadEpoch.current !== epoch) return
-      dispatch({ type: 'bootstrap/loaded', snapshot, scope })
-    } catch (caught) {
-      if (loadEpoch.current !== epoch) return
-      dispatch({ type: 'bootstrap/failed', error: formatHostError(caught) })
-    }
-  }, [dispatch, host, scope, workspaces])
+  const reloadBootstrap = usePanelNavigation().refresh
 
   useEffect(() => {
     loadEpoch.current += 1

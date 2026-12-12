@@ -1,6 +1,6 @@
 /** 面板级导航：刷新与作用域切换共用请求序号。 */
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback } from 'react'
 import type { Scope, WorkspaceRecord } from '../../shared/types'
 import { formatHostError } from '../../shared/lib/errors'
 import { isSameScope } from '../shared/lib/scope'
@@ -21,32 +21,25 @@ export interface PanelNavigation {
 
 /**
  * 面板级导航：刷新与作用域切换共用一条请求序号，迟到的 load/snapshot 直接丢弃。
- * 该 hook 只由 AppShell 调用一次，TopBar/ScopeRail 通过 props 使用同一实例。
+ * Shell 与页内刷新分别调用，reducer 只采纳最后一次请求的结果。
  */
 export function usePanelNavigation(): PanelNavigation {
   const host = usePanelHost()
   const dispatch = useDispatch()
   const session = useSession()
-  const [refreshing, setRefreshing] = useState(false)
-  const requestId = useRef(0)
+  const refreshing = session.bootstrap.status === 'loading'
 
   const reload = useCallback(
     async (scope: Scope) => {
-      const id = requestId.current + 1
-      requestId.current = id
-      setRefreshing(true)
-      dispatch({ type: 'bootstrap/loading' })
+      const request = Symbol()
+      dispatch({ type: 'bootstrap/loading', request })
       try {
         const root = workspaceRoot(session.workspaces, scope)
         await host.load(scope, root)
         const snapshot = await host.snapshot()
-        if (id !== requestId.current) return
-        dispatch({ type: 'bootstrap/loaded', snapshot, scope })
+        dispatch({ type: 'bootstrap/loaded', snapshot, scope, request })
       } catch (error) {
-        if (id !== requestId.current) return
-        dispatch({ type: 'bootstrap/failed', error: formatHostError(error) })
-      } finally {
-        if (id === requestId.current) setRefreshing(false)
+        dispatch({ type: 'bootstrap/failed', error: formatHostError(error), request })
       }
     },
     [dispatch, host, session.workspaces],

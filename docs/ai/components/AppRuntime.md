@@ -1,5 +1,7 @@
 # AppRuntime（应用运行时）
 
+四页与 Shell 发起快照刷新时各生成唯一标识，reducer 只接受当前标识；切换作用域使旧标识失效。RPC 会话按请求顺序保护缓存，防止迟到的响应回退写入版本。
+
 ## 路径与导出
 
 - 入口页：`src/UI/app/NextApp.tsx`，具名导出 `NextApp`。

@@ -566,63 +566,63 @@
       "symbol": "ServiceError",
       "kind": "class",
       "file": "src/host/service.ts",
-      "line": 65,
+      "line": 66,
       "exported": true
     },
     {
       "symbol": "WorkspaceBinding",
       "kind": "interface",
       "file": "src/host/service.ts",
-      "line": 72,
+      "line": 73,
       "exported": true
     },
     {
       "symbol": "DshSkillSummary",
       "kind": "interface",
       "file": "src/host/service.ts",
-      "line": 78,
+      "line": 79,
       "exported": true
     },
     {
       "symbol": "DshSkillDefinition",
       "kind": "interface",
       "file": "src/host/service.ts",
-      "line": 88,
+      "line": 89,
       "exported": true
     },
     {
       "symbol": "SkillRegistryLike",
       "kind": "interface",
       "file": "src/host/service.ts",
-      "line": 93,
+      "line": 94,
       "exported": true
     },
     {
       "symbol": "SkillFileRead",
       "kind": "interface",
       "file": "src/host/service.ts",
-      "line": 99,
+      "line": 100,
       "exported": true
     },
     {
       "symbol": "SkillSourceTarget",
       "kind": "interface",
       "file": "src/host/service.ts",
-      "line": 109,
+      "line": 110,
       "exported": true
     },
     {
       "symbol": "ServiceOptions",
       "kind": "interface",
       "file": "src/host/service.ts",
-      "line": 229,
+      "line": 230,
       "exported": true
     },
     {
       "symbol": "CsmmService",
       "kind": "class",
       "file": "src/host/service.ts",
-      "line": 250,
+      "line": 251,
       "exported": true
     },
     {
@@ -2435,70 +2435,70 @@
       "symbol": "StoreLocksState",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 90,
+      "line": 91,
       "exported": true
     },
     {
       "symbol": "LivePromptsState",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 97,
+      "line": 98,
       "exported": true
     },
     {
       "symbol": "SessionState",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 103,
+      "line": 104,
       "exported": true
     },
     {
       "symbol": "DetailRef",
       "kind": "type",
       "file": "src/UI/app/state/types.ts",
-      "line": 115,
+      "line": 116,
       "exported": true
     },
     {
       "symbol": "UiState",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 119,
+      "line": 120,
       "exported": true
     },
     {
       "symbol": "CommandFailure",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 128,
+      "line": 129,
       "exported": true
     },
     {
       "symbol": "CommandResult",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 134,
+      "line": 135,
       "exported": true
     },
     {
       "symbol": "WriteState",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 140,
+      "line": 141,
       "exported": true
     },
     {
       "symbol": "AppState",
       "kind": "interface",
       "file": "src/UI/app/state/types.ts",
-      "line": 146,
+      "line": 147,
       "exported": true
     },
     {
       "symbol": "AppAction",
       "kind": "type",
       "file": "src/UI/app/state/types.ts",
-      "line": 158,
+      "line": 159,
       "exported": true
     },
     {
@@ -2631,7 +2631,7 @@
       "symbol": "GroupsPage",
       "kind": "function",
       "file": "src/UI/features/groups/GroupsPage.tsx",
-      "line": 65,
+      "line": 66,
       "exported": true
     },
     {
@@ -2995,7 +2995,7 @@
       "symbol": "McpPage",
       "kind": "function",
       "file": "src/UI/features/mcp/McpPage.tsx",
-      "line": 73,
+      "line": 74,
       "exported": true
     },
     {
@@ -3499,7 +3499,7 @@
       "symbol": "PromptsPage",
       "kind": "function",
       "file": "src/UI/features/prompts/PromptsPage.tsx",
-      "line": 67,
+      "line": 68,
       "exported": true
     },
     {
@@ -3947,14 +3947,14 @@
       "symbol": "DSH_POLICY_NOTE",
       "kind": "const",
       "file": "src/UI/features/skills/SkillsPage.tsx",
-      "line": 78,
+      "line": 79,
       "exported": true
     },
     {
       "symbol": "SkillsPage",
       "kind": "function",
       "file": "src/UI/features/skills/SkillsPage.tsx",
-      "line": 97,
+      "line": 98,
       "exported": true
     },
     {

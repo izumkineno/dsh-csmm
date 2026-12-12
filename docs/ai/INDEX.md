@@ -16,6 +16,8 @@
 
 ## 按任务路由
 
+- 四页与 Shell 的快照刷新共用 `usePanelNavigation`；请求标识由 reducer 核对，RPC 会话独立保护缓存。MCP 工具草稿由 Shell 跨页汇总。
+
 ### 改 MCP 表单 / 服务器编辑 / 测试连接
 
 - 先读：
@@ -27,7 +29,7 @@
   - 页面状态：[mcp/state.ts](../../src/UI/features/mcp/state.ts)；action 与 reducer 在 [app/state/types.ts](../../src/UI/app/state/types.ts)、[app/state/reducer.ts](../../src/UI/app/state/reducer.ts)。探测结果是页面 overlay（`staleProbes`），配置变更即失效；不写 catalog。
   - 传输用 [src/UI/data/host.ts](../../src/UI/data/host.ts) 的 `PanelHost.testConnection(server)`；宿主未接入运行时返回 500 `E_MCP_INTERNAL`，不得显示占位成功。
   - 窄宽详情复用 [PanelDrawer.tsx](../../src/UI/shared/ui/PanelDrawer.tsx)，不新建 Drawer；提示词/技能页抽屉由 `useNarrowDrawer` 显式打开，切页签或首次渲染不自动弹出；配置集页窄宽改单栏切换（列表 ⇄ 内联详情 + 详情顶部「返回列表」），不再使用抽屉；`PreviewDrawer` 保持预览专用。
-- 测试：[serverForm.test.ts](../../tests/UI/features/mcp/serverForm.test.ts)（10）、[commands.test.ts](../../tests/UI/features/mcp/commands.test.ts)（5）、[selectors.test.ts](../../tests/UI/features/mcp/selectors.test.ts)（8）、[McpPage.test.tsx](../../tests/UI/features/mcp/McpPage.test.tsx)（23）、[McpPage.identity.test.tsx](../../tests/UI/features/mcp/McpPage.identity.test.tsx)（6）；MCP 合计 52 条；全套 50 files / 306 tests。
+- 测试：[serverForm.test.ts](../../tests/UI/features/mcp/serverForm.test.ts)（10）、[commands.test.ts](../../tests/UI/features/mcp/commands.test.ts)（5）、[selectors.test.ts](../../tests/UI/features/mcp/selectors.test.ts)（8）、[McpPage.test.tsx](../../tests/UI/features/mcp/McpPage.test.tsx)（23）、[McpPage.identity.test.tsx](../../tests/UI/features/mcp/McpPage.identity.test.tsx)（6）；MCP 合计 52 条；全套数量以 `npm test` 输出为准。
 - 测试 SOP：[MCP-MANAGEMENT-SOP.md](../MCP-MANAGEMENT-SOP.md)：自动化门禁、真实 stdio/HTTP 冒烟（`npm run smoke:mcp`）、手工 UI 清单与通过标准；本次基线 2026-12-06。
 - 约束：密钥值不回显，只暴露环境变量/请求头名称；名称只允许 `[A-Za-z0-9_-]{1,32}` 且编辑态锁定；保存前不把无效 URL 落盘；写操作一律走 `useCommandQueue`；探测按需短连接，结果只更新展示、配置变更即失效，不写 store；工具搜索/全选只作用于当前结果；工具执行归 DSH，插件不注册工具；宿主已配置、插件注册或 Loader 中以 `@deepseek-ai/dsh-mcp-client` 挂载的 MCP（含 disabled）在页面顶部只读展示，不进配置集勾选；OAuth、resources、prompts、旧 SSE、常驻会话/自动重连均已移除；原文只显示键名与脱敏 URL，绝不输出 env/headers 值；Modal/Drawer 打开时 `.csmm-main` 锁滚动，关闭后焦点回触发控件（G3 证据见 [parity.md](parity.md)）。
 

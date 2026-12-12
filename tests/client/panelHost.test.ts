@@ -40,7 +40,7 @@ function snapshot(revision: number): Snapshot {
   }
 }
 
-function stubFetch(t: { after(fn: () => void): void }, response: () => Response): FetchCall[] {
+function stubFetch(t: { after(fn: () => void): void }, response: () => Response | Promise<Response>): FetchCall[] {
   const calls: FetchCall[] = []
   const original = globalThis.fetch
   globalThis.fetch = async (input, init) => {
@@ -103,6 +103,19 @@ test('PanelHost load and send keep revision and workspace root in one session', 
   assert.equal(calls[2].body.workspaceRoot, 'E:/two')
   assert.equal((calls[2].body.command as Record<string, unknown>).expectedRevision, 4)
   assert.deepEqual(calls[2].body.scope, { kind: 'workspace', id: 'ws-2' })
+})
+
+test('late workspace reads cannot replace the active snapshot', async (t) => {
+  let finish!: (response: Response) => void
+  const first = new Promise<Response>((resolve) => { finish = resolve })
+  let count = 0
+  stubFetch(t, () => ++count === 1 ? first : json(200, { ok: true, snapshot: snapshot(5) }))
+  const host = createPanelHost()
+  const older = host.load({ kind: 'workspace', id: 'a' }, 'E:/a')
+  await host.load({ kind: 'workspace', id: 'b' }, 'E:/b')
+  finish(json(200, { ok: true, snapshot: snapshot(3) }))
+  await older
+  assert.equal((await host.snapshot()).revision, 5)
 })
 
 test('PanelHost send before load rejects without touching the network', async (t) => {

@@ -72,7 +72,7 @@ function resetPageState(state: AppState, scope: Scope): AppState {
     ...state,
     session: {
       ...createInitialSessionState(scope),
-      bootstrap: { ...state.session.bootstrap, status: 'loading' },
+      bootstrap: { ...state.session.bootstrap, status: 'loading', request: undefined },
     },
     catalog: createInitialCatalogState(),
     prompts: createInitialPromptsState(),
@@ -96,11 +96,17 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         ...state,
         session: {
           ...state.session,
-          bootstrap: { ...state.session.bootstrap, status: 'loading', error: null },
+          bootstrap: {
+            ...state.session.bootstrap,
+            status: 'loading',
+            error: null,
+            request: action.request,
+          },
         },
       }
 
     case 'bootstrap/loaded': {
+      if (action.request && action.request !== state.session.bootstrap.request) return state
       const scopeChanged = !isSameScope(state.session.scope, action.scope)
       const bootstrap = action.snapshot.bootstrap
       const session: SessionState = {
@@ -151,11 +157,17 @@ export function appReducer(state: AppState, action: AppAction): AppState {
     }
 
     case 'bootstrap/failed':
+      if (action.request && action.request !== state.session.bootstrap.request) return state
       return {
         ...state,
         session: {
           ...state.session,
-          bootstrap: { ...state.session.bootstrap, status: 'error', error: action.error },
+          bootstrap: {
+            ...state.session.bootstrap,
+            status: 'error',
+            error: action.error,
+            request: undefined,
+          },
         },
         ui: { ...state.ui, lastError: action.error },
       }

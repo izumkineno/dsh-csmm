@@ -1,5 +1,7 @@
 # SkillPane（技能页）
 
+页内快照刷新与 Shell 共用 `usePanelNavigation`，迟到的成功和失败结果均不更新界面。
+
 ## 路径与导出
 
 - 页面：`src/UI/features/skills/SkillsPage.tsx`，具名导出 `SkillsPage` 与 `DSH_POLICY_NOTE`，无 props。

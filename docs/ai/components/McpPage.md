@@ -2,6 +2,8 @@
 
 MCP 配置管理器（v4 收窄版）。只做配置、真实探测与工具白名单；不呈现资源、提示词、OAuth、运行日志，也不执行工具调用。
 
+页内快照刷新与 Shell 共用 `usePanelNavigation`，迟到的成功和失败结果均不更新界面。
+
 ## 路径与导出
 
 - 页面：`src/UI/features/mcp/McpPage.tsx`，具名导出 `McpPage`，无 props。

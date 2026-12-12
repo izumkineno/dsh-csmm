@@ -125,6 +125,7 @@ export interface RpcSession {
 export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): RpcSession {
   let current = initial
   let root = workspaceRoot
+  let readId = 0
 
   const syncRoot = (nextRoot?: string): void => {
     if (nextRoot !== undefined) root = nextRoot || undefined
@@ -135,23 +136,24 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
     return current
   }
 
-  const applySnapshot = (result: RpcResponse): Snapshot => {
+  const applySnapshot = (result: RpcResponse, id: number): Snapshot => {
     if (!result.snapshot) {
       throw new HostError('E_PROTOCOL', undefined, issueMessage('E_PROTOCOL', 'snapshot missing from response'))
     }
-    current = result.snapshot
+    if (id === readId) current = result.snapshot
     return result.snapshot
   }
 
   const dispatchCommand = async (command: CommandInput): Promise<Snapshot> => {
     const typed = { ...command, expectedRevision: requireCurrent().revision } as Command
+    const id = ++readId
     const result = await requestRpc({
       method: 'dispatch',
       command: typed,
       scope: commandScope(typed),
       workspaceRoot: root,
     })
-    return applySnapshot(result)
+    return applySnapshot(result, id)
   }
 
   return {
@@ -160,8 +162,9 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
     },
     async load(scope: Scope, nextRoot?: string): Promise<Bootstrap> {
       syncRoot(nextRoot)
+      const id = ++readId
       const result = await requestRpc({ method: 'snapshot', scope, workspaceRoot: root })
-      return applySnapshot(result).bootstrap
+      return applySnapshot(result, id).bootstrap
     },
     async send(command: CommandInput, nextRoot?: string): Promise<void> {
       syncRoot(nextRoot)
@@ -169,8 +172,9 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
     },
     async snapshot(scope?: Scope): Promise<Snapshot> {
       if (!scope) return requireCurrent()
+      const id = ++readId
       const result = await requestRpc({ method: 'snapshot', scope, workspaceRoot: root })
-      return applySnapshot(result)
+      return applySnapshot(result, id)
     },
     async dispatch(command: CommandInput): Promise<Snapshot> {
       return dispatchCommand(command)

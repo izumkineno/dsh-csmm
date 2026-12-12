@@ -16,6 +16,7 @@ import { IconButton } from '../../shared/ui/IconButton'
 import { PanelDrawer } from '../../shared/ui/PanelDrawer'
 import { ResourceListShell } from '../../shared/ui/ResourceListShell'
 import { usePanelHost } from '../../app/PanelHostProvider'
+import { usePanelNavigation } from '../../app/usePanelNavigation'
 import { useDispatch } from '../../app/state/DispatchContext'
 import {
   useCatalogSelector,
@@ -193,20 +194,7 @@ export function McpPage() {
     target.focus()
   }, [form])
 
-  const reload = useCallback(async () => {
-    dispatch({ type: 'bootstrap/loading' })
-    try {
-      const root =
-        scope.kind === 'workspace'
-          ? workspaces.find((workspace) => workspace.id === scope.id)?.path
-          : undefined
-      await host.load(scope, root)
-      const snapshot = await host.snapshot()
-      dispatch({ type: 'bootstrap/loaded', snapshot, scope })
-    } catch (caught) {
-      dispatch({ type: 'bootstrap/failed', error: formatHostError(caught) })
-    }
-  }, [dispatch, host, scope, workspaces])
+  const reload = usePanelNavigation().refresh
 
   const openCreate = () => {
     rememberFocus()
