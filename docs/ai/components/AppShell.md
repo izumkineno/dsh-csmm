@@ -7,6 +7,8 @@
 
 ## 职责
 
+Shell 持续汇总全部服务器的 `filterDirty`，即使离开 MCP 页面或换选服务器，也能在切换作用域前确认未保存的工具选择。
+
 面板的固定骨架：跳转主内容链接、顶栏、未信任工作区横幅、作用域栏/窄宽作用域选择、四页签与主内容区，并用列级 `ErrorBoundary` 隔离故障。它只组合 Shell 组件，不承载页面业务；刷新与作用域切换前通过 `DirtyProvider`/`useDirtyGuard` 统一确认未保存更改。当前工作区未受信任时横幅提供信任入口；已信任工作区在顶栏提供取消信任入口，两者都先过 dirty guard 与确认。
 
 ## Props
@@ -24,7 +26,7 @@
 - 已信任工作区时 `TopBar` 渲染“取消信任当前工作区”（可访问名同名）；确认后 `queue.run([{ type: 'trust.set', workspaceId, trusted: false }])`，成功后 `switchScope({ kind: 'global' })`。取消确认说明不再读取该工作区、不再注入或探测 MCP、不再写技能源，当前作用域切回全局；失败只 toast，不提前切作用域。
 - `useUiSelector(selectMainFocusRequest)` 读取焦点请求；`useEffect` 在请求值变化后把焦点移到 `main#csmm-main`。初始值 0 不抢焦点。
 - 挂载时调用 `useDshCatalogWarmup()`：按作用域预热 DSH 技能目录，写 `skills/dshLoading`、`skills/dshLoaded`/`skills/dshFailed`；技能页/配置集页在 ready/loading 时跳过重复加载，错误时重试。
-- 刷新或切换作用域时，`usePanelNavigation` 递增请求序号并依次 `host.load(scope, root)`、`host.snapshot()`、`bootstrap/loaded`；迟到响应按序号丢弃。AppShell 本身不发业务 RPC。
+- 刷新或切换作用域时，`usePanelNavigation` 生成唯一请求标识并依次 `host.load(scope, root)`、`host.snapshot()`、`bootstrap/loaded`；reducer 按请求标识丢弃迟到响应。AppShell 本身不发业务 RPC。
 - 刷新期间 `.csmm-shell-body` 的 `aria-busy` 为 true。
 - 布局列数由 `.csmm-root` 的容器查询控制，不在 JS 里读视口宽度。
 
@@ -51,7 +53,7 @@
 
 ## 禁忌
 
-- 不要在 `TopBar`、`ScopeRail` 或页面里再次调用 `usePanelNavigation`；刷新/切换必须共享 AppShell 的同一实例。
+- `TopBar`、`ScopeRail` 使用 Shell 传入的回调；各页用 `usePanelNavigation().refresh`，共享同一个 reducer 中的请求标识。
 - 不要在 AppShell 里拉首个快照或发业务命令；首个快照由入口 `await host.snapshot()` 交给 `PanelRoot`，刷新由导航 hook 负责。
 - 不要移除 skip link、`main#csmm-main` 的 `tabIndex={-1}` 或列级 ErrorBoundary。
 - 不要把 `.csmm-root` 的滚动改到 AppShell 内部；面板唯一滚动边界是 `.csmm-root`。

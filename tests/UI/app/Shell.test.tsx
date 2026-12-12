@@ -195,6 +195,27 @@ describe('AppShell', () => {
     expect(screen.queryByRole('button', { name: '取消信任当前工作区' })).not.toBeInTheDocument()
   }, 60000)
 
+  it('guards workspace switches even for an unselected MCP tool draft', async () => {
+    const user = userEvent.setup()
+    const initial = createAppStateFromSnapshot(snapshot(3))
+    initial.mcp.filterDirty = { first: true, second: false }
+    initial.mcp.selectedKey = 'second'
+    const load = vi.fn(async () => snapshot(4).bootstrap)
+    const host = createFakePanelHost({ load })
+    render(
+      <AppProviders host={host} initialState={initial}>
+        <NextApp />
+      </AppProviders>,
+    )
+    await user.click(screen.getByText('工作区一'))
+    await user.click(await screen.findByRole('button', { name: /继续编辑/ }))
+    expect(load).not.toHaveBeenCalled()
+    await waitFor(() => expect(screen.queryAllByText('有未保存的更改')).toHaveLength(0))
+    await user.click(screen.getByText('工作区一'))
+    await user.click(await screen.findByRole('button', { name: /放弃更改并继续/ }))
+    await waitFor(() => expect(load).toHaveBeenCalledWith({ kind: 'workspace', id: 'w1' }, 'E:/w1'))
+  }, 60000)
+
   it('asks before refreshing when a page has unsaved changes', async () => {
     const user = userEvent.setup()
     const load = vi.fn(async () => snapshot(4).bootstrap)

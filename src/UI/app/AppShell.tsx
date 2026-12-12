@@ -8,13 +8,13 @@ import { PageTabs } from './PageTabs'
 import { ScopeRail, ScopeSelect } from './ScopeRail'
 import { TopBar } from './TopBar'
 import { selectMainFocusRequest } from './state/selectors'
-import { useSession, useUiSelector } from './state/StateContext'
+import { useMcpSelector, useSession, useUiSelector } from './state/StateContext'
 import { usePanelNavigation } from './usePanelNavigation'
 import { useDshCatalogWarmup } from './useDshCatalogWarmup'
 import { issueMessage } from '../../shared/issues'
 import { useConfirm } from '../shared/hooks/useConfirm'
 import { useDirtyGuard } from '../shared/hooks/useDirtyGuard'
-import { useAnyDirty } from './DirtyState'
+import { useAnyDirty, useRegisterDirty } from './DirtyState'
 import { useCommandQueue } from '../shared/hooks/useCommandQueue'
 import { useToast } from '../shared/hooks/useToast'
 
@@ -27,6 +27,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const mainFocusRequest = useUiSelector(selectMainFocusRequest)
   const mainRef = useRef<HTMLElement>(null)
   const confirm = useConfirm()
+  const toolsDirty = useMcpSelector((mcp) => Object.values(mcp.filterDirty).some(Boolean))
+  useRegisterDirty('mcp-tools', toolsDirty)
   const dirty = useAnyDirty()
   const guard = useDirtyGuard(dirty, () =>
     confirm({
