@@ -1,7 +1,7 @@
 /** host 业务服务：快照、命令与资源 CRUD。 */
 
 import { createHash } from 'node:crypto'
-import { promises as fs } from 'node:fs'
+import { existsSync, promises as fs, readFileSync, unlinkSync } from 'node:fs'
 import path from 'node:path'
 import type {
   Bootstrap,
@@ -54,6 +54,7 @@ import {
   atomicWrite,
   clearStoreLock as clearStoreLockFile,
   inspectStoreLock,
+  loadSecrets,
   loadStore,
   saveStore,
   withFileLock,
@@ -820,17 +821,14 @@ export class CsmmService {
   }
 
   dispatch(command: Command): Snapshot {
-    const state = this.loadMerged()
-    if (command.type !== 'trust.set') {
-      if (command.expectedRevision !== state.doc.revision) {
-        throw new ServiceError(
-          'E_REVISION',
-          `revision conflict: expected ${command.expectedRevision}, current ${state.doc.revision}`,
-        )
-      }
-    }
     return withLock(this.options.global, () => {
       const next = this.loadMerged()
+      if (command.type !== 'trust.set' && command.expectedRevision !== next.doc.revision) {
+        throw new ServiceError(
+          'E_REVISION',
+          `revision conflict: expected ${command.expectedRevision}, current ${next.doc.revision}`,
+        )
+      }
       const globalDoc = next.global
       const workspaceDoc = next.workspace
       const scope =
@@ -867,15 +865,46 @@ export class CsmmService {
       if (target.kind === 'workspace') {
         const binding = this.workspace()
         if (!binding || !workspaceDoc) throw new ServiceError('E_APPLY', 'no workspace binding')
+        if (target.id !== binding.id) {
+          throw new ServiceError('E_PAYLOAD', 'workspace scope does not match the current workspace')
+        }
         if (!isTrustedWorkspace(globalDoc, binding.id)) {
           throw new ServiceError('E_TRUST', 'workspace is not trusted')
         }
-        this.apply(workspaceDoc, target, command)
-        saveStore(binding.paths, workspaceDoc)
+      }
+      // 全局锁内逆序补偿已完成的写入；不把密钥放进 store 或备份目录。
+      const undo: Array<() => void> = []
+      const paths = this.scopePaths(target)
+      try {
+        const writesSecrets = command.type === 'mcp.save' || command.type === 'mcp.delete'
+        const oldSecrets = writesSecrets && existsSync(paths.secrets) ? loadSecrets(paths) : null
+        this.apply(target.kind === 'workspace' ? workspaceDoc! : globalDoc, target, command)
+        if (writesSecrets) {
+          undo.push(() => {
+            if (oldSecrets) secretsWriter.updateSync(paths.secrets, () => oldSecrets)
+            else unlinkSync(paths.secrets)
+          })
+        }
+        if (target.kind === 'workspace' && workspaceDoc) {
+          const previous = existsSync(paths.store) ? readFileSync(paths.store, 'utf8') : null
+          saveStore(paths, workspaceDoc, workspaceDoc.revision)
+          undo.push(() => {
+            if (previous === null) unlinkSync(paths.store)
+            else atomicWrite(paths.store, previous)
+          })
+        }
         saveStore(this.options.global, globalDoc, next.doc.revision)
-      } else {
-        this.apply(globalDoc, target, command)
-        saveStore(this.options.global, globalDoc, next.doc.revision)
+      } catch (error) {
+        let incomplete = false
+        for (const restore of undo.reverse()) {
+          try {
+            restore()
+          } catch {
+            incomplete = true
+          }
+        }
+        if (incomplete) throw new ServiceError('E_APPLY', '写入失败且回滚不完整，请检查配置与密钥')
+        throw error
       }
       const snapshot = this.snapshot(target)
       this.notifyChanged()

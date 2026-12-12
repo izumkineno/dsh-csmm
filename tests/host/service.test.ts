@@ -249,6 +249,42 @@ test('trust.set enables workspace overrides and scoped snapshots', () => {
   assert.equal(snapshot.revision, 3)
 })
 
+test('ordinary writes reject a mismatched workspace before touching its store', () => {
+  const { service, workspace, global } = makeService()
+  service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true })
+  assert.throws(
+    () => service.dispatch({ ...saveGroup(1), scope: { kind: 'workspace', id: 'ws-2' } } as Command),
+    (error: unknown) => error instanceof ServiceError && error.code === 'E_PAYLOAD',
+  )
+  assert.equal(fs.existsSync(workspace.paths.store), false)
+  assert.equal(loadStore(global).revision, 1)
+})
+
+test('failed global commit restores workspace config and secrets on save and delete', () => {
+  const { service, workspace, global } = makeService()
+  service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true })
+  const scope = { kind: 'workspace' as const, id: wsId }
+  const server: McpServerRecord = {
+    name: 'demo', label: 'Demo', scope: 'workspace', wsId, transport: 'stdio',
+    tokens: 0, auth: 'none', instructions: '', tools: [],
+  }
+  const save = { type: 'mcp.save' as const, scope, server, secrets: { env: { KEY: 'original' } } }
+  // A file in place of the backup directory forces the last saveStore to fail.
+  fs.writeFileSync(global.backups, 'blocked')
+  assert.throws(() => service.dispatch({ ...save, expectedRevision: 1 }), /EEXIST|ENOTDIR/)
+  assert.equal(fs.existsSync(workspace.paths.store), false)
+  assert.equal(fs.existsSync(workspace.paths.secrets), false)
+  fs.unlinkSync(global.backups)
+  service.dispatch({ ...save, expectedRevision: 1 })
+  const before = loadStore(workspace.paths)
+  fs.renameSync(global.backups, global.backups + '-old')
+  fs.writeFileSync(global.backups, 'blocked')
+  assert.throws(() => service.dispatch({ type: 'mcp.delete', scope, name: 'demo', expectedRevision: 2 }), /EEXIST|ENOTDIR/)
+  assert.deepEqual(loadStore(workspace.paths), before)
+  assert.equal(loadSecrets(workspace.paths).servers.demo.env.KEY, 'original')
+  assert.equal(loadStore(global).revision, 2)
+})
+
 test('secrets are stored separately and never appear in snapshots', () => {
   const { service, global } = makeService()
   const server: McpServerRecord = {
