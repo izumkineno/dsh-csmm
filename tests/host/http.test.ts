@@ -3,8 +3,10 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { Readable } from 'node:stream'
 import { test } from 'node:test'
-import { handleRpc, type McpRuntimeApi } from '../../src/host/http'
+import { createRpcHandler, handleRpc, type McpRuntimeApi } from '../../src/host/http'
 import { McpRuntimeError } from '../../src/host/mcp/errors'
 import { scopePaths } from '../../src/host/paths'
 import { CsmmService } from '../../src/host/service'
@@ -22,6 +24,91 @@ function makeService(): CsmmService {
 function deps(service: CsmmService) {
   return { service: async () => service }
 }
+
+const TRANSPORT_HEADERS = {
+  host: '127.0.0.1:58344',
+  'content-type': 'application/json; charset=utf-8',
+  'x-dsh-csmm-rpc': '1',
+}
+
+interface HandlerResult {
+  status: number
+  body: { ok: boolean; error?: { code: string }; snapshot?: { revision: number } }
+}
+
+/** Drive createRpcHandler with a fake POST request and capture the written envelope. */
+async function runHandler(init: { headers?: Record<string, string> } = {}): Promise<HandlerResult> {
+  const handler = createRpcHandler(deps(makeService()))
+  const req = Object.assign(
+    Readable.from([
+      Buffer.from(JSON.stringify({ method: 'snapshot', scope: { kind: 'global' } })),
+    ]),
+    { method: 'POST', headers: init.headers ?? TRANSPORT_HEADERS },
+  ) as unknown as IncomingMessage
+  let status = 0
+  let raw = ''
+  const res = {
+    writeHead(code: number) {
+      status = code
+    },
+    end(chunk?: string) {
+      raw = String(chunk ?? '')
+    },
+  } as unknown as ServerResponse
+  await handler(req, res)
+  return { status, body: JSON.parse(raw) as HandlerResult['body'] }
+}
+
+test('createRpcHandler rejects a non-loopback Host', async () => {
+  const result = await runHandler({ headers: { ...TRANSPORT_HEADERS, host: 'evil.example:58344' } })
+  assert.equal(result.status, 403)
+  assert.equal(result.body.error?.code, 'E_ORIGIN')
+})
+
+test('createRpcHandler rejects a request without a Host header', async () => {
+  const { host: _host, ...headers } = TRANSPORT_HEADERS
+  const result = await runHandler({ headers })
+  assert.equal(result.status, 403)
+  assert.equal(result.body.error?.code, 'E_ORIGIN')
+})
+
+test('createRpcHandler rejects a cross-origin Origin header', async () => {
+  const result = await runHandler({
+    headers: { ...TRANSPORT_HEADERS, origin: 'http://evil.example' },
+  })
+  assert.equal(result.status, 403)
+  assert.equal(result.body.error?.code, 'E_ORIGIN')
+})
+
+test('createRpcHandler rejects a request without the RPC client header', async () => {
+  const { 'x-dsh-csmm-rpc': _client, ...headers } = TRANSPORT_HEADERS
+  const result = await runHandler({ headers })
+  assert.equal(result.status, 403)
+  assert.equal(result.body.error?.code, 'E_ORIGIN')
+})
+
+test('createRpcHandler rejects a non-JSON content type', async () => {
+  const result = await runHandler({
+    headers: { ...TRANSPORT_HEADERS, 'content-type': 'text/plain' },
+  })
+  assert.equal(result.status, 415)
+  assert.equal(result.body.error?.code, 'E_CONTENT_TYPE')
+})
+
+test('createRpcHandler accepts a same-origin loopback request', async () => {
+  const result = await runHandler({
+    headers: { ...TRANSPORT_HEADERS, origin: 'http://127.0.0.1:58344' },
+  })
+  assert.equal(result.status, 200)
+  assert.equal(result.body.ok, true)
+  assert.equal(result.body.snapshot?.revision, 0)
+})
+
+test('createRpcHandler accepts an IPv6 loopback Host without Origin', async () => {
+  const result = await runHandler({ headers: { ...TRANSPORT_HEADERS, host: '[::1]:58344' } })
+  assert.equal(result.status, 200)
+  assert.equal(result.body.ok, true)
+})
 
 test('snapshot returns ok with a snapshot body', async () => {
   const service = makeService()
@@ -239,7 +326,7 @@ test('mcp.save notifies the runtime with the applied command', async () => {
   assert.equal(saved.snapshot.bootstrap.servers[0].envKeys?.[0], 'TOKEN')
 })
 
-test('promptList returns the host assembly and degrades to empty', async () => {
+test('promptList returns the host assembly and fails when the catalog is missing', async () => {
   const service = makeService()
   const result = await handleRpc(
     { ...deps(service), promptList: async () => [{ name: 'p', text: 'hello', tokens: 2, kind: 'section' as const }] },
@@ -250,8 +337,21 @@ test('promptList returns the host assembly and degrades to empty', async () => {
   assert.equal(body.ok, true)
   assert.deepEqual(body.prompts, [{ name: 'p', text: 'hello', tokens: 2, kind: 'section' }])
 
-  const empty = await handleRpc(deps(service), { method: 'promptList' })
+  // 宿主接入了目录但确实没有段：空目录是合法结果，不能变成失败。
+  const empty = await handleRpc(
+    { ...deps(service), promptList: async () => [] },
+    { method: 'promptList' },
+  )
+  assert.equal(empty.status, 200)
   assert.deepEqual((empty.body as { prompts: unknown[] }).prompts, [])
+
+  // 宿主没接入目录：这是“读不到”，必须可判别地失败，不能伪装成空目录。
+  const missing = await handleRpc(deps(service), { method: 'promptList' })
+  assert.equal(missing.status, 409)
+  const failure = missing.body as { ok: boolean; error: { code: string; message: string } }
+  assert.equal(failure.ok, false)
+  assert.equal(failure.error.code, 'E_STATE')
+  assert.match(failure.error.message, /宿主未接入提示词目录/)
 })
 
 test('skillCatalog returns the DSH registry skills for the requested scope', async () => {
@@ -314,6 +414,30 @@ test('skillCatalog returns the DSH registry skills for the requested scope', asy
 
   const missing = await handleRpc(deps(service), { method: 'skillDetail' })
   assert.equal(missing.status, 400)
+})
+
+test('skillCatalog reports a registry read failure instead of an empty catalog', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-csmm-http-scan-fail-'))
+  const service = new CsmmService({
+    global: scopePaths(path.join(root, 'global')),
+    registry: {
+      list: async () => {
+        throw new Error('registry down')
+      },
+      get: async () => undefined,
+    },
+  })
+
+  const result = await handleRpc(deps(service), {
+    method: 'skillCatalog',
+    scope: { kind: 'global' },
+  })
+  assert.equal(result.status, 409)
+  const body = result.body as { ok: boolean; error: { code: string; message: string } }
+  assert.equal(body.ok, false)
+  assert.equal(body.error.code, 'E_STATE')
+  assert.match(body.error.message, /DSH 技能目录读取失败/)
+  assert.match(body.error.message, /registry down/)
 })
 
 
@@ -441,7 +565,7 @@ function skillSourceService(options: { globalSource?: boolean } = {}) {
         : undefined),
     },
   })
-  service.dispatch({ type: 'trust.set', workspaceId: 'ws-1', trusted: true })
+  service.dispatch({ type: 'trust.set', workspaceId: 'ws-1', trusted: true, expectedRevision: 0 })
   return { service, file, initial, root }
 }
 
@@ -563,7 +687,7 @@ test('skillSourceBackups validates workspace scope and lists backups', async () 
   assert.equal(body.backups.errors.length, 0)
   assert.equal(body.backups.backups[0].bytes, Buffer.byteLength(fixture.initial, 'utf8'))
 
-  fixture.service.dispatch({ type: 'trust.set', workspaceId: 'ws-1', trusted: false })
+  fixture.service.dispatch({ type: 'trust.set', workspaceId: 'ws-1', trusted: false, expectedRevision: 1 })
   const untrusted = await handleRpc(deps(fixture.service), {
     method: 'skillSourceBackups',
     skillName: 'edit',

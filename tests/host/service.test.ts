@@ -119,6 +119,7 @@ test('getSkillTexts reads bodies for the resolved scope without writing', () => 
     type: 'trust.set',
     workspaceId: wsId,
     trusted: true,
+    expectedRevision: revision,
   }).revision
   revision = service.dispatch({
     type: 'skill.save',
@@ -221,6 +222,7 @@ test('trust.set enables workspace overrides and scoped snapshots', () => {
     type: 'trust.set',
     workspaceId: wsId,
     trusted: true,
+    expectedRevision: 1,
   })
   assert.equal(snapshot.revision, 2)
   assert.equal(snapshot.bootstrap.workspaces[0].trusted, true)
@@ -249,9 +251,56 @@ test('trust.set enables workspace overrides and scoped snapshots', () => {
   assert.equal(snapshot.revision, 3)
 })
 
+test('trust.set rejects a command without a revision', () => {
+  const { service } = makeService()
+  const command = {
+    type: 'trust.set',
+    workspaceId: wsId,
+    trusted: true,
+  } as unknown as Command
+  assert.throws(
+    () => service.dispatch(command),
+    (error: unknown) => error instanceof ServiceError && error.code === 'E_REVISION',
+  )
+  assert.equal(service.snapshot({ kind: 'global' }).revision, 0)
+})
+
+test('trust.set rejects a stale revision without side effects', () => {
+  const { service, global } = makeService()
+  service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true, expectedRevision: 0 })
+  assert.throws(
+    () => service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: false, expectedRevision: 0 }),
+    (error: unknown) => error instanceof ServiceError && error.code === 'E_REVISION',
+  )
+  const snapshot = service.snapshot({ kind: 'global' })
+  assert.equal(snapshot.revision, 1)
+  assert.equal(snapshot.bootstrap.workspaces[0]?.trusted, true)
+  assert.equal(loadStore(global).revision, 1)
+})
+
+test('trust.set rejects an unregistered workspace id', () => {
+  const { service } = makeService()
+  assert.throws(
+    () => service.dispatch({ type: 'trust.set', workspaceId: 'ws-ghost', trusted: true, expectedRevision: 0 }),
+    (error: unknown) => error instanceof ServiceError && error.code === 'E_NOT_FOUND',
+  )
+  assert.equal(service.snapshot({ kind: 'global' }).revision, 0)
+})
+
+test('trust.set fails closed when the workspace registry is unavailable', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-csmm-svc-'))
+  const global = scopePaths(path.join(root, 'global'))
+  const service = new CsmmService({ global })
+  assert.throws(
+    () => service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true, expectedRevision: 0 }),
+    (error: unknown) => error instanceof ServiceError && error.code === 'E_STATE',
+  )
+  assert.equal(service.snapshot({ kind: 'global' }).revision, 0)
+})
+
 test('ordinary writes reject a mismatched workspace before touching its store', () => {
   const { service, workspace, global } = makeService()
-  service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true })
+  service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true, expectedRevision: 0 })
   assert.throws(
     () => service.dispatch({ ...saveGroup(1), scope: { kind: 'workspace', id: 'ws-2' } } as Command),
     (error: unknown) => error instanceof ServiceError && error.code === 'E_PAYLOAD',
@@ -262,7 +311,7 @@ test('ordinary writes reject a mismatched workspace before touching its store', 
 
 test('failed global commit restores workspace config and secrets on save and delete', () => {
   const { service, workspace, global } = makeService()
-  service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true })
+  service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true, expectedRevision: 0 })
   const scope = { kind: 'workspace' as const, id: wsId }
   const server: McpServerRecord = {
     name: 'demo', label: 'Demo', scope: 'workspace', wsId, transport: 'stdio',
@@ -358,7 +407,7 @@ test('workspace writes are rejected until trusted', () => {
 test('custom, skill copy and mcp commands persist through dispatch', () => {
   const { service } = makeService()
   let rev = service.dispatch(saveGroup(0)).revision
-  rev = service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true }).revision
+  rev = service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true, expectedRevision: rev }).revision
 
   const custom = {
     id: 'c1',
@@ -526,7 +575,7 @@ test('getDshSkill loads one body for the resolved scope', async () => {
   assert.equal(untrusted.restricted, true)
   assert.deepEqual(gets[0], { name: 'ws-one' })
 
-  service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true })
+  service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true, expectedRevision: 0 })
   const trusted = await service.getDshSkill('ws-one', { kind: 'workspace', id: wsId })
   assert.equal(trusted.skill?.content, '正文：ws-one')
   assert.equal(trusted.skill?.origin, 'workspace')
@@ -548,7 +597,7 @@ test('listDshSkills reads the registry and passes cwd only for a trusted workspa
   assert.equal(untrusted.restricted, true)
   assert.deepEqual(calls[0], {})
 
-  service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true })
+  service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true, expectedRevision: 0 })
   const trusted = await service.listDshSkills({ kind: 'workspace', id: wsId })
   assert.deepEqual(trusted.skills.map((s) => s.name), ['global-one', 'ws-one'])
   assert.equal(trusted.restricted, undefined)
@@ -626,7 +675,7 @@ test('listDshSkills forwards the preset view scope to the registry', async () =>
   assert.deepEqual(global.skills.map((s) => s.name), ['global-one'])
   assert.deepEqual(calls[0], { scope: 'preset-scope' })
 
-  service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true })
+  service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true, expectedRevision: 0 })
   const workspace = await service.listDshSkills({ kind: 'workspace', id: wsId })
   assert.deepEqual(workspace.skills.map((s) => s.name), ['global-one', 'ws-one'])
   assert.deepEqual(calls[1], { cwd: workspaceRoot, scope: 'preset-scope' })
@@ -685,7 +734,7 @@ test('getDshSkill reads a trusted workspace source and hashes the file', async (
   fs.writeFileSync(file, raw, 'utf8')
   const { service, workspaceRoot } = makeService(false, { registry: oneSkillRegistry('ws-file', 'project-dsh', file) })
   fs.mkdirSync(workspaceRoot, { recursive: true })
-  service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true })
+  service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true, expectedRevision: 0 })
   const trusted = await service.getDshSkill('ws-file', { kind: 'workspace', id: wsId })
   assert.equal(trusted.errors.length, 0)
   assert.equal(trusted.skill?.content, '# ws-file')
@@ -863,7 +912,7 @@ test('resolveEditableSource rejects read-only, escaping and non-SKILL paths', as
       bytes: number
     }>
   }
-  scoped.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true })
+  scoped.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true, expectedRevision: 0 })
   const scope = { kind: 'workspace' as const, id: wsId }
   await assert.rejects(() => api.resolveEditableSource('global', scope), (e: unknown) => e instanceof ServiceError && e.code === 'E_SOURCE_READONLY')
   await assert.rejects(() => api.resolveEditableSource('outside', scope), (e: unknown) => e instanceof ServiceError && e.code === 'E_PATH_ESCAPE')
@@ -912,7 +961,7 @@ function saveFixture(initial = '---\nname: edit\n---\n\nOLD', skillName = 'edit'
     workspaceRoot: root,
     registry,
   })
-  service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true })
+  service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true, expectedRevision: 0 })
   return { root, file, workspace, service, initial, skillName }
 }
 
@@ -1152,7 +1201,7 @@ test('restoreDshSkillBackup holds the source lock and refuses untrusted workspac
   fs.unlinkSync(lock)
   assert.equal(fs.readFileSync(fixture.file, 'utf8'), next)
 
-  fixture.service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: false })
+  fixture.service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: false, expectedRevision: 1 })
   await assert.rejects(
     () => fixture.service.listDshSkillBackups('edit', scope),
     (e: unknown) => e instanceof ServiceError && e.code === 'E_WORKSPACE_UNTRUSTED',
@@ -1253,8 +1302,8 @@ function globalSkill(): SkillRecord {
 
 test('skill.copy into another workspace writes its own store and keeps the revision chain', () => {
   const { service, global, current, otherPaths } = twoWorkspaceService(true)
-  let rev = service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true }).revision
-  rev = service.dispatch({ type: 'trust.set', workspaceId: 'ws-2', trusted: true }).revision
+  let rev = service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true, expectedRevision: 0 }).revision
+  rev = service.dispatch({ type: 'trust.set', workspaceId: 'ws-2', trusted: true, expectedRevision: rev }).revision
   rev = service.dispatch({
     type: 'skill.save',
     scope: { kind: 'global' },
@@ -1291,7 +1340,7 @@ test('skill.copy into another workspace writes its own store and keeps the revis
 
 test('skill.copy into another untrusted or unknown workspace is rejected with zero writes', () => {
   const { service, global, current, otherPaths, root } = twoWorkspaceService(false)
-  let rev = service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true }).revision
+  let rev = service.dispatch({ type: 'trust.set', workspaceId: wsId, trusted: true, expectedRevision: 0 }).revision
   rev = service.dispatch({
     type: 'skill.save',
     scope: { kind: 'global' },

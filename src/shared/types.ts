@@ -395,7 +395,7 @@ export type Command =
   | (WriteBase & { type: 'mcp.delete'; scope: Scope; name: string })
   | (WriteBase & { type: 'mcp.tools'; scope: Scope; name: string; tools: ToolRecord[] })
   | (WriteBase & { type: 'prompt.toggle'; scope: Scope; name: string; disabled: boolean })
-  | { type: 'trust.set'; workspaceId: string; trusted: boolean; expectedRevision?: number }
+  | (WriteBase & { type: 'trust.set'; workspaceId: string; trusted: boolean })
 
 /** 宿主实时 `systemPrompt.assemble()` 返回的一个提示词段/上下文。 */
 /** 工具定义的来源分类；插件/内置部分按名称推断，MCP 由命名契约确定。 */

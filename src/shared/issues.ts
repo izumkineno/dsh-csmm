@@ -91,10 +91,22 @@ const ISSUES = {
     retryable: false,
   },
   E_METHOD: { severity: 'error', httpStatus: 405, message: '请求方法不受支持', retryable: false },
+  E_CONTENT_TYPE: {
+    severity: 'error',
+    httpStatus: 415,
+    message: 'RPC 只接受 application/json 请求体',
+    retryable: false,
+  },
   E_NOT_FOUND: {
     severity: 'error',
     httpStatus: 404,
     message: '目标不存在请刷新',
+    retryable: false,
+  },
+  E_ORIGIN: {
+    severity: 'error',
+    httpStatus: 403,
+    message: '请求来源不受信任：RPC 只接受本机同源请求',
     retryable: false,
   },
   E_PARSE: { severity: 'error', httpStatus: 400, message: '无法解析请求或数据', retryable: false },

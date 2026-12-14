@@ -9,7 +9,7 @@ import type {
   RpcRequest,
   Scope,
 } from '../shared/types'
-import { AppError, issueMessage, toAppError } from '../shared/lib/errors'
+import { AppError, issueHttpStatus, issueMessage, toAppError } from '../shared/lib/errors'
 import type { IssueCode } from '../shared/issues'
 import { redactSecretsText } from './mcp/tokens'
 import type { CsmmService } from './service'
@@ -34,6 +34,66 @@ export interface RpcResult {
   body: unknown
 }
 
+const LOOPBACK_HOSTNAMES = new Set(['127.0.0.1', 'localhost', '[::1]', '::1'])
+/** 客户端必须带的自定义头：浏览器跨源请求带不上它，除非先过 CORS 预检。 */
+const RPC_CLIENT_HEADER = 'x-dsh-csmm-rpc'
+
+interface TransportRejection {
+  status: number
+  code: IssueCode
+  detail: string
+}
+
+/**
+ * RPC 传输边界：只接受本机回环 Host、与 Host 同 host:port 的 Origin、带自定义头的 JSON。
+ *
+ * 这里挡的是浏览器跨源调用与 DNS rebinding（恶意域名解析到 127.0.0.1）。它挡不住
+ * 本机任意进程——curl 可以伪造 Host、Origin 与自定义头，因此这不是进程鉴权。
+ * 真正的鉴权需要宿主提供 token/会话 API；当前宿主（app.asar 不可读）没有暴露，
+ * 残余风险由调用方与用户自行承担。
+ */
+function checkTransport(req: IncomingMessage): TransportRejection | undefined {
+  const hostHeader = req.headers.host
+  if (!hostHeader) {
+    return { status: 403, code: 'E_ORIGIN', detail: '缺少 Host 头' }
+  }
+  let hostname: string
+  try {
+    hostname = new URL(`http://${hostHeader}`).hostname.toLowerCase()
+  } catch {
+    return { status: 403, code: 'E_ORIGIN', detail: `Host 头不可解析：${hostHeader}` }
+  }
+  if (!LOOPBACK_HOSTNAMES.has(hostname)) {
+    return { status: 403, code: 'E_ORIGIN', detail: `非本机 Host：${hostHeader}` }
+  }
+  const origin = req.headers.origin
+  if (origin !== undefined) {
+    if (typeof origin !== 'string') {
+      return { status: 403, code: 'E_ORIGIN', detail: 'Origin 头不合法' }
+    }
+    let originHost: string
+    try {
+      originHost = new URL(origin).host
+    } catch {
+      return { status: 403, code: 'E_ORIGIN', detail: `Origin 不可解析：${origin}` }
+    }
+    if (originHost.toLowerCase() !== hostHeader.toLowerCase()) {
+      return { status: 403, code: 'E_ORIGIN', detail: `Origin 与 Host 不同源：${origin}` }
+    }
+  }
+  if (req.headers[RPC_CLIENT_HEADER] !== '1') {
+    return { status: 403, code: 'E_ORIGIN', detail: '缺少 RPC 客户端标识头' }
+  }
+  const contentType = req.headers['content-type']
+  if (
+    typeof contentType !== 'string' ||
+    contentType.split(';')[0]?.trim().toLowerCase() !== 'application/json'
+  ) {
+    return { status: 415, code: 'E_CONTENT_TYPE', detail: 'Content-Type 必须是 application/json' }
+  }
+  return undefined
+}
+
 const MAX_BODY_BYTES = 1_000_000
 
 export async function handleRpc(
@@ -53,7 +113,12 @@ export async function handleRpc(
       return { status: 200, body: { ok: true, snapshot } }
     }
     if (request.method === 'promptList') {
-      const prompts = deps.promptList ? await deps.promptList(request.sessionId, request.presetId) : []
+      // 目录读不到与“目录为空”是两件事：宿主没接入时必须可判别地失败，
+      // 否则配置集编辑器会把“拿不到工具候选”当成“没有工具”。
+      if (!deps.promptList) {
+        return fail(issueHttpStatus('E_STATE'), 'E_STATE', '宿主未接入提示词目录')
+      }
+      const prompts = await deps.promptList(request.sessionId, request.presetId)
       return { status: 200, body: { ok: true, prompts } }
     }
     if (request.method === 'skillTexts') {
@@ -73,6 +138,15 @@ export async function handleRpc(
     if (request.method === 'skillCatalog') {
       const catalog = await withSkillService(deps, request.workspaceRoot, (service) =>
         service.listDshSkills(request.scope))
+      // 无注册表 / 注册表报错 / 工作区根缺失时 errors 非空：这是“读不到”，
+      // 不能再用 200 + 空 skills 伪装成“没有技能”。
+      if (catalog.errors.length > 0) {
+        return fail(
+          issueHttpStatus('E_STATE'),
+          'E_STATE',
+          'DSH 技能目录读取失败：' + catalog.errors.join('；'),
+        )
+      }
       return { status: 200, body: { ok: true, catalog } }
     }
     if (request.method === 'skillDetail') {
@@ -235,6 +309,11 @@ export function createRpcHandler(
     }
     if (req.method !== 'POST') {
       send(405, { ok: false, error: { code: 'E_METHOD', message: issueMessage('E_METHOD') } })
+      return
+    }
+    const rejection = checkTransport(req)
+    if (rejection) {
+      send(rejection.status, fail(rejection.status, rejection.code, rejection.detail).body)
       return
     }
     let parsed: RpcRequest & { workspaceRoot?: string }

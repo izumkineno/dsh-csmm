@@ -820,10 +820,24 @@ export class CsmmService {
     return { registry, scope: viewScope, restricted, errors: [] }
   }
 
+  /**
+   * trust.set 只允许已注册的工作区：注册表缺失时 fail-closed。
+   * 否则任意 id 都会在 store 里长出伪造的信任条目。
+   */
+  private requireRegisteredWorkspace(workspaceId: string): void {
+    const workspaces = this.options.workspaces
+    if (!workspaces || workspaces.length === 0) {
+      throw new ServiceError('E_STATE', 'workspace registry unavailable: cannot verify workspace id')
+    }
+    if (!workspaces.some((entry) => entry.id === workspaceId)) {
+      throw new ServiceError('E_NOT_FOUND', `unknown workspace: ${workspaceId}`)
+    }
+  }
+
   dispatch(command: Command): Snapshot {
     return withLock(this.options.global, () => {
       const next = this.loadMerged()
-      if (command.type !== 'trust.set' && command.expectedRevision !== next.doc.revision) {
+      if (command.expectedRevision !== next.doc.revision) {
         throw new ServiceError(
           'E_REVISION',
           `revision conflict: expected ${command.expectedRevision}, current ${next.doc.revision}`,
@@ -838,6 +852,7 @@ export class CsmmService {
             ? command.scope
             : undefined
       if (command.type === 'trust.set') {
+        this.requireRegisteredWorkspace(command.workspaceId)
         upsertTrust(globalDoc, command.workspaceId, command.trusted)
         saveStore(this.options.global, globalDoc, next.doc.revision)
         const snapshot = this.snapshot(scope ?? { kind: 'global' })
