@@ -38,45 +38,66 @@
       "exported": true
     },
     {
+      "symbol": "RPC_TIMEOUT_MS",
+      "kind": "const",
+      "file": "src/client/rpc.ts",
+      "line": 29,
+      "exported": true
+    },
+    {
       "symbol": "HostError",
       "kind": "class",
       "file": "src/client/rpc.ts",
-      "line": 29,
+      "line": 32,
+      "exported": true
+    },
+    {
+      "symbol": "RpcTimeoutError",
+      "kind": "class",
+      "file": "src/client/rpc.ts",
+      "line": 48,
+      "exported": true
+    },
+    {
+      "symbol": "RpcRequestOptions",
+      "kind": "interface",
+      "file": "src/client/rpc.ts",
+      "line": 58,
       "exported": true
     },
     {
       "symbol": "RpcResponse",
       "kind": "interface",
       "file": "src/client/rpc.ts",
-      "line": 42,
+      "line": 64,
       "exported": true
     },
     {
       "symbol": "requestRpc",
       "kind": "function",
       "file": "src/client/rpc.ts",
-      "line": 59,
+      "line": 81,
       "exported": true
     },
     {
       "symbol": "commandScope",
       "kind": "function",
       "file": "src/client/rpc.ts",
-      "line": 83,
+      "line": 123,
       "exported": true
     },
     {
       "symbol": "RpcSession",
       "kind": "interface",
       "file": "src/client/rpc.ts",
-      "line": 88,
+      "line": 128,
       "exported": true
     },
     {
       "symbol": "createRpcSession",
       "kind": "function",
       "file": "src/client/rpc.ts",
-      "line": 125,
+      "line": 165,
       "exported": true
     },
     {
@@ -132,42 +153,42 @@
       "symbol": "handleRpc",
       "kind": "function",
       "file": "src/host/http.ts",
-      "line": 39,
+      "line": 99,
       "exported": true
     },
     {
       "symbol": "createRpcHandler",
       "kind": "function",
       "file": "src/host/http.ts",
-      "line": 228,
+      "line": 302,
       "exported": true
     },
     {
       "symbol": "name",
       "kind": "const",
       "file": "src/host/index.ts",
-      "line": 35,
+      "line": 39,
       "exported": true
     },
     {
       "symbol": "inject",
       "kind": "const",
       "file": "src/host/index.ts",
-      "line": 36,
+      "line": 40,
       "exported": true
     },
     {
       "symbol": "RPC_ROUTE",
       "kind": "const",
       "file": "src/host/index.ts",
-      "line": 38,
+      "line": 48,
       "exported": true
     },
     {
       "symbol": "apply",
       "kind": "function",
       "file": "src/host/index.ts",
-      "line": 69,
+      "line": 79,
       "exported": true
     },
     {
@@ -181,126 +202,126 @@
       "symbol": "PromptSectionLike",
       "kind": "interface",
       "file": "src/host/materialize.ts",
-      "line": 14,
+      "line": 24,
       "exported": true
     },
     {
       "symbol": "SystemPromptLike",
       "kind": "interface",
       "file": "src/host/materialize.ts",
-      "line": 21,
+      "line": 31,
       "exported": true
     },
     {
       "symbol": "ToolsViewLike",
       "kind": "interface",
       "file": "src/host/materialize.ts",
-      "line": 27,
+      "line": 37,
       "exported": true
     },
     {
       "symbol": "ToolsLike",
       "kind": "interface",
       "file": "src/host/materialize.ts",
-      "line": 35,
+      "line": 45,
       "exported": true
     },
     {
       "symbol": "AgentLike",
       "kind": "interface",
       "file": "src/host/materialize.ts",
-      "line": 42,
+      "line": 52,
       "exported": true
     },
     {
       "symbol": "SkillRegistrationLike",
       "kind": "interface",
       "file": "src/host/materialize.ts",
-      "line": 60,
+      "line": 70,
       "exported": true
     },
     {
       "symbol": "SkillCatalogLike",
       "kind": "interface",
       "file": "src/host/materialize.ts",
-      "line": 70,
+      "line": 80,
       "exported": true
     },
     {
       "symbol": "SkillsLike",
       "kind": "interface",
       "file": "src/host/materialize.ts",
-      "line": 77,
+      "line": 87,
       "exported": true
     },
     {
       "symbol": "WorkspaceRegistryLike",
       "kind": "interface",
       "file": "src/host/materialize.ts",
-      "line": 82,
+      "line": 95,
       "exported": true
     },
     {
       "symbol": "MaterializeOptions",
       "kind": "interface",
       "file": "src/host/materialize.ts",
-      "line": 86,
+      "line": 99,
       "exported": true
     },
     {
       "symbol": "SECTION_NAME",
       "kind": "const",
       "file": "src/host/materialize.ts",
-      "line": 96,
+      "line": 126,
       "exported": true
     },
     {
       "symbol": "registerAgentPrompts",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 103,
+      "line": 133,
       "exported": true
     },
     {
       "symbol": "registerAgentSkills",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 125,
+      "line": 155,
       "exported": true
     },
     {
       "symbol": "registerAgentPromptFilter",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 275,
+      "line": 322,
       "exported": true
     },
     {
       "symbol": "registerAgentTools",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 324,
+      "line": 371,
       "exported": true
     },
     {
       "symbol": "disabledPrompts",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 447,
+      "line": 493,
       "exported": true
     },
     {
       "symbol": "effectiveView",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 525,
+      "line": 577,
       "exported": true
     },
     {
       "symbol": "renderAgentPrompt",
       "kind": "function",
       "file": "src/host/materialize.ts",
-      "line": 554,
+      "line": 607,
       "exported": true
     },
     {
@@ -489,49 +510,49 @@
       "symbol": "PresetCatalogSlice",
       "kind": "interface",
       "file": "src/host/prompts.ts",
-      "line": 8,
+      "line": 10,
       "exported": true
     },
     {
       "symbol": "mergeToolCatalogs",
       "kind": "function",
       "file": "src/host/prompts.ts",
-      "line": 23,
+      "line": 25,
       "exported": true
     },
     {
       "symbol": "SystemPromptAssembler",
       "kind": "interface",
       "file": "src/host/prompts.ts",
-      "line": 71,
+      "line": 73,
       "exported": true
     },
     {
       "symbol": "listRegisteredPrompts",
       "kind": "function",
       "file": "src/host/prompts.ts",
-      "line": 84,
+      "line": 86,
       "exported": true
     },
     {
       "symbol": "PresetCatalogScope",
       "kind": "interface",
       "file": "src/host/prompts.ts",
-      "line": 129,
+      "line": 134,
       "exported": true
     },
     {
       "symbol": "PresetCatalogApi",
       "kind": "interface",
       "file": "src/host/prompts.ts",
-      "line": 134,
+      "line": 139,
       "exported": true
     },
     {
       "symbol": "listPresetCatalogs",
       "kind": "function",
       "file": "src/host/prompts.ts",
-      "line": 145,
+      "line": 150,
       "exported": true
     },
     {
@@ -734,21 +755,21 @@
       "symbol": "inspectStoreLock",
       "kind": "function",
       "file": "src/host/store.ts",
-      "line": 188,
+      "line": 192,
       "exported": true
     },
     {
       "symbol": "clearStoreLock",
       "kind": "function",
       "file": "src/host/store.ts",
-      "line": 263,
+      "line": 267,
       "exported": true
     },
     {
       "symbol": "atomicWrite",
       "kind": "function",
       "file": "src/host/store.ts",
-      "line": 363,
+      "line": 406,
       "exported": true
     },
     {
@@ -797,35 +818,35 @@
       "symbol": "IssueCode",
       "kind": "type",
       "file": "src/shared/issues.ts",
-      "line": 244,
+      "line": 256,
       "exported": true
     },
     {
       "symbol": "isIssueCode",
       "kind": "function",
       "file": "src/shared/issues.ts",
-      "line": 247,
+      "line": 259,
       "exported": true
     },
     {
       "symbol": "issueDefinition",
       "kind": "function",
       "file": "src/shared/issues.ts",
-      "line": 251,
+      "line": 263,
       "exported": true
     },
     {
       "symbol": "issueHttpStatus",
       "kind": "function",
       "file": "src/shared/issues.ts",
-      "line": 255,
+      "line": 267,
       "exported": true
     },
     {
       "symbol": "issueMessage",
       "kind": "function",
       "file": "src/shared/issues.ts",
-      "line": 263,
+      "line": 275,
       "exported": true
     },
     {

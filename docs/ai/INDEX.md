@@ -55,7 +55,7 @@
 - 纯函数：[selectors.ts](../../src/UI/features/skills/selectors.ts)（可见性/筛选/分组/详情/计数/策略动作/配置集归属、草稿偏离/预览/记录构造）、[sourceLabels.ts](../../src/UI/features/skills/sourceLabels.ts)、[commands.ts](../../src/UI/features/skills/commands.ts)（`skill.policy/toggle/delete/save/copy`）、[importSkills.ts](../../src/UI/features/skills/importSkills.ts)（来源选择/候选/跳过与拒绝/唯一 ASCII 名）。
 - 页面状态：[skills/state.ts](../../src/UI/features/skills/state.ts)；action/reducer 在 [app/state/types.ts](../../src/UI/app/state/types.ts)、[app/state/reducer.ts](../../src/UI/app/state/reducer.ts)；页面文档 [components/SkillPane.md](components/SkillPane.md)。
 - WP4.3 进度：S3 源编辑与 S4 备份恢复已落地（仅当前工作区 project-dsh；SHA-256 CAS、冲突保留、脏草稿重载确认、只读复制入口；备份列表/二次确认恢复/迟到丢弃）；不要把备份入口塞进导入路径。
-- 测试：[selectors.test.ts](../../tests/UI/features/skills/selectors.test.ts)（6）、[commands.test.ts](../../tests/UI/features/skills/commands.test.ts)（3）、[SkillEditor.test.tsx](../../tests/UI/features/skills/SkillEditor.test.tsx)（4）、[importSkills.test.ts](../../tests/UI/features/skills/importSkills.test.ts)（11）、[SkillSourceEditor.test.tsx](../../tests/UI/features/skills/SkillSourceEditor.test.tsx)（9）、[SkillBackups.test.tsx](../../tests/UI/features/skills/SkillBackups.test.tsx)（10）、[SkillsPage.test.tsx](../../tests/UI/features/skills/SkillsPage.test.tsx)（29），加 [reducer.test.ts](../../tests/UI/app/state/reducer.test.ts) 的 2 条技能相关用例，合计 74 条。
+- 测试：[selectors.test.ts](../../tests/UI/features/skills/selectors.test.ts)（6）、[commands.test.ts](../../tests/UI/features/skills/commands.test.ts)（3）、[SkillEditor.test.tsx](../../tests/UI/features/skills/SkillEditor.test.tsx)（4）、[importSkills.test.ts](../../tests/UI/features/skills/importSkills.test.ts)（11）、[SkillSourceEditor.test.tsx](../../tests/UI/features/skills/SkillSourceEditor.test.tsx)（9）、[SkillBackups.test.tsx](../../tests/UI/features/skills/SkillBackups.test.tsx)（10）、[SkillsPage.test.tsx](../../tests/UI/features/skills/SkillsPage.test.tsx)（30），加 [reducer.test.ts](../../tests/UI/app/state/reducer.test.ts) 的 4 条技能相关用例，合计 76 条。
 - 测试 SOP：[SKILL-MANAGEMENT-SOP.md](../SKILL-MANAGEMENT-SOP.md)：自动化门禁、宿主契约、手工 UI 清单与通过标准；本次基线 2026-12-06。
 - 约束：窄宽详情抽屉只在点击技能行后显式打开，切页签或首次渲染不自动弹；保存技能必须显式构造 `SkillRecord`，不得把 `tokens` 写回 store；正文超过 800000 字节拒绝保存；继承技能默认保存为当前工作区覆盖，全局保存需确认；删除本层技能同批移除配置集引用；导入只读 Markdown、逐条保存且保留成功项，只追加本层生效组并给新建/追加失败重试；DSH 源保存必须 SHA-256 CAS；只写当前工作区 project 来源 `.dsh/skills/**/SKILL.md`；冲突时保留本地文本且禁止继续保存，重载脏草稿需二次确认；只读来源不渲染可保存编辑器；备份最多 20 份；插件/用户/全局源只读。
 
@@ -66,9 +66,9 @@
   - 纯函数：[selectors.ts](../../src/UI/features/groups/selectors.ts)（资源合并/计数/筛选/策略草稿/生效值/`groupToolsBySource`）、[commands.ts](../../src/UI/features/groups/commands.ts)（`group.save/activate/delete/inherit/none`、`skill.policy`）。
   - 工具来源分类：[toolSource.ts](../../src/shared/toolSource.ts)（`classifyToolSource`；插件/内置按命名推断，MCP 精确；预设归属由宿主合并目录填入 `source.presets`）。
   - 页面状态：[groups/state.ts](../../src/UI/features/groups/state.ts)；action/reducer 在 [app/state/types.ts](../../src/UI/app/state/types.ts)、[app/state/reducer.ts](../../src/UI/app/state/reducer.ts)；页面文档 [components/GroupsPage.md](components/GroupsPage.md)。
-- 测试：[selectors.test.ts](../../tests/UI/features/groups/selectors.test.ts)（5）、[commands.test.ts](../../tests/UI/features/groups/commands.test.ts)（2）、[GroupsPage.test.tsx](../../tests/UI/features/groups/GroupsPage.test.tsx)（26，其中预览 6），加上 reducer 1 条。
+- 测试：[selectors.test.ts](../../tests/UI/features/groups/selectors.test.ts)（5）、[commands.test.ts](../../tests/UI/features/groups/commands.test.ts)（2）、[GroupsPage.test.tsx](../../tests/UI/features/groups/GroupsPage.test.tsx)（28，其中预览 6），加上 reducer 1 条。
 - 测试 SOP：[GROUP-MANAGEMENT-SOP.md](../GROUP-MANAGEMENT-SOP.md)：自动化门禁、宿主契约、手工 UI 清单与通过标准；本次基线 2026-12-06。
-- 约束：窄宽只渲染一栏——点行/新建组后详情顶替列表，详情顶部「返回列表」回列表并把焦点还给原行（Esc 同效），宽屏保持两栏与空态；空组即白名单；组头全选/清空只作用当前可见匹配；跨作用域只提示先切换；技能开关先草稿后保存；「技能」lane 同时展示 DSH 作用域策略段（DSH 技能仍不参与勾选）；保存顺序 group→policy→activate；锁清理要二次确认与指纹 CAS；生效切换后由快照刷新摘要。
+- 约束：窄宽只渲染一栏——点行/新建组后详情顶替列表，详情顶部「返回列表」回列表并把焦点还给原行（Esc 同效），宽屏保持两栏与空态；空组即白名单；组头全选/清空只作用当前可见匹配；跨作用域只提示先切换；技能开关先草稿后保存；「技能」lane 同时展示 DSH 作用域策略段（DSH 技能仍不参与勾选）；保存顺序 group→policy→activate；锁清理要二次确认与指纹 CAS；生效切换后由快照刷新摘要；工具候选目录不可用时，保存会把“放行 0 个工具”的组再确认一次（显式确认后仍可保存，避免白名单被静默清零）。
 
 ### 改预览 / token 估算
 
@@ -90,14 +90,17 @@
 - 宿主：[src/host/http.ts](../../src/host/http.ts)（路由/错误映射）、[src/host/service.ts](../../src/host/service.ts)（命令分派）。
 - 契约：[src/shared/types.ts](../../src/shared/types.ts)（`Command`/快照/DTO）。
 - 测试：[tests/client/panelHost.test.ts](../../tests/client/panelHost.test.ts)、[tests/client/rpc-contract.test.ts](../../tests/client/rpc-contract.test.ts)（revision/root/commandScope）、[tests/client/wire-harness.ts](../../tests/client/wire-harness.ts)（fetch 捕获与断言）、[tests/fixtures/host-wire/manifest.json](../../tests/fixtures/host-wire/manifest.json)、[tests/host/http.test.ts](../../tests/host/http.test.ts)、[tests/host/service.test.ts](../../tests/host/service.test.ts)。历史 host 差分 golden 已随旧 UI 删除，取证见 tag `pre-ui-switch`。
-- 约束：改 RPC/Command 必须四端同步；`expectedRevision` 只在 `rpc.ts` 注入；错误用 `HostError` + `formatHostError`；host-wire fixtures 在 `tests/fixtures/host-wire/`。
+- 约束：改 RPC/Command 必须四端同步；`expectedRevision` 在 `rpc.ts` 发送前盖当前快照值（UI 可显式带上做纵深防御）；错误用 `HostError` + `formatHostError`；host-wire fixtures 在 `tests/fixtures/host-wire/`。
+- 传输守卫（T1）：`/dsh-csmm/rpc` 只接受回环 Host（`127.0.0.1` / `localhost` / `[::1]`）、带 Origin 时必须与 Host 同源、必须带 `x-dsh-csmm-rpc: 1`、`content-type` 必须为 `application/json`；拒绝走既有错误信封（E_ORIGIN 403 / E_CONTENT_TYPE 415）。残余风险：挡不住本机任意进程伪造请求头。
+- `trust.set` 必须带 `expectedRevision`，且 `workspaceId` 必须在宿主工作区注册表内（注册表不可用时 fail-closed）；两者分别由 `tests/host/service.test.ts` 断言。
+- 失败不等于空（T2）：`promptList` 在宿主未接入提示词目录、`systemPrompt.assemble` 缺失或组装失败时返回错误（E_STATE），不再回空数组；`skillCatalog` 在 DSH 技能注册表读取失败时同样返回错误，只有真空目录才是 `skills: []` + `errors: []`。客户端 `listPrompts` 缺 `prompts` 字段抛 `E_PROTOCOL`；UI 收到带 `errors` 的目录仍进 `dshCatalog.status='error'`（保留已读条目并可重试）。
 
 ### 改状态 / 命令队列 / 作用域
 
 - 新 UI 状态层（WP1.0 已落地）：[types.ts](../../src/UI/app/state/types.ts)、[reducer.ts](../../src/UI/app/state/reducer.ts)、[selectors.ts](../../src/UI/app/state/selectors.ts)、[DispatchContext.tsx](../../src/UI/app/state/DispatchContext.tsx)、[StateContext.tsx](../../src/UI/app/state/StateContext.tsx)、[AppStateProvider.tsx](../../src/UI/app/state/AppStateProvider.tsx)。
 - 页面切片：[prompts/state.ts](../../src/UI/features/prompts/state.ts)、[skills/state.ts](../../src/UI/features/skills/state.ts)、[mcp/state.ts](../../src/UI/features/mcp/state.ts)、[groups/state.ts](../../src/UI/features/groups/state.ts)、[preview/state.ts](../../src/UI/features/preview/state.ts)。
 - 入口：生产 slot 由 [src/client/index.tsx](../../src/client/index.tsx) 注册，内部用 `createPanelHost` + [PanelRoot.tsx](../../src/UI/app/PanelRoot.tsx) + [NextApp.tsx](../../src/UI/app/NextApp.tsx)，首快照前显示 `Bootstrap`，`ensureStyles()` 注入 [styles/index.css](../../src/UI/styles/index.css)；独立入口 [view/main.tsx](../../src/UI/view/main.tsx) 复用同一 `PanelRoot`，先渲染 loading 再取快照（不再是模块级 await）。
-- 队列（WP1.0.1 已落地）：[commandQueue.ts](../../src/UI/app/commandQueue.ts)、[CommandQueueProvider.tsx](../../src/UI/app/CommandQueueProvider.tsx)、[useCommandQueue.ts](../../src/UI/shared/hooks/useCommandQueue.ts)；命令类型用 [shared/types.ts](../../src/shared/types.ts) 的 `CommandInput`，`expectedRevision` 只在 [rpc.ts](../../src/client/rpc.ts) 发送前盖当前值；测试见 [commandQueue.test.ts](../../tests/UI/app/commandQueue.test.ts) 与 [useCommandQueue.test.tsx](../../tests/UI/shared/hooks/useCommandQueue.test.tsx)。
+- 队列（WP1.0.1 已落地）：[commandQueue.ts](../../src/UI/app/commandQueue.ts)、[CommandQueueProvider.tsx](../../src/UI/app/CommandQueueProvider.tsx)、[useCommandQueue.ts](../../src/UI/shared/hooks/useCommandQueue.ts)；命令类型用 [shared/types.ts](../../src/shared/types.ts) 的 `CommandInput`，`expectedRevision` 默认由 [rpc.ts](../../src/client/rpc.ts) 发送前盖当前值（`trust.set` 在 UI 侧也显式带一份）；测试见 [commandQueue.test.ts](../../tests/UI/app/commandQueue.test.ts) 与 [useCommandQueue.test.tsx](../../tests/UI/shared/hooks/useCommandQueue.test.tsx)。
 - 历史旧 UI 状态层已随 S12 删除；行为取证见 tag `pre-ui-switch`。
 - 测试：[reducer.test.ts](../../tests/UI/app/state/reducer.test.ts)、[selectors.test.ts](../../tests/UI/app/state/selectors.test.ts)、[immutable.test.ts](../../tests/UI/shared/lib/immutable.test.ts)、[NextApp.test.tsx](../../tests/UI/app/NextApp.test.tsx)。
 - 约束：禁止 render 期写 ref；selector 接收各自 slice；`scopeKey` 必须等于 `${kind}:${id ?? ''}`；作用域切换丢弃迟到响应；异步放事件/自定义 Hook。
@@ -109,7 +112,7 @@
 - CSP（S8）：`ThemeBridge` 读取页面首个 `script[nonce]` 并传给 antd `ConfigProvider csp`；严格 `script-src`/`style-src` 只用 nonce 的实测见 `.omd/specs/ui-migration-s8-evidence.md`。宿主需在 HTML/响应头提供同一 nonce。
 - 历史旧 UI Shell 已随 S12 删除；行为取证见 tag `pre-ui-switch`。
 - 测试：[tokens.test.ts](../../tests/UI/theme/tokens.test.ts)、[ThemeBridge.test.tsx](../../tests/UI/theme/ThemeBridge.test.tsx)、[PanelRoot.test.tsx](../../tests/UI/app/PanelRoot.test.tsx)、[PageTabs.test.tsx](../../tests/UI/app/PageTabs.test.tsx)、[Shell.test.tsx](../../tests/UI/app/Shell.test.tsx)、[ErrorBoundary.test.tsx](../../tests/UI/app/ErrorBoundary.test.tsx)。
-- 未信任工作区（S12.1）：`AppShell` 横幅读取 `useSession()` 的 workspace.trusted，确认后经命令队列发 `trust.set`；成功刷新由队列完成，不要再手动 `refresh()`。
+- 未信任工作区（S12.1）：`AppShell` 横幅读取 `useSession()` 的 workspace.trusted，确认后经命令队列发 `trust.set`（显式带当前 `expectedRevision`；传输层还会再盖一次）；成功刷新由队列完成，不要再手动 `refresh()`。
 - 组件文档（WP1.5 / WP6.4）：[AppShell.md](components/AppShell.md)、[PageTabs.md](components/PageTabs.md)、[ScopeRail.md](components/ScopeRail.md)、[AppRuntime.md](components/AppRuntime.md)。
 - 约束：`prefixCls="csmm"`；`getPopupContainer` 挂回面板；共享层无业务语义；Modal/Drawer 焦点与滚动锁走查；严格 CSP 下由宿主提供 `script[nonce]`，不得把 `unsafe-inline` 作为样式来源。
 

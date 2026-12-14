@@ -118,6 +118,6 @@
 - S5 的 MCP 4 项尾部行为已关闭；S6 四页/预览三态已通过；S7 新增的 dirty guard 覆盖页签、刷新、作用域切换与源编辑器。
 - S8 复核：320/768/1440 与 768 详情抽屉 30 项 `overflowX=false`；浅/深色、键盘、200% 缩放无 P0；X2 维持 p1（无 CLS 像素测量，视觉复核无跳动）；严格 CSP nonce 实测见 `.omd/specs/ui-migration-s8-evidence.md`。
 - S11 复核：生产入口已切到 UI（`index.html` + `src/client/index.tsx`）；真实宿主 3080 在 1440×900 下四页可用、四页 `overflowX=false`，提示词与配置集抽屉正常；截图与哈希见 `.omd/specs/ui-migration-s11-evidence.md`。
-- S12.1 复核：四页共享 `useNarrowPanel(860)` 按容器判定，1440 真实宿主 shell 1160 为两栏、768 shell 488 为单列；配置集摘要替代标签墙、操作条置顶、筛选 ≤760 两行/≤520 单列；生效切换前确认；只读提示词无归属时打开回退组并提示；主区固定高度、列表与详情各自滚动，四页移除重复大标题并压缩主区/两栏/列表内边距。截图与哈希见 `.omd/specs/ui-ux-hardening-evidence.md`。
+- S12.1 复核：四页共享 `useNarrowPanel(860)`（S12.1 当时阈值；后统一为 1023，见 `src/UI/shared/hooks/useNarrowPanel.ts`）按容器判定，1440 真实宿主 shell 1160 为两栏、768 shell 488 为单列；配置集摘要替代标签墙、操作条置顶、筛选 ≤760 两行/≤520 单列；生效切换前确认；只读提示词无归属时打开回退组并提示；主区固定高度、列表与详情各自滚动，四页移除重复大标题并压缩主区/两栏/列表内边距。截图与哈希见 `.omd/specs/ui-ux-hardening-evidence.md`。
 - 2026-12-05 搜索框上移：四页 `ResourceListShell` 经 `createPortal` 把搜索框投送到工具栏左侧；1440 搜索与筛选/操作同排，768/320 搜索独占一行、操作换行右对齐；窄宽主区内边距 8px/10px。`documentElement.scrollWidth==clientWidth` 在 768/320 实测。截图与哈希见 `.omd/specs/ui-ux-hardening-evidence.md`。
 - G4：行为 parity 通过。G5：行为 parity 通过；S8 的 320/768/1440、浅/深色、键盘、200% 缩放、CSP 与规模走查已完成，最终签字等待 S15 后的独立 verifier。

@@ -66,12 +66,16 @@
 
 | 码                    | 级别  | HTTP | 用户提示                         | 可重试 |
 | --------------------- | ----- | ---- | -------------------------------- | ------ |
+| **E_CONTENT_TYPE**    | error | 415  | 请求体必须是 application/json    | 否     |
 | **E_HTTP**            | error | 502  | 宿主请求失败，请检查连接后重试   | 是     |
 | **E_METHOD**          | error | 405  | 请求方法不受支持                 | 否     |
+| **E_ORIGIN**          | error | 403  | 请求来源不受信任：只接受本机同源 | 否     |
 | **E_PROTOCOL**        | error | 502  | 宿主响应不完整请重试             | 是     |
 | **E_UI_RENDER**       | error | 500  | 界面渲染失败，请重试             | 是     |
 | **E_CLIENT_REGISTER** | error | 500  | 面板注册失败，请刷新页面         | 是     |
 | **E_CLIPBOARD**       | error | 500  | 无法写入剪贴板，请检查浏览器权限 | 是     |
+
+`/dsh-csmm/rpc` 在方法检查之后还有一层传输守卫：Host 必须是回环地址（`127.0.0.1` / `localhost` / `[::1]`），带 Origin 时必须与 Host 同源，客户端必须带自定义头 `x-dsh-csmm-rpc: 1`，且 `content-type` 必须是 `application/json`（可带 charset 参数）。不满足分别返回 E_ORIGIN(403) / E_CONTENT_TYPE(415)。该守卫只挡浏览器跨源与 DNS rebinding 类请求，挡不住本机任意进程伪造请求头（curl 可伪造）。
 
 ### 警告与提示
 

@@ -44,7 +44,7 @@
 |---|---|
 | `[DOM]` | `dsh_browser_a11y` / `dsh_browser_assert` / `dsh_browser_find`，必要时 `dsh_browser_evaluate` 读属性 |
 | `[TOAST]` | `#toastHost .toast` 文本；toast 会自动消失，点击后**立刻**读 |
-| `[RPC]` | 页面内 `fetch('/dsh-csmm/rpc', …)`（同源、带 cookie），**不要用未认证的 curl**（见 SOP §3.6） |
+| `[RPC]` | 页面内 `fetch('/dsh-csmm/rpc', …)` 需带 `x-dsh-csmm-rpc: 1` 与 JSON `content-type`；curl 同样带齐头部即可调用（本机进程无需 cookie，缺头得 403）。传输守卫只挡浏览器跨源与 DNS rebinding，**不能当作鉴权边界**（见 SOP §3.6） |
 | `[DISK]` | 读 `$DSH_HOME/dsh-csmm/store.json`、`secrets.json`、`<WSROOT>/.dsh/<WS_ID>/store.json` |
 | `[REV]` | 每次操作前重新读 `snapshot.revision`（`R0`），不沿用上一步；**revision 是全局 store 的**，工作区写也会 +1 |
 | `[SHOT]` | `dsh_browser_screenshot`，保存到 `EVDIR/<ID>/` |

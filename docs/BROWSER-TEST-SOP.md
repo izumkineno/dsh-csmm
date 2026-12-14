@@ -89,7 +89,7 @@ grep -m1 -o 'http://127.0.0.1:3080/?token=[A-Za-z0-9_-]*' /d/Temp/dsh-web-3080.l
 1. **Bundle 已注册**：`__DSH_BOOT__.entries.some(e => e.id === 'dsh-csmm')` 为 `true`。
 2. **客户端已加载**：页面请求 `/plugins/??…dsh-csmm/client.js…` 返回 200；打开面板后 `style[data-dsh-csmm="true"]` 存在。
 3. **入口可见**：左侧栏出现 `CSMM` 按钮，点击后主区 `.topbar` 文本含 `系统提示词`（四栏 landmark 见清单 `ENV-02`）。
-4. **RPC 可用**：页面内 `fetch('/dsh-csmm/rpc', {method:'POST', …, body:'{"method":"snapshot"}'})` 返回 200 且 `ok:true`。
+4. **RPC 可用**：页面内 `fetch('/dsh-csmm/rpc', {method:'POST', headers:{'content-type':'application/json','x-dsh-csmm-rpc':'1'}, body:'{"method":"snapshot"}'})` 返回 200 且 `ok:true`（缺 `x-dsh-csmm-rpc` 会 403，见 §3.6）。
 
 四连任一失败 → 停：先查 `package.json` bundles、`dist/` 是否构建、日志有无 `dsh-csmm` 加载错误、`__DSH_BOOT__` entries，再重启实例；不要在四连失败时继续播种数据。
 
@@ -387,7 +387,7 @@ const WSROOT = 'E:/Code/_dev_skill_mcp/dsh-csmm'
 const g = await (
   await fetch('/dsh-csmm/rpc', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', 'x-dsh-csmm-rpc': '1' },
     body: '{"method":"snapshot"}',
   })
 ).json()
@@ -400,7 +400,7 @@ const g = await (
 const w = await (
   await fetch('/dsh-csmm/rpc', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', 'x-dsh-csmm-rpc': '1' },
     body: JSON.stringify({
       method: 'snapshot',
       scope: { kind: 'workspace', id: WS_ID },
@@ -464,17 +464,17 @@ a11y（定位）
 
 `dsh_browser_screenshot {savePath:"D:\\Temp\\csmm-evidence-<RUN_ID>\\shots\\<CASE-ID>-<step>-<hhmmss>.png", fullPage:false}`。四个固定位：面板首屏、写操作 toast、刷新后状态、上下文面板 before/after。`fullPage:true` 只用于诊断列表/长预览；不要用它代替 a11y 断言。
 
-### 3.6 RPC 取证（curl 会 401）
+### 3.6 RPC 取证（curl 需带传输头）
 
-矩阵 §0 的 `curl` 示例**没有带认证**，在本实例上会得到 401；不要据此判“RPC 不可用”。权威取证方式是在**已登录页面内**发 fetch：
+矩阵 §0 的 `curl` 已带齐传输头，**本机进程可直接调用并拿到 200**（不需要页面 cookie）。自 2026-12-14 起 `/dsh-csmm/rpc` 有传输守卫：Host 必须是回环地址、带 Origin 时必须同源、必须带 `x-dsh-csmm-rpc: 1`、`content-type` 必须是 `application/json`；缺头得 `403 E_ORIGIN`，非 JSON 得 `415 E_CONTENT_TYPE`。401 只来自 GUI 页面自身的认证，不适用于 RPC 路由；该守卫只挡浏览器跨源与 DNS rebinding，**不构成鉴权边界**。页面内 fetch 同样要带这两个头：
 
 ```js
 // snapshot
-await (await fetch('/dsh-csmm/rpc',{method:'POST',headers:{'content-type':'application/json'},
+await (await fetch('/dsh-csmm/rpc',{method:'POST',headers:{'content-type':'application/json','x-dsh-csmm-rpc':'1'},
   body:'{"method":"snapshot"}'})).json()
 
 // dispatch（含 expectedRevision）
-await (await fetch('/dsh-csmm/rpc',{method:'POST',headers:{'content-type':'application/json'},
+await (await fetch('/dsh-csmm/rpc',{method:'POST',headers:{'content-type':'application/json','x-dsh-csmm-rpc':'1'},
   body: JSON.stringify({method:'dispatch', command:{type:'group.save', scope:{kind:'global',id:null},
     expectedRevision: 10, group:{...}, name:'x'}})})).json()
 ```
