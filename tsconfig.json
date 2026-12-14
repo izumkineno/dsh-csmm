@@ -21,8 +21,12 @@
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx",
-    "tests/**/*.ts",
-    "preview/**/*.tsx"
+    "tests/shared/**/*.ts",
+    "tests/host/**/*.ts",
+    "tests/client/**/*.ts",
+    "tests/UI/**/*.ts",
+    "tests/UI/**/*.tsx",
+    "tests/setup.ts"
   ],
   "exclude": [
     "dist",

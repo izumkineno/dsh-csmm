@@ -16,10 +16,12 @@ const COMMAND: CommandInput = { type: 'mcp.toggle', scope: WORKSPACE, name: 'm1'
 
 function deferred<T>() {
   let resolve!: (value: T | PromiseLike<T>) => void
-  const promise = new Promise<T>((res) => {
+  let reject!: (reason?: unknown) => void
+  const promise = new Promise<T>((res, rej) => {
     resolve = res
+    reject = rej
   })
-  return { promise, resolve }
+  return { promise, resolve, reject }
 }
 
 describe('useCommandQueue', () => {
@@ -68,5 +70,46 @@ describe('useCommandQueue', () => {
     expect(result.current.revision).toBe(6)
     expect(host.send).toHaveBeenCalledWith(COMMAND, 'E:/w1')
     expect(host.load).toHaveBeenCalledWith(WORKSPACE, 'E:/w1')
+  })
+
+  it('releases pending after a timed-out send', async () => {
+    const gate = deferred<void>()
+    const host = {
+      send: vi.fn(() => gate.promise),
+      load: vi.fn(async () => createBootstrap()),
+      snapshot: vi.fn(async () => createSnapshot({ revision: 5 })),
+    } as unknown as PanelHost
+    const initial = createAppStateFromSnapshot(
+      createSnapshot({
+        revision: 5,
+        bootstrap: {
+          workspaces: [{ id: 'w1', title: 'W1', path: 'E:/w1', trusted: true }],
+        },
+      }),
+      WORKSPACE,
+    )
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <AppStateProvider initialState={initial}>
+        <CommandQueueProvider host={host}>{children}</CommandQueueProvider>
+      </AppStateProvider>
+    )
+    const { result } = renderHook(() => useCommandQueue(), { wrapper })
+
+    let pending!: Promise<unknown>
+    act(() => {
+      pending = result.current.run([COMMAND])
+    })
+    expect(result.current.pending).toBe(true)
+    await vi.waitFor(() => expect(host.send).toHaveBeenCalledTimes(1))
+
+    gate.reject(new Error('宿主请求超时（20ms）（E_HTTP）'))
+    let outcome: { failed: unknown[] } | undefined
+    await act(async () => {
+      outcome = (await pending) as { failed: unknown[] }
+    })
+
+    // 超时被队列归一为失败结果，write/pending 必须回零，否则后续写入永远排队。
+    expect(outcome?.failed).toHaveLength(1)
+    expect(result.current.pending).toBe(false)
   })
 })

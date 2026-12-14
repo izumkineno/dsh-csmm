@@ -5,6 +5,8 @@ export interface FetchCall {
   url: string
   method: string
   contentType: string | null
+  /** Lower-cased request headers, so tests can assert custom RPC headers. */
+  headers: Record<string, string>
   body: unknown
 }
 
@@ -31,10 +33,15 @@ export async function withFetch(
     const next = queue.shift()
     if (!next) throw new Error('unexpected fetch')
     const headers = new Headers(init?.headers)
+    const captured: Record<string, string> = {}
+    headers.forEach((value, key) => {
+      captured[key] = value
+    })
     calls.push({
       url: String(input),
       method: init?.method ?? 'GET',
       contentType: headers.get('content-type'),
+      headers: captured,
       body: JSON.parse(String(init?.body ?? '{}')) as unknown,
     })
     return new Response(JSON.stringify(next.body), {

@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { HostError, commandScope, createRpcSession } from '../../src/client/rpc'
-import type { Command, Scope, Snapshot } from '../../src/shared/types'
+import {
+  HostError,
+  RPC_TIMEOUT_MS,
+  RpcTimeoutError,
+  commandScope,
+  createRpcSession,
+} from '../../src/client/rpc'
+import type { Command, McpServerRecord, Scope, Snapshot } from '../../src/shared/types'
 import { assertHostError, withFetch } from './wire-harness'
 
 interface Manifest {
@@ -45,7 +51,7 @@ test('commandScope derives the destination scope', () => {
     names: ['demo-skill'],
     expectedRevision: 7,
   }
-  const trust: Command = { type: 'trust.set', workspaceId: 'ws-demo', trusted: true }
+  const trust: Command = { type: 'trust.set', workspaceId: 'ws-demo', trusted: true, expectedRevision: 7 }
 
   assert.deepEqual(commandScope(copy), workspaceScope)
   assert.deepEqual(commandScope(toggle), globalScope)
@@ -178,6 +184,20 @@ test('snapshot() returns the cached snapshot without a request', async () => {
   assert.equal((await session.snapshot()).revision, 8)
 })
 
+test('requests carry the JSON content type and the RPC client header', async () => {
+  const session = createRpcSession(manifest.initialSnapshot, 'E:/one')
+  const captured = await withFetch(
+    [{ status: 200, body: { ok: true, snapshot: snapshotFor('E:/one', 8) } }],
+    () => session.load(globalScope),
+  )
+
+  assert.equal(captured.error, undefined)
+  const call = captured.calls[0]
+  assert.ok(call)
+  assert.equal(call.contentType, 'application/json')
+  assert.equal(call.headers['x-dsh-csmm-rpc'], '1')
+})
+
 const probeOutcome = {
   status: 'connected',
   tools: [{ name: 'echo', on: true }],
@@ -191,7 +211,7 @@ const probeOutcome = {
 
 test('testConnection posts the saved record and unwraps the probe outcome', async () => {
   const session = createRpcSession(manifest.initialSnapshot, manifest.workspaceRoot)
-  const server = {
+  const server: McpServerRecord = {
     name: 'demo',
     label: 'Demo',
     scope: 'global',
@@ -200,7 +220,7 @@ test('testConnection posts the saved record and unwraps the probe outcome', asyn
     auth: 'none',
     tools: [],
     instructions: '',
-  } as const
+  }
   const captured = await withFetch([{ status: 200, body: { ok: true, outcome: probeOutcome } }], () =>
     session.testConnection(server),
   )
@@ -215,7 +235,7 @@ test('testConnection posts the saved record and unwraps the probe outcome', asyn
 
 test('testConnection rejects an envelope without outcome', async () => {
   const session = createRpcSession(manifest.initialSnapshot, manifest.workspaceRoot)
-  const server = {
+  const server: McpServerRecord = {
     name: 'demo',
     label: 'Demo',
     scope: 'global',
@@ -224,12 +244,81 @@ test('testConnection rejects an envelope without outcome', async () => {
     auth: 'none',
     tools: [],
     instructions: '',
-  } as const
+  }
   const missing = await withFetch([{ status: 200, body: { ok: true } }], () =>
     session.testConnection(server),
   )
   assert.equal(missing.value, undefined)
   assert.match((missing.error as Error).message, /outcome missing from response/)
+})
+
+test('listPrompts keeps a real empty catalog', async () => {
+  const session = createRpcSession(manifest.initialSnapshot, manifest.workspaceRoot)
+  const captured = await withFetch([{ status: 200, body: { ok: true, prompts: [] } }], () =>
+    session.listPrompts(),
+  )
+
+  assert.equal(captured.error, undefined)
+  assert.deepEqual(captured.value, [])
+})
+
+test('listPrompts rejects an envelope without prompts', async () => {
+  const session = createRpcSession(manifest.initialSnapshot, manifest.workspaceRoot)
+  const captured = await withFetch([{ status: 200, body: { ok: true } }], () => session.listPrompts())
+
+  assertHostError(captured.error, 'E_PROTOCOL', undefined)
+  assert.match((captured.error as Error).message, /prompts missing from response/)
+})
+
+test('the default request timeout is 30 seconds', () => {
+  assert.equal(RPC_TIMEOUT_MS, 30_000)
+})
+
+/** 挂起的 fetch：只监听 abort，用来证明超时真的中断了请求而不是等它自己返回。 */
+function hangFetch(observed: { aborted: boolean }): typeof fetch {
+  return (_input, init) =>
+    new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => {
+        observed.aborted = true
+        reject(new DOMException('The operation was aborted.', 'AbortError'))
+      })
+    })
+}
+
+test('a hung request aborts at the injected timeout and throws RpcTimeoutError', async () => {
+  const session = createRpcSession(manifest.initialSnapshot, 'E:/one', { timeoutMs: 20 })
+  const observed = { aborted: false }
+  const original = globalThis.fetch
+  globalThis.fetch = hangFetch(observed)
+  try {
+    await assert.rejects(
+      session.load(globalScope),
+      (error: unknown) => {
+        assert.ok(error instanceof RpcTimeoutError)
+        assert.equal(error.timeoutMs, 20)
+        assert.equal(error.code, 'E_HTTP')
+        assert.match(error.message, /宿主请求超时（20ms）/)
+        return true
+      },
+    )
+    assert.equal(observed.aborted, true)
+  } finally {
+    globalThis.fetch = original
+  }
+})
+
+test('non-abort network failures pass through unchanged', async () => {
+  const session = createRpcSession(manifest.initialSnapshot, 'E:/one', { timeoutMs: 200 })
+  const failure = new TypeError('fetch failed')
+  const original = globalThis.fetch
+  globalThis.fetch = async () => {
+    throw failure
+  }
+  try {
+    await assert.rejects(session.load(globalScope), (error: unknown) => error === failure)
+  } finally {
+    globalThis.fetch = original
+  }
 })
 
 test('MCP timeout outcomes stay visible to the client', async () => {

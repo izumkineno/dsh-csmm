@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Alert, Button } from 'antd'
-import type { Scope } from '../../shared/types'
+import type { Command, Scope } from '../../shared/types'
 import { ErrorBoundary } from './ErrorBoundary'
 import { PageTabs } from './PageTabs'
 import { ScopeRail, ScopeSelect } from './ScopeRail'
@@ -73,9 +73,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         cancelText: '暂不信任',
       })
       if (!confirmed) return
-      const result = await queue.run([
-        { type: 'trust.set', workspaceId: workspace.id, trusted: true },
-      ])
+      // 显式带上当前 revision：传输层也会盖一次，这里是纵深防御。
+      const commands: Command[] = [
+        {
+          type: 'trust.set',
+          workspaceId: workspace.id,
+          trusted: true,
+          expectedRevision: session.bootstrap.revision,
+        },
+      ]
+      const result = await queue.run(commands)
       if (result.failed.length > 0) {
         toast.error('信任工作区失败：' + result.failed[0].error)
         return
@@ -98,9 +105,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         danger: true,
       })
       if (!confirmed) return
-      const result = await queue.run([
-        { type: 'trust.set', workspaceId: target.id, trusted: false },
-      ])
+      const commands: Command[] = [
+        {
+          type: 'trust.set',
+          workspaceId: target.id,
+          trusted: false,
+          expectedRevision: session.bootstrap.revision,
+        },
+      ]
+      const result = await queue.run(commands)
       if (result.failed.length > 0) {
         toast.error('取消信任工作区失败：' + result.failed[0].error)
         return

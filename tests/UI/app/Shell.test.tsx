@@ -150,7 +150,7 @@ describe('AppShell', () => {
     await user.click(await screen.findByRole('button', { name: '信任并加载' }))
     await waitFor(() =>
       expect(send).toHaveBeenCalledWith(
-        { type: 'trust.set', workspaceId: 'w1', trusted: true },
+        { type: 'trust.set', workspaceId: 'w1', trusted: true, expectedRevision: 3 },
         'E:/w1',
       ),
     )
@@ -187,7 +187,7 @@ describe('AppShell', () => {
     await user.click(await screen.findByRole('button', { name: '取消信任' }))
     await waitFor(() =>
       expect(send).toHaveBeenCalledWith(
-        { type: 'trust.set', workspaceId: 'w1', trusted: false },
+        { type: 'trust.set', workspaceId: 'w1', trusted: false, expectedRevision: 3 },
         'E:/w1',
       ),
     )

@@ -226,4 +226,47 @@ describe('createCommandQueue', () => {
     expect(result.failed).toEqual([])
     expect(onRefreshError).toHaveBeenCalledWith('宿主状态未就绪，请刷新后重试（E_STATE）')
   })
+
+  it('finishes a timed-out command exactly once so pending can return to zero', async () => {
+    const timeout = Object.assign(new Error('宿主请求超时（20000ms）（E_HTTP）'), {
+      code: 'E_HTTP',
+    })
+    const send = vi.fn(async () => {
+      throw timeout
+    })
+    const onFinished = vi.fn()
+    const onError = vi.fn()
+    const queue = createCommandQueue(
+      runtime({ host: { ...runtime().host, send }, onFinished, onError }),
+    )
+
+    const result = await queue.run([command('a')], { scope: GLOBAL })
+
+    expect(result.applied).toBe(0)
+    expect(result.failed).toEqual([
+      { index: 0, command: command('a'), error: '宿主请求超时（20000ms）（E_HTTP）' },
+    ])
+    // 命令级失败走 onFinished（write/succeeded）这一条终态回调；onError 只给队列级异常。
+    expect(onError).not.toHaveBeenCalled()
+    expect(onFinished).toHaveBeenCalledTimes(1)
+    expect(onFinished).toHaveBeenCalledWith(result)
+  })
+
+  it('routes an unexpected scope failure to onError exactly once and never onFinished', async () => {
+    const onFinished = vi.fn()
+    const onError = vi.fn()
+    const send = vi.fn(async () => undefined)
+    const queue = createCommandQueue(
+      runtime({ host: { ...runtime().host, send }, onFinished, onError }),
+    )
+
+    const run = queue.run([command('a')], { scope: null as unknown as typeof GLOBAL })
+    await expect(run).rejects.toBeInstanceOf(TypeError)
+
+    expect(send).not.toHaveBeenCalled()
+    expect(onError).toHaveBeenCalledTimes(1)
+    expect(onError.mock.calls[0]?.[0]).toMatch(/E_UNEXPECTED/)
+    // 两个终态回调都发会让 pending 减两次，这里必须只有 onError。
+    expect(onFinished).not.toHaveBeenCalled()
+  })
 })

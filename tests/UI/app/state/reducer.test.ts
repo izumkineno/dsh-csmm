@@ -100,6 +100,30 @@ describe('appReducer', () => {
     expect(state.catalog.dshCatalog.status).toBe('ready')
   })
 
+  it('keeps a failed DSH catalog as a retryable error instead of an empty ready catalog', () => {
+    const state = appReducer(createInitialAppState({ kind: 'global' }), {
+      type: 'skills/dshLoaded',
+      result: {
+        skills: [dshSkill()],
+        errors: ['读取 DSH 技能失败：registry down'],
+        scannedAt: '2026-01-01',
+      },
+    })
+    expect(state.catalog.dshCatalog.status).toBe('error')
+    expect(state.catalog.dshCatalog.error).toBe('读取 DSH 技能失败：registry down')
+    // 部分成功仍保留读到的技能，但不能把“读不到”当成“没有”。
+    expect(state.catalog.dshSkills.map((skill) => skill.name)).toEqual(['dsh-one'])
+  })
+
+  it('marks a clean DSH catalog ready', () => {
+    const state = appReducer(createInitialAppState({ kind: 'global' }), {
+      type: 'skills/dshLoaded',
+      result: { skills: [], errors: [], scannedAt: '2026-01-01' },
+    })
+    expect(state.catalog.dshCatalog.status).toBe('ready')
+    expect(state.catalog.dshCatalog.error).toBeNull()
+  })
+
   it('clears the DSH skill catalog when the scope changes', () => {
     let state = createAppStateFromSnapshot(createSnapshot({ revision: 5 }))
     state = appReducer(state, {

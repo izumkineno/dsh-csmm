@@ -25,6 +25,9 @@ import { issueMessage } from '../shared/lib/errors'
 
 const ROUTE = '/dsh-csmm/rpc'
 
+/** 默认请求超时：30 秒。挂起的请求必须失败，否则单例写队列会永久停在 pending。 */
+export const RPC_TIMEOUT_MS = 30_000
+
 /** 失败的宿主 RPC，保留宿主错误码与 HTTP 状态。 */
 export class HostError extends Error {
   readonly code: IssueCode
@@ -36,6 +39,25 @@ export class HostError extends Error {
     this.code = code
     this.status = status
   }
+}
+
+/**
+ * RPC 超时：保留已登记的 E_HTTP 码与 HTTP 语义，附带实际超时毫秒数；
+ * 调用方可用 instanceof RpcTimeoutError 区分钟摆与网络错误。
+ */
+export class RpcTimeoutError extends HostError {
+  readonly timeoutMs: number
+
+  constructor(timeoutMs: number) {
+    super('E_HTTP', undefined, issueMessage('E_HTTP', `宿主请求超时（${timeoutMs}ms）`))
+    this.name = 'RpcTimeoutError'
+    this.timeoutMs = timeoutMs
+  }
+}
+
+export interface RpcRequestOptions {
+  /** 可注入的请求超时（毫秒）；默认 RPC_TIMEOUT_MS（30s）。 */
+  timeoutMs?: number
 }
 
 /** 宿主 RPC 端点返回的 JSON envelope。 */
@@ -58,26 +80,44 @@ export interface RpcResponse {
 
 export async function requestRpc(
   body: RpcRequest & { workspaceRoot?: string },
+  options: RpcRequestOptions = {},
 ): Promise<RpcResponse> {
-  const response = await fetch(ROUTE, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  const raw = await response.text()
-  let payload: RpcResponse = {}
+  const timeoutMs = options.timeoutMs ?? RPC_TIMEOUT_MS
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
-    payload = raw ? (JSON.parse(raw) as RpcResponse) : {}
-  } catch {
-    payload = {}
+    let response: Response
+    let raw: string
+    try {
+      response = await fetch(ROUTE, {
+        method: 'POST',
+        // 自定义头与 host 侧 RPC_CLIENT_HEADER 对齐；两侧测试各自断言，漂移会被测试抓到。
+        headers: { 'content-type': 'application/json', 'x-dsh-csmm-rpc': '1' },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      })
+      raw = await response.text()
+    } catch (error) {
+      // 只有本次超时触发的 abort 才改写成超时错误；其它网络错误原样抛出。
+      if (controller.signal.aborted) throw new RpcTimeoutError(timeoutMs)
+      throw error
+    }
+    let payload: RpcResponse = {}
+    try {
+      payload = raw ? (JSON.parse(raw) as RpcResponse) : {}
+    } catch {
+      payload = {}
+    }
+    if (!response.ok || payload.ok === false) {
+      const code: IssueCode = isIssueCode(payload.error?.code) ? payload.error.code : 'E_HTTP'
+      const message =
+        payload.error?.message ?? (raw || issueMessage('E_HTTP', `HTTP ${response.status}`))
+      throw new HostError(code, response.status, message)
+    }
+    return payload
+  } finally {
+    clearTimeout(timer)
   }
-  if (!response.ok || payload.ok === false) {
-    const code: IssueCode = isIssueCode(payload.error?.code) ? payload.error.code : 'E_HTTP'
-    const message =
-      payload.error?.message ?? (raw || issueMessage('E_HTTP', `HTTP ${response.status}`))
-    throw new HostError(code, response.status, message)
-  }
-  return payload
 }
 
 export function commandScope(command: CommandInput): Scope | undefined {
@@ -122,10 +162,18 @@ export interface RpcSession {
  * 一个客户端 RPC 会话：保留最新快照、请求的工作区根，并给每次写入盖上
  * 当前 revision。
  */
-export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): RpcSession {
+export function createRpcSession(
+  initial?: Snapshot,
+  workspaceRoot?: string,
+  options: RpcRequestOptions = {},
+): RpcSession {
   let current = initial
   let root = workspaceRoot
   let readId = 0
+
+  /** 会话内所有请求共用同一份超时配置（默认 30s，测试可注入更短的值）。 */
+  const post = (body: Parameters<typeof requestRpc>[0]): Promise<RpcResponse> =>
+    requestRpc(body, options)
 
   const syncRoot = (nextRoot?: string): void => {
     if (nextRoot !== undefined) root = nextRoot || undefined
@@ -147,7 +195,7 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
   const dispatchCommand = async (command: CommandInput): Promise<Snapshot> => {
     const typed = { ...command, expectedRevision: requireCurrent().revision } as Command
     const id = ++readId
-    const result = await requestRpc({
+    const result = await post({
       method: 'dispatch',
       command: typed,
       scope: commandScope(typed),
@@ -163,7 +211,7 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
     async load(scope: Scope, nextRoot?: string): Promise<Bootstrap> {
       syncRoot(nextRoot)
       const id = ++readId
-      const result = await requestRpc({ method: 'snapshot', scope, workspaceRoot: root })
+      const result = await post({ method: 'snapshot', scope, workspaceRoot: root })
       return applySnapshot(result, id).bootstrap
     },
     async send(command: CommandInput, nextRoot?: string): Promise<void> {
@@ -173,7 +221,7 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
     async snapshot(scope?: Scope): Promise<Snapshot> {
       if (!scope) return requireCurrent()
       const id = ++readId
-      const result = await requestRpc({ method: 'snapshot', scope, workspaceRoot: root })
+      const result = await post({ method: 'snapshot', scope, workspaceRoot: root })
       return applySnapshot(result, id)
     },
     async dispatch(command: CommandInput): Promise<Snapshot> {
@@ -183,37 +231,41 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
       return requireCurrent().revision
     },
     async testConnection(server: McpServerRecord): Promise<McpProbeOutcome> {
-      const result = await requestRpc({ method: 'testConnection', server, workspaceRoot: root })
+      const result = await post({ method: 'testConnection', server, workspaceRoot: root })
       if (!result.outcome) {
         throw new HostError('E_PROTOCOL', undefined, issueMessage('E_PROTOCOL', 'outcome missing from response'))
       }
       return result.outcome
     },
     async listPrompts(sessionId?: string, presetId?: string): Promise<PromptSectionView[]> {
-      const result = await requestRpc({
+      const result = await post({
         method: 'promptList',
         sessionId,
         presetId,
         workspaceRoot: root,
       })
-      return result.prompts ?? []
+      const prompts = result.prompts
+      if (!Array.isArray(prompts)) {
+        throw new HostError('E_PROTOCOL', undefined, issueMessage('E_PROTOCOL', 'prompts missing from response'))
+      }
+      return prompts
     },
     async listDshSkills(scope?: Scope): Promise<SkillCatalogResult> {
-      const result = await requestRpc({ method: 'skillCatalog', scope, workspaceRoot: root })
+      const result = await post({ method: 'skillCatalog', scope, workspaceRoot: root })
       if (!result.catalog) {
         throw new HostError('E_PROTOCOL', undefined, issueMessage('E_PROTOCOL', 'catalog missing from response'))
       }
       return result.catalog
     },
     async getSkillTexts(names: string[], scope?: Scope): Promise<SkillTextsResult> {
-      const result = await requestRpc({ method: 'skillTexts', names, scope, workspaceRoot: root })
+      const result = await post({ method: 'skillTexts', names, scope, workspaceRoot: root })
       if (!result.texts || !result.missing) {
         throw new HostError('E_PROTOCOL', undefined, issueMessage('E_PROTOCOL', 'texts missing from response'))
       }
       return { texts: result.texts, missing: result.missing }
     },
     async getDshSkill(name: string, scope?: Scope): Promise<DshSkillDetailResult> {
-      const result = await requestRpc({
+      const result = await post({
         method: 'skillDetail',
         skillName: name,
         scope,
@@ -233,7 +285,7 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
       if (!scope || scope.kind !== 'workspace' || !scope.id) {
         throw new HostError('E_PAYLOAD', undefined, '工作区技能源保存必须带 scope.id')
       }
-      const result = await requestRpc({
+      const result = await post({
         method: 'skillSourceSave',
         skillName: name,
         scope,
@@ -250,7 +302,7 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
       if (!scope || scope.kind !== 'workspace' || !scope.id) {
         throw new HostError('E_PAYLOAD', undefined, '工作区技能历史版本必须带 scope.id')
       }
-      const result = await requestRpc({
+      const result = await post({
         method: 'skillSourceBackups',
         skillName: name,
         scope,
@@ -270,7 +322,7 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
       if (!scope || scope.kind !== 'workspace' || !scope.id) {
         throw new HostError('E_PAYLOAD', undefined, '工作区技能历史版本恢复必须带 scope.id')
       }
-      const result = await requestRpc({
+      const result = await post({
         method: 'skillSourceRestore',
         skillName: name,
         scope,
@@ -284,7 +336,7 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
       return result.restored
     },
     async listStoreLocks(scope?: Scope): Promise<StoreLockInspection[]> {
-      const result = await requestRpc({ method: 'storeLocks', scope, workspaceRoot: root })
+      const result = await post({ method: 'storeLocks', scope, workspaceRoot: root })
       if (!result.locks) {
         throw new HostError('E_PROTOCOL', undefined, issueMessage('E_PROTOCOL', 'locks missing from response'))
       }
@@ -295,7 +347,7 @@ export function createRpcSession(initial?: Snapshot, workspaceRoot?: string): Rp
       id: string | undefined,
       expectedFingerprint: string,
     ): Promise<StoreLockClearResult> {
-      const result = await requestRpc({
+      const result = await post({
         method: 'storeLockClear',
         kind,
         id,

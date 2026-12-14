@@ -8,7 +8,8 @@
     "src/shared/**/*.ts",
     "src/host/**/*.ts",
     "tests/shared/**/*.ts",
-    "tests/host/**/*.ts"
+    "tests/host/**/*.ts",
+    "tests/client/**/*.ts"
   ],
   "exclude": ["src/UI", "dist", "node_modules"]
 }

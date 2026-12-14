@@ -374,21 +374,26 @@ export function appReducer(state: AppState, action: AppAction): AppState {
         },
       }
 
-    case 'skills/dshLoaded':
+    case 'skills/dshLoaded': {
+      // 宿主返回 errors 时是“读不到”，不是“目录为空”：保留错误并进入可重试的
+      // 错误态，已读到的技能照常保留（部分失败不应丢掉已有数据）。
+      const errors = action.result.errors
+      const failed = errors.length > 0
       return {
         ...state,
         catalog: {
           ...state.catalog,
           dshSkills: action.result.skills,
           dshCatalog: {
-            status: 'ready',
-            error: null,
+            status: failed ? 'error' : 'ready',
+            error: failed ? errors.join('；') : null,
             scannedAt: action.result.scannedAt,
             shadows: action.result.shadows,
             restricted: action.result.restricted,
           },
         },
       }
+    }
 
     case 'skills/dshFailed':
       return {

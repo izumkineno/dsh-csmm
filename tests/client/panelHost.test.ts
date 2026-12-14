@@ -31,6 +31,8 @@ function snapshot(revision: number): Snapshot {
       sections: [],
       skills: [],
       servers: [],
+      mcpServers: [],
+      dshMcpServers: [],
       groups: [],
       customs: [],
       activeGroup: {},
@@ -144,6 +146,7 @@ test('commandScope picks the destination for skill.copy and the command scope ot
   assert.deepEqual(commandScope(copySkill), { kind: 'workspace', id: 'ws-2' })
   assert.deepEqual(commandScope(toggle), { kind: 'global' })
   assert.equal(
+    // revision 由传输层注入，调用点不填（CommandInput 已去掉 expectedRevision）
     commandScope({ type: 'trust.set', workspaceId: 'ws-1', trusted: true }),
     undefined,
   )

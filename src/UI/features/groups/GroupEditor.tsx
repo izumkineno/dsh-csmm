@@ -89,6 +89,13 @@ export function GroupEditor({ group, onBack }: GroupEditorProps) {
   useRegisterDirty('group-editor:' + group.id, dirty && editable)
   const status = groupStatusLabel(group, activeGroupId, scope)
 
+  // 工具候选来自 promptList：只有“读取失败”才是不可用。idle/loading 只是还没
+  // 读到目录，不代表候选为空，不能据此把“放行 0 个工具”当成用户的选择。
+  const livePromptsStatus = session.livePrompts.status
+  const livePromptsError = session.livePrompts.error
+  const promptsUnavailable = livePromptsStatus === 'error'
+  const promptsUnavailableLabel = '读取失败：' + (livePromptsError ?? '未知原因')
+
   const resources = useMemo(
     () =>
       buildGroupResources(
@@ -168,6 +175,26 @@ export function GroupEditor({ group, onBack }: GroupEditorProps) {
       const groupChanged = targetName !== group.name || groupItemsDirty(items, group.items)
       const policyEntries = Object.values(policyDrafts ?? {})
       if (!groupChanged && policyEntries.length === 0 && !activate) return
+      // 候选不可用时，“0 个工具”可能只是没读到：保存前显式确认，避免把工具
+      // 白名单静默清零（存在生效组时，空名单＝拒绝全部工具）。
+      const toolCount = items.filter((item) => item.kind === 'tool').length
+      if ((groupChanged || activate) && toolCount === 0 && promptsUnavailable) {
+        const confirmed = await confirm({
+          title: '保存会放行 0 个工具？',
+          content: (
+            <Space orientation="vertical" size={4} style={{ display: 'flex' }}>
+              <span>
+                工具候选目录当前不可用（{promptsUnavailableLabel}
+                ），无法确认「0 个工具」是真实选择还是没读到。
+              </span>
+              <span>存在生效配置集时，工具白名单为空即拒绝全部工具。</span>
+              <span>继续保存会把该配置集写成放行 0 个工具。</span>
+            </Space>
+          ),
+          okText: '仍然保存（放行 0 个工具）',
+        })
+        if (!confirmed) return
+      }
       if (activate) {
         const impact = activationImpact({ items })
         const content = (
@@ -254,7 +281,21 @@ export function GroupEditor({ group, onBack }: GroupEditorProps) {
       }
       await runBatch(commands)
     },
-    [confirm, dispatch, editable, group, items, name, policyDrafts, queue, scope, toast, workspace],
+    [
+      confirm,
+      dispatch,
+      editable,
+      group,
+      items,
+      name,
+      policyDrafts,
+      promptsUnavailable,
+      promptsUnavailableLabel,
+      queue,
+      scope,
+      toast,
+      workspace,
+    ],
   )
 
   const remove = useCallback(async () => {
@@ -373,6 +414,19 @@ export function GroupEditor({ group, onBack }: GroupEditorProps) {
           showIcon
           title="该配置集定义在其他作用域"
           description="当前作用域只能查看继承来的配置集；切换作用域后才能编辑。"
+        />
+      ) : null}
+
+      {promptsUnavailable ? (
+        <Alert
+          type="warning"
+          showIcon
+          title="工具候选目录不可用"
+          description={
+            '提示词目录当前不可用（' +
+            promptsUnavailableLabel +
+            '）。此时无法核对工具候选清单；保存会把“放行 0 个工具”再确认一次，避免白名单被误清零。'
+          }
         />
       ) : null}
 

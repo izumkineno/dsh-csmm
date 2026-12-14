@@ -706,4 +706,70 @@ describe('GroupsPage', { timeout: 60000 }, () => {
     await waitFor(() => expect(listStoreLocks).toHaveBeenCalledTimes(2))
     expect(host.send).not.toHaveBeenCalled()
   })
+
+  it('blocks saving a zero-tool group while the prompt catalog is unavailable', async () => {
+    const user = userEvent.setup()
+    const host = renderPage({
+      hostPatch: {
+        listPrompts: vi.fn(async () => {
+          throw new Error('目录不可用')
+        }),
+      },
+    })
+    expect(await screen.findByText('工具候选目录不可用')).toBeInTheDocument()
+
+    const name = await screen.findByLabelText('配置集名称')
+    await user.clear(name)
+    await user.type(name, '重命名组')
+    await user.click(await screen.findByRole('button', { name: '保存草稿' }))
+
+    // 候选不可用时，“0 个工具”无法确认是用户选择：先确认，取消则不保存。
+    const dialog = await screen.findByRole('dialog')
+    // antd confirm 同时渲染页头标题与 confirm-body 标题，文本会出现两次。
+    expect(within(dialog).getAllByText('保存会放行 0 个工具？').length).toBeGreaterThan(0)
+    await user.click(within(dialog).getByRole('button', { name: /^取\s*消$/ }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(host.send).not.toHaveBeenCalled()
+
+    // 用户显式确认后，空白名单仍然可以保存。
+    await user.click(await screen.findByRole('button', { name: '保存草稿' }))
+    const again = await screen.findByRole('dialog')
+    await user.click(within(again).getByRole('button', { name: '仍然保存（放行 0 个工具）' }))
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(1))
+    expect((host.send as ReturnType<typeof vi.fn>).mock.calls[0][0]).toMatchObject({
+      type: 'group.save',
+      group: { items: [{ kind: 'section', name: 'own' }] },
+    })
+  })
+
+  it('saves a zero-tool group without confirmation when candidates are available', async () => {
+    const user = userEvent.setup()
+    const host = renderPage()
+    // 工具候选加载完成后才取消拦截；这里用候选出现证明目录已就绪。
+    expect(await screen.findByRole('checkbox', { name: /read/ })).toBeInTheDocument()
+    const name = await screen.findByLabelText('配置集名称')
+    await user.clear(name)
+    await user.type(name, '重命名组')
+    await user.click(await screen.findByRole('button', { name: '保存草稿' }))
+
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('does not gate a zero-tool save while the candidate catalog is still loading', async () => {
+    const user = userEvent.setup()
+    const host = renderPage({
+      hostPatch: { listPrompts: vi.fn(() => new Promise<PromptSectionView[]>(() => {})) },
+    })
+    // 加载中不是“不可用”：不显示不可用告警，也不弹零工具确认。
+    expect(screen.queryByText('工具候选目录不可用')).not.toBeInTheDocument()
+
+    const name = await screen.findByLabelText('配置集名称')
+    await user.clear(name)
+    await user.type(name, '重命名组')
+    await user.click(await screen.findByRole('button', { name: '保存草稿' }))
+
+    await waitFor(() => expect(host.send).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
 })

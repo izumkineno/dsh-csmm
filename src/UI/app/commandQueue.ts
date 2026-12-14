@@ -63,10 +63,24 @@ export function createCommandQueue(runtime: CommandQueueRuntime): CommandQueue {
     options: CommandRunOptions,
   ): Promise<CommandResult> {
     const result: CommandResult = { applied: 0, failed: [], scopeChanged: false }
-    const key = scopeKey(context.scope)
-    let unexpected = false
+    // 每次 run 只允许一个终态回调：onFinished 与 onError 都会让父级把 write/pending
+    // 减一，两个都调用会把并发 run 的 pending 提前减掉。超时与异常路径也必须落到
+    // 其中一个回调上，否则 pending 永远不回零。
+    let settled = false
+    const finish = (): void => {
+      if (settled) return
+      settled = true
+      runtime.onFinished?.(result)
+    }
+    const fail = (message: string): void => {
+      if (settled) return
+      settled = true
+      runtime.onError?.(message)
+    }
 
     try {
+      const key = scopeKey(context.scope)
+
       for (let index = 0; index < commands.length; index += 1) {
         const command = commands[index]
         try {
@@ -97,11 +111,10 @@ export function createCommandQueue(runtime: CommandQueueRuntime): CommandQueue {
 
       return result
     } catch (error) {
-      unexpected = true
-      runtime.onError?.(formatHostError(error))
+      fail(formatHostError(error))
       throw error
     } finally {
-      if (!unexpected) runtime.onFinished?.(result)
+      finish()
     }
   }
 

@@ -187,6 +187,32 @@ describe('SkillsPage', { timeout: 60000 }, () => {
     expect(screen.getAllByText('DSH 技能说明').length).toBeGreaterThan(0)
   })
 
+  it('shows a retryable error when the host reports a DSH catalog failure', async () => {
+    const user = userEvent.setup()
+    const listDshSkills = vi
+      .fn()
+      .mockResolvedValueOnce({
+        scannedAt: '',
+        skills: [],
+        errors: ['读取 DSH 技能失败：registry down'],
+      })
+      .mockResolvedValueOnce({
+        scannedAt: '2026-12-02T00:00:00Z',
+        skills: [dsh()],
+        errors: [],
+      })
+    renderPage({ hostPatch: { listDshSkills } })
+
+    // 读不到目录时不是“0 个技能”，而是可见、可重试的错误。
+    expect(await screen.findByText('DSH 技能目录读取失败')).toBeInTheDocument()
+    expect(screen.getByText(/registry down/)).toBeInTheDocument()
+
+    // antd Button 会在两个汉字之间插空格，可访问名是「重 试」，用正则匹配。
+    await user.click(screen.getByRole('button', { name: /^重\s*试$/ }))
+    await waitFor(() => expect(listDshSkills).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByText('DSH 技能目录读取失败')).not.toBeInTheDocument())
+  })
+
   it('switches the DSH detail to the source editor and saves through the page', async () => {
     const user = userEvent.setup()
     const workspaceScope: Scope = { kind: 'workspace', id: 'w1' }
