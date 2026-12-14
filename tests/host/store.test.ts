@@ -9,6 +9,7 @@ import { globalPaths, scopePaths, workspacePaths } from '../../src/host/paths'
 import {
   StoreError,
   acquireLock,
+  atomicWrite,
   clearStoreLock,
   emptyStore,
   inspectStoreLock,
@@ -269,4 +270,51 @@ test('internal dsh-csmm prompt items are normalized out', () => {
     ['harness:identity'],
   )
   assert.deepEqual(loaded.disabledPrompts, ['tool:grep'])
+})
+
+test('atomicWrite keeps the old file and removes the temp file when rename fails', (t) => {
+  const root = tempRoot()
+  const file = path.join(root, 'store.json')
+  fs.writeFileSync(file, 'old')
+
+  t.mock.method(fs, 'renameSync', () => {
+    throw Object.assign(new Error('EPERM: rename blocked'), { code: 'EPERM' })
+  })
+
+  assert.throws(() => atomicWrite(file, 'new'), /EPERM: rename blocked/)
+  assert.equal(fs.readFileSync(file, 'utf8'), 'old')
+  assert.deepEqual(fs.readdirSync(root), ['store.json'])
+})
+
+test('atomicWrite never creates a half-written destination when rename fails', (t) => {
+  const root = tempRoot()
+  const file = path.join(root, 'store.json')
+
+  t.mock.method(fs, 'renameSync', () => {
+    throw new Error('EIO: rename failed')
+  })
+
+  assert.throws(() => atomicWrite(file, 'payload'), /EIO: rename failed/)
+  assert.equal(fs.existsSync(file), false)
+  assert.deepEqual(fs.readdirSync(root), [])
+})
+
+test('atomicWrite survives a colliding temp name without losing the old file', (t) => {
+  const root = tempRoot()
+  const file = path.join(root, 'store.json')
+  fs.writeFileSync(file, 'old')
+
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-01-01T00:00:00.000Z') })
+  const colliding = `${file}.${process.pid}.${Date.now()}.tmp`
+  fs.writeFileSync(colliding, 'another writer')
+
+  assert.throws(
+    () => atomicWrite(file, 'new'),
+    (error: unknown) => (error as NodeJS.ErrnoException).code === 'EEXIST',
+  )
+  assert.equal(fs.readFileSync(file, 'utf8'), 'old')
+  assert.deepEqual(
+    fs.readdirSync(root).filter((name) => name.endsWith('.tmp')),
+    [],
+  )
 })

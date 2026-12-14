@@ -1,6 +1,8 @@
 /** 提示词段/上下文读取与组装辅助。 */
 
+import { AppError } from '../shared/lib/errors'
 import { tokenEstimate } from '../shared/resolve'
+import { hostLogger } from './logger'
 import { classifyToolSource } from '../shared/toolSource'
 import type { PromptSectionView } from '../shared/types'
 
@@ -85,7 +87,10 @@ export async function listRegisteredPrompts(
   systemPrompt: SystemPromptAssembler,
   context: Record<string, unknown> = {},
 ): Promise<PromptSectionView[]> {
-  if (!systemPrompt.assemble) return []
+  // 没有 assemble 等于读不到目录；返回空数组会被上层当成“没有提示词/工具”。
+  if (!systemPrompt.assemble) {
+    throw new AppError('E_STATE', '宿主 systemPrompt 未提供 assemble，无法读取提示词目录')
+  }
   const assembly = await systemPrompt.assemble(context)
   const out: PromptSectionView[] = []
   for (const section of assembly.sections ?? []) {
@@ -147,17 +152,26 @@ export async function listPresetCatalogs(
   presets: PresetCatalogApi | undefined,
   presetId?: string,
 ): Promise<PromptSectionView[]> {
-  const readPreset = async (id?: string): Promise<PromptSectionView[] | undefined> => {
+  const readPreset = async (
+    id?: string,
+    onAssembleFailure?: (error: unknown) => void,
+  ): Promise<PromptSectionView[] | undefined> => {
     let scope: PresetCatalogScope | undefined
     try {
       if (!id) return undefined
       scope = await presets?.acquireScope?.(id)
     } catch {
+      // 作用域拿不到＝该预设不存在或不可用，它本来就不该出现在目录里：静默
+      // 跳过是既有语义，缺一个预设不能让整表失败。
+      // 与下面的 assemble 失败不同：assemble 失败说明预设存在却没组装出来，
+      // 默认预设必须上报；其余预设降级为该切片缺失，但要留下记录。
       return undefined
     }
     try {
       return await listRegisteredPrompts(systemPrompt, scope ? { scope: scope.key } : {})
-    } catch {
+    } catch (error) {
+      if (!onAssembleFailure) throw error
+      onAssembleFailure(error)
       return undefined
     } finally {
       try {
@@ -188,17 +202,25 @@ export async function listPresetCatalogs(
   for (const row of rows) {
     if (seenPresets.has(row.id)) continue
     seenPresets.add(row.id)
-    const prompts = await readPreset(row.id)
+    const isDefaultPreset = row.id === defaultId
+    const prompts = await readPreset(
+      row.id,
+      isDefaultPreset
+        ? undefined
+        : (error) => {
+            // 非默认预设组装失败只降级该切片：整表照常返回，用户仍能用默认
+            // 预设的段与工具；记日志避免看起来“这个预设没有东西”。
+            hostLogger.warn('preset.catalog_partial', '预设目录读取失败，已跳过该预设：' + row.id, {
+              error,
+            })
+          },
+    )
     if (!prompts) continue
     if (row.id === defaultId) base = prompts
     else extras.push({ id: row.id, prompts })
   }
   if (base.length === 0) {
-    try {
-      base = await listRegisteredPrompts(systemPrompt, {})
-    } catch {
-      base = []
-    }
+    base = await listRegisteredPrompts(systemPrompt, {})
   }
   return mergeToolCatalogs({ id: defaultId, prompts: base }, extras)
 }

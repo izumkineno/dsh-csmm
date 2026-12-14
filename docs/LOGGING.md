@@ -56,10 +56,29 @@
 - mcp.docs_load_failed
 - agent.register_failed
 - agent.tool_names_unavailable
+- agent.skill_shadow_unverified
 - client.slot_register_failed
 - ui.render_failed
 
 不要用自由文本当事件名；不要按用户输入生成事件名。
+
+### 事件：agent.skill_shadow_unverified
+
+停用技能影子注册后回读目录失败或为空时触发（`W_PARTIAL`）：影子可能没压过原件，
+“已停用”只是看起来生效。生产装配有两条路径，都由 `src/host/index.ts` 注入回调上报。
+
+| 字段 | 值 | 说明 |
+| --- | --- | --- |
+| level | warn | 可降级但需要关注；不阻断请求 |
+| service | dsh-csmm-host | 宿主进程 |
+| event | agent.skill_shadow_unverified | 稳定事件名 |
+| message | `<detail>（W_PARTIAL）` | detail 含失败阶段与原因，如 `读取 DSH 技能目录失败，停用策略未注册：<error>` / `停用技能影子注册后回读目录失败，停用可能未生效：<error>` / `停用技能影子注册后回读目录为空，无法确认停用已生效` |
+| context.trigger | agent/created、skill.refresh | 新建 agent 装配、或提交策略后的重注册；缺少该字段说明调用方未注入回调，走的是 `src/host/materialize.ts` 兜底日志（生产装配不会出现） |
+| code | 无 | 事件不带 code 字段，`W_PARTIAL` 只出现在 message 里 |
+
+该事件**只有宿主日志出口**：UI 没有 toast、横幅或面板项，用户不会在界面上看到它；
+排查时读宿主 stderr 的 JSON 行。`String(error)` 只保留错误的文本表示，密钥仍按下方
+统一规则脱敏。
 
 ## 脱敏
 

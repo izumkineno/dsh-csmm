@@ -155,6 +155,10 @@ export function acquireLock(paths: ScopePaths): () => void {
 }
 
 const CORRUPT_LOCK_MIN_AGE_MS = 30_000
+/** 获取锁最多尝试 3 次；退避 20ms + 40ms，等待总时长始终小于 1 秒。 */
+const LOCK_ACQUIRE_ATTEMPTS = 3
+const LOCK_RETRY_BASE_MS = 20
+const LOCK_RETRY_MAX_TOTAL_MS = 900
 
 function absentLock(path: string, reason: string): StoreLockFileStatus {
   return { status: 'absent', path, mtimeMs: 0, size: 0, fingerprint: '', removable: false, reason }
@@ -281,6 +285,30 @@ export function clearStoreLock(
   }
 }
 
+/**
+ * 不可解析 / pid 非法的锁是否已过保护窗；与 inspectStoreLock 的 corrupt 判定
+ * 共用同一个 30 秒阈值，写路径与只读诊断不能各说各话。
+ */
+function corruptLockIsRemovable(lockFile: string): boolean {
+  let stat: fs.Stats
+  try {
+    stat = fs.lstatSync(lockFile)
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ENOENT'
+  }
+  if (!stat.isFile()) return false
+  return stat.mtimeMs < Date.now() - CORRUPT_LOCK_MIN_AGE_MS
+}
+
+function removeLockFile(lockFile: string): boolean {
+  try {
+    fs.unlinkSync(lockFile)
+    return true
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ENOENT'
+  }
+}
+
 /** 锁文件里的 pid 已被系统回收时，删掉残留锁；无法确认时保守保留。 */
 function clearStaleLock(lockFile: string): boolean {
   let raw: string
@@ -293,10 +321,14 @@ function clearStaleLock(lockFile: string): boolean {
   try {
     parsed = JSON.parse(raw) as { pid?: unknown; at?: unknown }
   } catch {
-    return false
+    // 写失败或崩溃可能留下 0 字节 / 半截锁；只有超过保护窗才清理，
+    // 避免删掉另一个进程刚创建、正在写入内容的锁。
+    return corruptLockIsRemovable(lockFile) && removeLockFile(lockFile)
   }
   const pid = typeof parsed.pid === 'number' ? parsed.pid : Number.NaN
-  if (!Number.isSafeInteger(pid) || pid <= 0) return false
+  if (!Number.isSafeInteger(pid) || pid <= 0) {
+    return corruptLockIsRemovable(lockFile) && removeLockFile(lockFile)
+  }
   if (pid === process.pid) {
     // 同 PID 可能是本进程正在持锁，也可能是崩溃后 PID 被系统复用留下的残留锁。
     // 本进程登记过的锁直接算持有；未登记时再看锁的创建时间是否早于本进程启动。
@@ -312,39 +344,50 @@ function clearStaleLock(lockFile: string): boolean {
       if ((error as NodeJS.ErrnoException).code !== 'ESRCH') return false
     }
   }
-  try {
-    fs.unlinkSync(lockFile)
-    return true
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'ENOENT'
-  }
+  return removeLockFile(lockFile)
+}
+
+/** 同步退避：锁获取是同步 API，用 Atomics.wait 阻塞当前线程，等待总时长有界。 */
+function sleepSync(ms: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 }
 
 function acquireFileLock(lockFile: string): () => void {
   fs.mkdirSync(path.dirname(lockFile), { recursive: true })
-  let fd: number
-  try {
-    fd = fs.openSync(lockFile, 'wx')
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'EEXIST' && clearStaleLock(lockFile)) {
-      try {
-        fd = fs.openSync(lockFile, 'wx')
-      } catch (retryError) {
-        if ((retryError as NodeJS.ErrnoException).code === 'EEXIST') {
-          throw new StoreError('E_LOCKED', `store is locked: ${lockFile}`)
-        }
-        throw retryError
-      }
-    } else if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
-      throw new StoreError('E_LOCKED', `store is locked: ${lockFile}`)
-    } else {
-      throw error
+  let fd: number | undefined
+  let waitedMs = 0
+  for (let attempt = 0; attempt < LOCK_ACQUIRE_ATTEMPTS && fd === undefined; attempt += 1) {
+    try {
+      fd = fs.openSync(lockFile, 'wx')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+      // 先按与只读诊断相同的规则清残留（死进程 / 超过 30 秒的不可解析锁）。
+      // 清不掉说明锁仍被持有：短暂退避后重试，次数与总时长都有界，不会无限等锁。
+      if (clearStaleLock(lockFile)) continue
+      if (attempt === LOCK_ACQUIRE_ATTEMPTS - 1) break
+      const delay = Math.min(
+        LOCK_RETRY_BASE_MS * 2 ** attempt,
+        LOCK_RETRY_MAX_TOTAL_MS - waitedMs,
+      )
+      if (delay <= 0) break
+      sleepSync(delay)
+      waitedMs += delay
     }
   }
+  if (fd === undefined) throw new StoreError('E_LOCKED', `store is locked: ${lockFile}`)
   try {
     fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }))
-  } finally {
     fs.closeSync(fd)
+  } catch (error) {
+    // 锁文件是本次 openSync('wx') 刚创建的；写失败（ENOSPC/EIO）必须删掉自己的锁，
+    // 否则会留下 0 字节锁，让后续所有写入都卡在 E_LOCKED。
+    try {
+      fs.closeSync(fd)
+    } catch {
+      /* 已关闭 */
+    }
+    removeLockFile(lockFile)
+    throw error
   }
   heldLockFiles.add(lockFile)
   let released = false

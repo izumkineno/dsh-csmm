@@ -9,17 +9,21 @@ import type {
   ServerSecrets,
   WorkspaceRecord,
 } from '../shared/types'
-import {
-  collectHostMcpServers,
-  type LoaderLike,
-  type McpManagerLike,
-} from './hostMcp'
+import { collectHostMcpServers, type LoaderLike, type McpManagerLike } from './hostMcp'
 import { createRpcHandler, type McpRuntimeApi } from './http'
-import { registerAgentPromptFilter, registerAgentPrompts, registerAgentSkills, registerAgentTools, type AgentLike, type WorkspaceRegistryLike } from './materialize'
+import {
+  registerAgentPromptFilter,
+  registerAgentPrompts,
+  registerAgentSkills,
+  registerAgentTools,
+  type AgentLike,
+  type WorkspaceRegistryLike,
+} from './materialize'
 import { globalPaths, workspacePaths, type ScopePaths } from './paths'
 import { loadSections } from './sections'
 import { CsmmService, type SkillRegistryLike, type WorkspaceBinding } from './service'
 import { SkillsRefresher } from './skillsRefresh'
+import { AppError } from '../shared/lib/errors'
 import { hostLogger } from './logger'
 import { loadStore } from './store'
 import {
@@ -33,7 +37,13 @@ import type { McpRuntime } from './mcp/runtime'
 import { readServerSecrets } from './secretsWriter'
 
 export const name = 'dsh-csmm'
-export const inject: string[] = ['webServer', 'workspaceRegistry', 'sessions', 'systemPrompt', 'skills']
+export const inject: string[] = [
+  'webServer',
+  'workspaceRegistry',
+  'sessions',
+  'systemPrompt',
+  'skills',
+]
 
 export const RPC_ROUTE = '/dsh-csmm/rpc'
 
@@ -74,6 +84,13 @@ export function apply(ctx: HostContext): void {
   const workspaceRegistry = lookup<WorkspaceRegistryApi>(ctx, 'workspaceRegistry')
   const sessions = lookup<SessionStoreLike>(ctx, 'sessions')
 
+  /** 停用技能影子未验证：只有宿主日志出口，字段见 docs/LOGGING.md。 */
+  const reportSkillShadowUnverified =
+    (trigger: string) =>
+    (message: string): void => {
+      hostLogger.warn('agent.skill_shadow_unverified', message, { trigger })
+    }
+
   const skillsRefresher = new SkillsRefresher({
     home,
     ...(workspaceRegistry === undefined ? {} : { workspaceRegistry }),
@@ -84,7 +101,12 @@ export function apply(ctx: HostContext): void {
         return undefined
       }
     },
-    register: registerAgentSkills,
+    // 刷新路径同样必须上报：否则“停用未验证”只在新建 agent 时可见。
+    register: (agent, options) =>
+      registerAgentSkills(agent, {
+        ...options,
+        onSkillShadowUnverified: reportSkillShadowUnverified('skill.refresh'),
+      }),
   })
 
   // 在主动探测给出结论前，每个 MCP 服务器都视为 unknown。
@@ -144,6 +166,7 @@ export function apply(ctx: HostContext): void {
               hostLogger.error('agent.tool_restriction_failed', message),
             onToolNamesUnavailable: (message: string) =>
               hostLogger.warn('agent.tool_names_unavailable', message),
+            onSkillShadowUnverified: reportSkillShadowUnverified('agent/created'),
           }
           const disposers = await Promise.all([
             registerAgentPrompts(agent, options).catch(() => undefined),
@@ -209,7 +232,11 @@ export function apply(ctx: HostContext): void {
     onChanged: handleCommand,
     promptList: async (sessionId, presetId) => {
       const systemPrompt = lookup<SystemPromptAssembler>(ctx, 'systemPrompt')
-      if (!systemPrompt) return []
+      // 没有 systemPrompt 服务就是读不到目录；空数组会被配置集编辑器当成
+      // “没有工具可放行”，进而写出空白名单。
+      if (!systemPrompt) {
+        throw new AppError('E_STATE', '宿主未提供 systemPrompt 服务，无法读取提示词目录')
+      }
       const agents = lookup<AgentsApi>(ctx, 'agents')
       let agent: AgentRowLike | undefined
       try {
@@ -363,7 +390,10 @@ async function acquireSkillScope(
 
 function lastContextWindow(ctx: HostContext, workspaceRoot?: string): number | undefined {
   const sessions = lookup<{ list(): Array<{ header?: { cwd?: string } }> }>(ctx, 'sessions')
-  const meter = lookup<{ contextPressure(session: unknown): { contextWindow?: number } }>(ctx, 'tokenMeter')
+  const meter = lookup<{ contextPressure(session: unknown): { contextWindow?: number } }>(
+    ctx,
+    'tokenMeter',
+  )
   if (!sessions || !meter) return undefined
   let list = sessions.list()
   if (workspaceRoot) {
@@ -380,9 +410,7 @@ function lastContextWindow(ctx: HostContext, workspaceRoot?: string): number | u
 }
 
 /** 已知且带根目录的工作区，按 id 排序；运行时在每次 reconcile 时重载。 */
-async function listWorkspaces(
-  ctx: HostContext,
-): Promise<Array<{ id: string; path: string }>> {
+async function listWorkspaces(ctx: HostContext): Promise<Array<{ id: string; path: string }>> {
   const registry = lookup<WorkspaceRegistryApi>(ctx, 'workspaceRegistry')
   let rows: Array<{ id?: string; title?: string; path?: string }> = []
   try {
@@ -412,7 +440,10 @@ async function loadMcpDocs(ctx: HostContext): Promise<McpRuntimeDoc[]> {
         doc: loadStore(workspacePaths(workspace.path, workspace.id)),
       })
     } catch (error) {
-      hostLogger.error('mcp.docs_load_failed', '读取工作区 MCP 配置失败', { error, workspace: workspace.id })
+      hostLogger.error('mcp.docs_load_failed', '读取工作区 MCP 配置失败', {
+        error,
+        workspace: workspace.id,
+      })
     }
   }
   return docs

@@ -2,12 +2,22 @@
 
 import os from 'node:os'
 import path from 'node:path'
-import type { CustomPromptRecord, GroupRecord, McpServerRecord, SectionRecord, SkillPolicyRecord, SkillRecord, StoreDocument } from '../shared/types'
+import type {
+  CustomPromptRecord,
+  GroupRecord,
+  McpServerRecord,
+  SectionRecord,
+  SkillPolicyRecord,
+  SkillRecord,
+  StoreDocument,
+} from '../shared/types'
 import { canDisableSkillSource, resolveSkillPolicy } from '../shared/skillPolicy'
 import { isTrustedWorkspace, winningLayer } from '../shared/resolve'
+import { issueMessage } from '../shared/issues'
 import { isAllowed, sectionAllowlist, toolAllowlist } from '../shared/policy'
 import { globalPaths, workspacePaths } from './paths'
 import { loadSections } from './sections'
+import { hostLogger } from './logger'
 import { loadStore } from './store'
 
 /** 本插件需要的宿主 `systemPrompt` 服务子集。 */
@@ -76,7 +86,10 @@ export interface SkillCatalogLike {
 
 export interface SkillsLike {
   register(skill: SkillRegistrationLike): () => void
-  list?(options: { cwd?: string; scope?: unknown }): Promise<SkillCatalogLike[]> | SkillCatalogLike[]
+  list?(options: {
+    cwd?: string
+    scope?: unknown
+  }): Promise<SkillCatalogLike[]> | SkillCatalogLike[]
 }
 
 export interface WorkspaceRegistryLike {
@@ -91,6 +104,23 @@ export interface MaterializeOptions {
   onToolRestrictionFailure?: (message: string) => void
   /** 工具白名单里有当前 agent 不可用的名称时报告；不阻断其余名称生效。 */
   onToolNamesUnavailable?: (message: string) => void
+  /** 停用技能影子注册后无法回读确认时报告；不得静默保留“看起来已停用”的状态。 */
+  onSkillShadowUnverified?: (message: string) => void
+}
+
+/**
+ * 停用技能影子注册读不到目录时，影子可能没压过原件（停用只是看起来生效）。
+ * 这类失败必须是可见告警：生产装配（src/host/index.ts）注入回调写宿主日志
+ * agent.skill_shadow_unverified（带 context.trigger）；未注入回调的调用方退回
+ * 同一事件的兜底日志（不带 trigger），绝不静默。字段见 docs/LOGGING.md。
+ */
+function reportShadowUnverified(options: MaterializeOptions, detail: string): void {
+  const message = issueMessage('W_PARTIAL', detail)
+  if (options.onSkillShadowUnverified) {
+    options.onSkillShadowUnverified(message)
+    return
+  }
+  hostLogger.warn('agent.skill_shadow_unverified', message)
 }
 
 export const SECTION_NAME = 'dsh-csmm:prompts'
@@ -104,8 +134,8 @@ export async function registerAgentPrompts(
   agent: AgentLike,
   options: MaterializeOptions = {},
 ): Promise<(() => void) | undefined> {
-  const systemPrompt = agent.ctx?.systemPrompt
-    ?? (agent.ctx?.get?.('systemPrompt') as SystemPromptLike | undefined)
+  const systemPrompt =
+    agent.ctx?.systemPrompt ?? (agent.ctx?.get?.('systemPrompt') as SystemPromptLike | undefined)
   const target = await resolveAgentTarget(agent, options)
   if (!target || !systemPrompt) return undefined
 
@@ -152,7 +182,7 @@ export async function registerAgentSkills(
   }
   let registrations: Array<() => void>
   try {
-    registrations = await registerSkillsInScope(skills, agent, target, view, off)
+    registrations = await registerSkillsInScope(skills, agent, target, view, off, options)
   } catch {
     disposeQuietly(fiber)
     return undefined
@@ -187,6 +217,7 @@ async function registerSkillsInScope(
   target: AgentTarget,
   view: EffectiveView | undefined,
   off: readonly SkillPolicyRecord[],
+  options: MaterializeOptions,
 ): Promise<Array<() => void>> {
   const registrations: Array<() => void> = []
   const registeredNames = new Set<string>()
@@ -195,15 +226,17 @@ async function registerSkillsInScope(
       const skill = pick<SkillRecord>(view.workspaceDoc.skills, view.globalDoc.skills, item.name)
       if (!skill || skill.enabled === false) continue
       registeredNames.add(skill.name)
-      registrations.push(skills.register({
-        name: skill.name,
-        description: skill.desc.trim() || skill.label || skill.name,
-        ...(skill.whenToUse ? { whenToUse: skill.whenToUse } : {}),
-        content: skill.text.trim() || skill.desc.trim() || skill.label || skill.name,
-        invocation: { modelInvocable: skill.model, userInvocable: skill.user },
-        source: 'dsh-csmm',
-        provider: 'dsh-csmm',
-      }))
+      registrations.push(
+        skills.register({
+          name: skill.name,
+          description: skill.desc.trim() || skill.label || skill.name,
+          ...(skill.whenToUse ? { whenToUse: skill.whenToUse } : {}),
+          content: skill.text.trim() || skill.desc.trim() || skill.label || skill.name,
+          invocation: { modelInvocable: skill.model, userInvocable: skill.user },
+          source: 'dsh-csmm',
+          provider: 'dsh-csmm',
+        }),
+      )
     }
   }
 
@@ -213,7 +246,9 @@ async function registerSkillsInScope(
     // 预设挂载的文件系统提供者位于 agent 自身作用域层，因此仅按 cwd 列表
     // 会读取全局层并漏掉它们。
     catalog = await skills.list({ cwd: target.cwd, scope: agent })
-  } catch {
+  } catch (error) {
+    // 读不到目录时影子全都不注册：停用策略会被静默跳过，必须上报。
+    reportShadowUnverified(options, '读取 DSH 技能目录失败，停用策略未注册：' + String(error))
     catalog = []
   }
   const shadows: Array<{ name: string; dispose: () => void }> = []
@@ -222,7 +257,11 @@ async function registerSkillsInScope(
     const live = catalog.find(
       (entry) => entry.name === record.name && (entry.source ?? '') === record.source,
     )
-    if (!live || !canDisableSkillSource(live.source ?? record.source) || live.provider === 'dsh-csmm') {
+    if (
+      !live ||
+      !canDisableSkillSource(live.source ?? record.source) ||
+      live.provider === 'dsh-csmm'
+    ) {
       continue
     }
     registeredNames.add(record.name)
@@ -244,10 +283,18 @@ async function registerSkillsInScope(
   let winners: SkillCatalogLike[] = []
   try {
     winners = await skills.list({ cwd: target.cwd, scope: agent })
-  } catch {
+  } catch (error) {
+    // 已注册影子但回读失败：保留注册，同时把“停用未验证”暴露出来。
+    reportShadowUnverified(
+      options,
+      '停用技能影子注册后回读目录失败，停用可能未生效：' + String(error),
+    )
     return registrations
   }
-  if (!winners.length) return registrations
+  if (!winners.length) {
+    reportShadowUnverified(options, '停用技能影子注册后回读目录为空，无法确认停用已生效')
+    return registrations
+  }
   const applied = new Set(
     winners.filter((entry) => entry.source === 'dsh-csmm:off').map((entry) => entry.name),
   )
@@ -421,8 +468,7 @@ function filterRestrictable(
   if (restrictable === undefined) return names
   const restrictableSet = restrictable instanceof Set ? restrictable : new Set(restrictable)
   const known = view?.knownNames
-  const knownSet =
-    known === undefined ? undefined : known instanceof Set ? known : new Set(known)
+  const knownSet = known === undefined ? undefined : known instanceof Set ? known : new Set(known)
   const allowed: string[] = []
   const unavailable: string[] = []
   for (const name of names) {
@@ -488,15 +534,17 @@ function skillPolicyOff(input: {
 }): SkillPolicyRecord[] {
   try {
     const globalDoc = loadStore(globalPaths(input.home))
-    const trusted = input.workspaceId === undefined
-      || isTrustedWorkspace(globalDoc, input.workspaceId)
-    const workspaceDoc = trusted && input.cwd && input.workspaceId
-      ? loadStore(workspacePaths(input.cwd, input.workspaceId))
-      : undefined
+    const trusted =
+      input.workspaceId === undefined || isTrustedWorkspace(globalDoc, input.workspaceId)
+    const workspaceDoc =
+      trusted && input.cwd && input.workspaceId
+        ? loadStore(workspacePaths(input.cwd, input.workspaceId))
+        : undefined
     const records = [...(workspaceDoc?.skillPolicy ?? []), ...globalDoc.skillPolicy]
-    const scope = trusted && input.workspaceId
-      ? { kind: 'workspace' as const, id: input.workspaceId }
-      : { kind: 'global' as const }
+    const scope =
+      trusted && input.workspaceId
+        ? { kind: 'workspace' as const, id: input.workspaceId }
+        : { kind: 'global' as const }
     const seen = new Set<string>()
     const off: SkillPolicyRecord[] = []
     for (const record of records) {
@@ -504,7 +552,11 @@ function skillPolicyOff(input: {
       if (seen.has(key)) continue
       seen.add(key)
       const resolution = resolveSkillPolicy(records, scope, input.cwd, record.name, record.source)
-      if (resolution.state === 'off' && canDisableSkillSource(record.source) && record.source !== 'dsh-csmm') {
+      if (
+        resolution.state === 'off' &&
+        canDisableSkillSource(record.source) &&
+        record.source !== 'dsh-csmm'
+      ) {
         off.push(record)
       }
     }
@@ -529,8 +581,8 @@ export function effectiveView(input: {
 }): EffectiveView | undefined {
   try {
     const globalDoc = loadStore(globalPaths(input.home))
-    const trusted = input.workspaceId === undefined
-      || isTrustedWorkspace(globalDoc, input.workspaceId)
+    const trusted =
+      input.workspaceId === undefined || isTrustedWorkspace(globalDoc, input.workspaceId)
     if (!trusted || !input.cwd || !input.workspaceId) {
       const layer = winningLayer(globalDoc, { kind: 'global' })
       if (!layer.group) return undefined
@@ -540,8 +592,9 @@ export function effectiveView(input: {
     const key = `workspace:${input.workspaceId}`
     const active = workspaceDoc.activeGroup[key] ?? globalDoc.activeGroup['global:']
     if (active === '' || active === undefined) return undefined
-    const group = workspaceDoc.groups.find((g) => g.id === active)
-      ?? globalDoc.groups.find((g) => g.id === active)
+    const group =
+      workspaceDoc.groups.find((g) => g.id === active) ??
+      globalDoc.groups.find((g) => g.id === active)
     if (!group) return undefined
     const owner = group.scope.kind === 'workspace' ? workspaceDoc : globalDoc
     return { group, customs: owner.customs, globalDoc, workspaceDoc }
@@ -559,14 +612,24 @@ export function renderAgentPrompt(input: {
   const view = effectiveView(input)
   if (!view) return ''
   try {
-    return compose(view.group, view.customs, view.globalDoc, view.workspaceDoc, loadSections(input.home))
+    return compose(
+      view.group,
+      view.customs,
+      view.globalDoc,
+      view.workspaceDoc,
+      loadSections(input.home),
+    )
   } catch {
     return ''
   }
 }
 
 /** 按名称解析定义，工作区副本优先于全局。 */
-function pick<T extends { name: string; enabled?: boolean }>(workspace: T[], global: T[], name: string): T | undefined {
+function pick<T extends { name: string; enabled?: boolean }>(
+  workspace: T[],
+  global: T[],
+  name: string,
+): T | undefined {
   return workspace.find((item) => item.name === name) ?? global.find((item) => item.name === name)
 }
 
@@ -578,7 +641,9 @@ function compose(
   sectionRecords: readonly SectionRecord[],
 ): string {
   const blocks: string[] = []
-  const sectionItems = group.items.filter((item) => item.kind === 'section').map((item) => item.name)
+  const sectionItems = group.items
+    .filter((item) => item.kind === 'section')
+    .map((item) => item.name)
   if (sectionItems.length > 0) {
     const rendered = sectionItems.map((name) => {
       const record = sectionRecords.find((section) => section.name === name)
@@ -597,7 +662,9 @@ function compose(
     .map((item) => pick<SkillRecord>(workspaceDoc.skills, globalDoc.skills, item.name))
     .filter((item): item is SkillRecord => item !== undefined && item.enabled !== false)
   if (skills.length > 0) {
-    blocks.push(`### 技能\n${skills.map((s) => `- **${s.label || s.name}**（${s.name}）：${s.desc.trim() || '无说明'}`).join('\n')}`)
+    blocks.push(
+      `### 技能\n${skills.map((s) => `- **${s.label || s.name}**（${s.name}）：${s.desc.trim() || '无说明'}`).join('\n')}`,
+    )
   }
 
   const servers = group.items
@@ -605,11 +672,18 @@ function compose(
     .map((item) => pick<McpServerRecord>(workspaceDoc.servers, globalDoc.servers, item.name))
     .filter((item): item is McpServerRecord => item !== undefined && item.enabled !== false)
   if (servers.length > 0) {
-    blocks.push(`### MCP 服务器\n${servers.map((s) => {
-      const tools = s.tools.filter((t) => t.on !== false).map((t) => t.name).join(', ')
-      const note = s.instructions.trim() || '无说明'
-      return `- **${s.label || s.name}**（${s.name}）：${note}${tools ? `；工具：${tools}` : ''}`
-    }).join('\n')}`)
+    blocks.push(
+      `### MCP 服务器\n${servers
+        .map((s) => {
+          const tools = s.tools
+            .filter((t) => t.on !== false)
+            .map((t) => t.name)
+            .join(', ')
+          const note = s.instructions.trim() || '无说明'
+          return `- **${s.label || s.name}**（${s.name}）：${note}${tools ? `；工具：${tools}` : ''}`
+        })
+        .join('\n')}`,
+    )
   }
 
   if (blocks.length === 0) return ''

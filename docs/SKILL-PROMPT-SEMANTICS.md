@@ -123,6 +123,7 @@ skillPolicy 记录形如：
 - 影子注册在创建它的 agent 自己的作用域层；插件不会用根 skills 服务注册，否则只会写进 global 层，影响所有工作区。
 - project 技能与插件自己的条目不可停用：project 归 Git 管理；插件自己的注册条目不能遮蔽自己。
 - 插件在 global 层注册的 runtime 技能可以停用（如 drawai-canvas / drawai-video）：影子注册在 agent 自己的层，靠“最近层同名胜出”覆盖全局层原件。注册后会回读一次目录，只有赢家确实是 dsh-csmm:off 才算生效；若原件本来就注册在同一 agent 层，register 的 first-wins 会静默忽略影子，此时影子被撤掉、技能仍在目录里（运行时不会假停用）；策略记录保留，界面仍按记录显示为已停用。
+- 回读目录失败或为空时，影子注册保留，但“停用未验证”只写宿主日志 `agent.skill_shadow_unverified`（`W_PARTIAL`，含 `context.trigger`）；界面没有 toast、横幅或列表项，用户看不到该告警，策略记录仍按原样显示。字段见 [LOGGING.md](LOGGING.md)。
 - 项目 .agents 源只读；项目 .dsh 下的 SKILL.md 可在受控条件下直接编辑（SHA 校验、旧字节备份、原子写），这是唯一允许改写真实技能源的路径。
 
 ### 3.5 界面入口
